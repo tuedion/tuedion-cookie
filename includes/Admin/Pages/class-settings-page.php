@@ -216,10 +216,14 @@ final class Settings_Page {
 		$clean_on_uninstall = ! empty( $advanced['clean_on_uninstall'] );
 		$debug_mode         = ! empty( $advanced['debug_mode'] );
 
-		$legal          = $settings['legal'] ?? Defaults::get()['legal'];
-		$privacy_title  = $legal['privacy_title'] ?? '';
-		$terms_title    = $legal['terms_title'] ?? '';
-		$privacy_url    = $legal['privacy_url'] ?? '';
+		$legal               = $settings['legal'] ?? Defaults::get()['legal'];
+		$privacy_title       = $legal['privacy_title'] ?? '';
+		$terms_title         = $legal['terms_title'] ?? '';
+		$privacy_url         = $legal['privacy_url'] ?? '';
+		$privacy_placeholder = get_privacy_policy_url();
+		if ( ! $privacy_placeholder ) {
+			$privacy_placeholder = home_url( '/privacy-policy/' );
+		}
 		$terms_url      = $legal['terms_url'] ?? '';
 		$privacy_titles = $legal['privacy_titles'] ?? array();
 		$terms_titles   = $legal['terms_titles'] ?? array();
@@ -394,7 +398,7 @@ final class Settings_Page {
 									<label for="tdcc-legal-privacy-url"><?php echo esc_html__( 'Default Privacy Policy URL', 'tuedion-cookie' ); ?></label>
 								</th>
 								<td>
-									<input type="url" name="legal_privacy_url" id="tdcc-legal-privacy-url" value="<?php echo esc_url( $privacy_url ); ?>" class="regular-text code" placeholder="<?php echo esc_url( get_privacy_policy_url() ?: home_url( '/privacy-policy/' ) ); ?>">
+									<input type="url" name="legal_privacy_url" id="tdcc-legal-privacy-url" value="<?php echo esc_url( $privacy_url ); ?>" class="regular-text code" placeholder="<?php echo esc_url( $privacy_placeholder ); ?>">
 									<p class="description">
 										<?php echo esc_html__( 'Primary fallback URL. If left empty, WordPress\'s native privacy policy page is used automatically.', 'tuedion-cookie' ); ?>
 									</p>

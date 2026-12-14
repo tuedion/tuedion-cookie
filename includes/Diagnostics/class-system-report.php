@@ -26,6 +26,8 @@ final class System_Report {
 		$recipes       = \Tuedion\CookieConsent\Integrations\Recipe_Registry::get_all();
 		$site_kit      = \Tuedion\CookieConsent\Integrations\Google\Site_Kit_Detector::get_diagnostics();
 
+		$memory_limit = ini_get( 'memory_limit' );
+
 		return array(
 			'plugin_version'        => TUEDION_COOKIE_VERSION,
 			'schema_version'        => (string) get_option( Schema::SCHEMA_VERSION_OPTION, 'not_installed' ),
@@ -41,7 +43,7 @@ final class System_Report {
 			'registered_recipes'    => (string) count( $recipes ),
 			'detected_cache_layers' => ! empty( $cache_plugins ) ? implode( ', ', $cache_plugins ) : 'None detected',
 			'php_version'           => PHP_VERSION,
-			'php_memory_limit'      => ini_get( 'memory_limit' ) ?: 'N/A',
+			'php_memory_limit'      => $memory_limit ? $memory_limit : 'N/A',
 			'wordpress_version'     => get_bloginfo( 'version' ),
 			'is_multisite'          => is_multisite() ? 'Yes' : 'No',
 			'is_ssl'                => is_ssl() ? 'Yes' : 'No',

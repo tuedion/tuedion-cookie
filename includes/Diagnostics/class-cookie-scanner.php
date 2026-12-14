@@ -1535,9 +1535,10 @@ final class Cookie_Scanner {
 				foreach ( $planned_urls as $idx => $u ) {
 					$sep       = str_contains( $u, '?' ) ? '&' : '?';
 					$final_url = str_contains( $u, 'tdcc_audit=1' ) ? $u : ( $u . $sep . 'tdcc_audit=1' );
+					$url_path  = wp_parse_url( $u, PHP_URL_PATH );
 					$targets[] = array(
 						'key'   => 'smart_' . $idx,
-						'label' => wp_parse_url( $u, PHP_URL_PATH ) ?: '/',
+						'label' => $url_path ? $url_path : '/',
 						'url'   => $final_url,
 					);
 				}
@@ -1556,9 +1557,10 @@ final class Cookie_Scanner {
 				foreach ( $planned_urls as $idx => $u ) {
 					$sep       = str_contains( $u, '?' ) ? '&' : '?';
 					$final_url = str_contains( $u, 'tdcc_audit=1' ) ? $u : ( $u . $sep . 'tdcc_audit=1' );
+					$url_path  = wp_parse_url( $u, PHP_URL_PATH );
 					$targets[] = array(
 						'key'   => 'full_' . $idx,
-						'label' => wp_parse_url( $u, PHP_URL_PATH ) ?: '/',
+						'label' => $url_path ? $url_path : '/',
 						'url'   => $final_url,
 					);
 				}

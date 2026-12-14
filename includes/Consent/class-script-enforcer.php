@@ -203,7 +203,7 @@ final class Script_Enforcer {
 
 		// Strictly necessary scripts (captchas, security challenges, session tokens) must never be blocked
 		if ( null === $category || ! is_string( $category ) || 'necessary' === $category ) {
-			Profiler::record_script( $handle, $src, 'ALLOWED', $category ?: 'none', $service_id );
+			Profiler::record_script( $handle, $src, 'ALLOWED', $category ? $category : 'none', $service_id );
 			return $tag;
 		}
 

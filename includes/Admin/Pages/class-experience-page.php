@@ -127,14 +127,18 @@ final class Experience_Page {
 			}
 		}
 
-		$settings = Repository::get_settings();
-		$status   = $settings['status'] ?? Schema::STATUS_DRAFT;
-		$revision = (int) ( $settings['revision'] ?? 1 );
-		$theme    = Theme_Manager::resolve( $settings['theme'] ?? array() );
-		$banner   = $settings['banner'] ?? array();
-		$prefs    = $settings['preferences'] ?? array();
-		$trigger  = $settings['trigger'] ?? array();
-		$legal    = $settings['legal'] ?? array();
+		$settings            = Repository::get_settings();
+		$status              = $settings['status'] ?? Schema::STATUS_DRAFT;
+		$revision            = (int) ( $settings['revision'] ?? 1 );
+		$theme               = Theme_Manager::resolve( $settings['theme'] ?? array() );
+		$banner              = $settings['banner'] ?? array();
+		$prefs               = $settings['preferences'] ?? array();
+		$trigger             = $settings['trigger'] ?? array();
+		$legal               = $settings['legal'] ?? array();
+		$privacy_placeholder = get_privacy_policy_url();
+		if ( ! $privacy_placeholder ) {
+			$privacy_placeholder = home_url( '/privacy-policy/' );
+		}
 		?>
 		<div class="wrap tdcc-admin-wrap tdcc-experience-wrap">
 			<header class="tdcc-header">
@@ -544,7 +548,7 @@ final class Experience_Page {
 								<tr>
 									<th scope="row"><label for="legal_privacy_url"><?php echo esc_html__( 'Privacy Policy URL', 'tuedion-cookie' ); ?></label></th>
 									<td>
-										<input type="url" name="legal_privacy_url" id="legal_privacy_url" value="<?php echo esc_url( $legal['privacy_url'] ?? '' ); ?>" class="regular-text code" placeholder="<?php echo esc_url( get_privacy_policy_url() ?: home_url( '/privacy-policy/' ) ); ?>">
+										<input type="url" name="legal_privacy_url" id="legal_privacy_url" value="<?php echo esc_url( $legal['privacy_url'] ?? '' ); ?>" class="regular-text code" placeholder="<?php echo esc_url( $privacy_placeholder ); ?>">
 										<p class="description"><?php echo esc_html__( 'Default Privacy Policy URL for visitors.', 'tuedion-cookie' ); ?></p>
 									</td>
 								</tr>

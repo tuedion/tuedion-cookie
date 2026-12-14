@@ -50,11 +50,12 @@ final class Content_Sampler {
 
 		// 1. Home Page is ALWAYS priority #1
 		$home_url                     = home_url( '/?' . $param );
+		$front_page_id                = (int) get_option( 'page_on_front' );
 		$results[]                    = array(
 			'key'     => 'home',
 			'label'   => __( 'Front Page / Home', 'tuedion-cookie' ),
 			'url'     => $home_url,
-			'post_id' => (int) get_option( 'page_on_front' ) ?: null,
+			'post_id' => $front_page_id ? $front_page_id : null,
 		);
 		$seen_urls[ home_url( '/' ) ] = true;
 

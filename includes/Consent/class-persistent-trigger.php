@@ -25,7 +25,10 @@ final class Persistent_Trigger {
 		}
 
 		$current_uri  = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '/';
-		$current_path = wp_parse_url( $current_uri, PHP_URL_PATH ) ?: '/';
+		$current_path = wp_parse_url( $current_uri, PHP_URL_PATH );
+		if ( ! $current_path ) {
+			$current_path = '/';
+		}
 
 		$lines = explode( "\n", str_replace( "\r", '', $exclusions ) );
 		foreach ( $lines as $line ) {

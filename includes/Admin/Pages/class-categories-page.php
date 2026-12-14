@@ -1272,9 +1272,12 @@ final class Categories_Page {
 											<br><code class="tdcc-code-url"><?php echo esc_html( $u['identifier'] ?? '' ); ?></code>
 										</td>
 										<td>
-											<?php if ( ! empty( $u['first_found_url'] ) ) : ?>
+											<?php
+											if ( ! empty( $u['first_found_url'] ) ) :
+												$first_found_path = wp_parse_url( $u['first_found_url'], PHP_URL_PATH );
+												?>
 												<a href="<?php echo esc_url( $u['first_found_url'] ); ?>" target="_blank" rel="noopener noreferrer" class="tdcc-url-link">
-													<?php echo esc_html( wp_parse_url( $u['first_found_url'], PHP_URL_PATH ) ?: '/' ); ?>
+													<?php echo esc_html( $first_found_path ? $first_found_path : '/' ); ?>
 													<span class="dashicons dashicons-external"></span>
 												</a>
 											<?php else : ?>

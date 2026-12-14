@@ -144,7 +144,7 @@ final class Diagnostics_Page {
 							</tr>
 							<tr>
 								<th><?php echo esc_html__( 'Consent UUID', 'tuedion-cookie' ); ?></th>
-								<td><code><?php echo esc_html( $consent_state['consent_uuid'] ?: '—' ); ?></code></td>
+								<td><code><?php echo esc_html( $consent_state['consent_uuid'] ? $consent_state['consent_uuid'] : '—' ); ?></code></td>
 							</tr>
 							<tr>
 								<th><?php echo esc_html__( 'Accepted Categories', 'tuedion-cookie' ); ?></th>
@@ -279,7 +279,7 @@ final class Diagnostics_Page {
 									<td><code><?php echo esc_html( $item['handle'] ); ?></code></td>
 									<td><span class="tdcc-badge" style="background:#f1f5f9; color:#475569;"><?php echo esc_html__( 'Core / Library (Exempt)', 'tuedion-cookie' ); ?></span></td>
 									<td><code>necessary</code></td>
-									<td><code style="font-size:11px;"><?php echo esc_html( $item['src'] ?: 'embedded core' ); ?></code></td>
+									<td><code style="font-size:11px;"><?php echo esc_html( $item['src'] ? $item['src'] : 'embedded core' ); ?></code></td>
 								</tr>
 							<?php endforeach; ?>
 
