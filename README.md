@@ -143,6 +143,14 @@ npm run zip            # writes tuedion-cookie.zip from the last commit (HEAD)
 - `npm run zip` uses `git archive`, so only committed files enter the zip. `.gitattributes` (`export-ignore`) leaves out development files: `README.md`, `package*.json`, `scripts/`, Composer and PHPCS files, and `.git*`. `THIRD-PARTY-NOTICES.md` and every `LICENSE` file stay in the zip.
 - The zip has a top-level `tuedion-cookie/` folder, as the WordPress.org plugin uploader expects.
 
+PHP checks (Composer, PHP 8.2 or later):
+
+```sh
+composer install       # PHP_CodeSniffer, WordPress Coding Standards, PHPCompatibilityWP (dev only)
+composer lint:phpcs    # rules in phpcs.xml.dist
+composer lint:compat   # PHP 8.2 and later compatibility only
+```
+
 ---
 
 ## 📥 Installation & Quick Start
