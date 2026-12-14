@@ -133,14 +133,19 @@ tuedion-cookie/
 Requirements: Node.js 18 or later and Git.
 
 ```sh
-npm install            # installs esbuild (the only dev dependency)
+npm install            # installs esbuild, ESLint and stylelint (dev only)
 npm run build          # rebuilds assets/public/js/tuedion-cookie.bundle.min.js and assets/public/css/tuedion-cookie.bundle.min.css
 npm run check:bundle   # fails if the committed bundles differ from a fresh build
 npm run zip            # writes tuedion-cookie.zip from the last commit (HEAD)
+npm run lint           # lint:js and lint:css (Node.js 22.13 or later)
+npm run lint:js        # @wordpress/eslint-plugin "recommended" (with Prettier) for assets/**/*.js
+npm run lint:css       # @wordpress/stylelint-config for assets/**/*.css
 ```
 
+- The linters check only the plugin's own files. `assets/vendor/` (third-party code) and the minified bundles are excluded. `npx eslint --fix assets` applies the WordPress JavaScript format; run `npm run build` afterwards, because the bundles contain the files from `assets/public/`.
+
 - The bundles contain the CookieConsent and IframeManager release files from `assets/vendor/` byte for byte, plus the minified plugin files from `assets/public/`.
-- `npm run zip` uses `git archive`, so only committed files enter the zip. `.gitattributes` (`export-ignore`) leaves out development files: `README.md`, `package*.json`, `scripts/`, Composer and PHPCS files, and `.git*`. `THIRD-PARTY-NOTICES.txt` and every `LICENSE` file stay in the zip.
+- `npm run zip` uses `git archive`, so only committed files enter the zip. `.gitattributes` (`export-ignore`) leaves out development files: `README.md`, `package*.json`, `scripts/`, the Composer, PHPCS, PHPStan, ESLint and stylelint files, and `.git*`. `THIRD-PARTY-NOTICES.txt` and every `LICENSE` file stay in the zip.
 - The zip has a top-level `tuedion-cookie/` folder, as the WordPress.org plugin uploader expects.
 
 PHP checks (Composer, PHP 8.2 or later):

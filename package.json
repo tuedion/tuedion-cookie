@@ -14,10 +14,19 @@
     "build": "node scripts/build-bundle.js",
     "bundle": "node scripts/build-bundle.js",
     "check:bundle": "node scripts/build-bundle.js --check",
+    "lint": "npm run lint:js && npm run lint:css",
+    "lint:js": "eslint assets",
+    "lint:css": "stylelint \"assets/**/*.css\"",
     "start": "node scripts/build-bundle.js --watch",
     "zip": "npm run check:bundle && git archive --format=zip --prefix=tuedion-cookie/ -o tuedion-cookie.zip HEAD"
   },
   "devDependencies": {
-    "esbuild": "0.28.2"
+    "@wordpress/eslint-plugin": "29.0.0",
+    "@wordpress/stylelint-config": "27.3.0",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "globals": "16.5.0",
+    "stylelint": "17.16.0",
+    "stylelint-scss": "7.5.0"
   }
 }

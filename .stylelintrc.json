@@ -1,0 +1,4 @@
+{
+	"extends": "@wordpress/stylelint-config",
+	"ignoreFiles": [ "assets/vendor/**", "**/*.min.css" ]
+}
