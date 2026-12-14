@@ -28,7 +28,7 @@ final class Confidence_Scorer {
 		$seen_types = array();
 
 		foreach ( $evidence_list as $ev ) {
-			// First item of each evidence type gives full weight; duplicates of same type add diminishing weight (+5)
+			// First item of each evidence type gives full weight; duplicates of same type add diminishing weight (+5).
 			$type = $ev->type;
 			if ( ! isset( $seen_types[ $type ] ) ) {
 				$total              += $ev->weight;

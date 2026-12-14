@@ -27,7 +27,7 @@ final class Repository {
 			$stored = array();
 		}
 
-		// Auto-heal legacy or misaligned category slugs in stored services
+		// Auto-heal legacy or misaligned category slugs in stored services.
 		if ( ! empty( $stored['services'] ) && is_array( $stored['services'] ) ) {
 			$healed = false;
 			foreach ( $stored['services'] as &$svc ) {
@@ -67,7 +67,7 @@ final class Repository {
 			$merged['categories'] = $stored_categories;
 		}
 
-		// Self-heal: If categories array is somehow empty, force restore defaults
+		// Self-heal: If categories array is somehow empty, force restore defaults.
 		if ( empty( $merged['categories'] ) || ! is_array( $merged['categories'] ) ) {
 			$merged['categories'] = $defaults['categories'];
 		}
@@ -85,7 +85,7 @@ final class Repository {
 	 * @param array<string, mixed> $settings
 	 */
 	public static function update_settings( array $settings ): bool {
-		// Auto-heal service category aliases before saving
+		// Auto-heal service category aliases before saving.
 		if ( ! empty( $settings['services'] ) && is_array( $settings['services'] ) ) {
 			foreach ( $settings['services'] as &$svc ) {
 				if ( is_array( $svc ) && isset( $svc['category'] ) ) {
@@ -108,7 +108,7 @@ final class Repository {
 		self::$cached_settings = null;
 		Compiler::clear_cache();
 
-		// Trigger central action on successful settings save to flush page caches
+		// Trigger central action on successful settings save to flush page caches.
 		do_action( 'tuedion_cookie_settings_saved', $settings );
 
 		return false !== $updated;

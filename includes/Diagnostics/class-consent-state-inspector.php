@@ -71,7 +71,7 @@ final class Consent_State_Inspector {
 			}
 		}
 
-		// Calculate GCM signal states
+		// Calculate GCM signal states.
 		$gcm_settings = $settings['gcm'] ?? array();
 		$mapping      = Gcm_Mapping::get_active_mapping( $gcm_settings );
 		$gcm_signals  = array();

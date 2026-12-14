@@ -46,13 +46,13 @@ final class Iframe_Enforcer {
 			return false;
 		}
 
-		// Exclude Elementor visual editor & preview
+		// Exclude Elementor visual editor & preview.
 		if ( class_exists( '\Elementor\Plugin' ) ) {
 			$elementor_editing = false;
 			try {
 				$elementor_editing = \Elementor\Plugin::$instance->editor->is_edit_mode() || \Elementor\Plugin::$instance->preview->is_preview_mode();
 			} catch ( \Throwable ) {
-				// Ignore if Elementor internal classes aren't available
+				// Ignore if Elementor internal classes aren't available.
 				$elementor_editing = false;
 			}
 			if ( $elementor_editing ) {
@@ -229,7 +229,7 @@ final class Iframe_Enforcer {
 					return $full_tag;
 				}
 
-				// Check if iframe is already managed
+				// Check if iframe is already managed.
 				if ( str_contains( $attributes_str, 'data-service=' ) || str_contains( $attributes_str, 'tdcc-managed' ) ) {
 					return $full_tag;
 				}
@@ -270,13 +270,13 @@ final class Iframe_Enforcer {
 		string $params,
 		string $original_src
 	): string {
-		// Extract existing class attribute and sanitize lazyload classes
+		// Extract existing class attribute and sanitize lazyload classes.
 		$classes = array( 'tdcc-managed' );
 		if ( preg_match( '/\bclass\s*=\s*(["\'])(.*?)\1/i', $attributes_str, $class_match ) ) {
 			$existing = explode( ' ', trim( $class_match[2] ) );
 			foreach ( $existing as $cls ) {
 				$cls = trim( $cls );
-				// Strip WP Rocket and other lazyloader flags from the container
+				// Strip WP Rocket and other lazyloader flags from the container.
 				if ( '' !== $cls && ! in_array( $cls, array( 'rocket-lazyload', 'lazyloaded', 'lazyloading', 'no-lazyload' ), true ) ) {
 					$classes[] = $cls;
 				}
@@ -284,7 +284,7 @@ final class Iframe_Enforcer {
 		}
 		$class_attr = esc_attr( implode( ' ', array_unique( $classes ) ) );
 
-		// Extract style if present, or preserve explicit height from iframe attributes
+		// Extract style if present, or preserve explicit height from iframe attributes.
 		$style_attr = '';
 		if ( preg_match( '/\bstyle\s*=\s*(["\'])(.*?)\1/i', $attributes_str, $style_match ) ) {
 			$style_attr = sprintf( ' style="%s"', esc_attr( trim( $style_match[2] ) ) );
@@ -303,7 +303,7 @@ final class Iframe_Enforcer {
 			$thumbnail_attr = sprintf( ' data-thumbnail="https://i.ytimg.com/vi/%s/hqdefault.jpg"', esc_attr( $id ) );
 		}
 
-		// Extract or default title if present
+		// Extract or default title if present.
 		$title_attr = '';
 		if ( preg_match( '/\btitle\s*=\s*(["\'])(.*?)\1/i', $attributes_str, $title_match ) ) {
 			$title_attr = sprintf( ' data-title="%s"', esc_attr( trim( $title_match[2] ) ) );
@@ -320,7 +320,7 @@ final class Iframe_Enforcer {
 			$params_attr = sprintf( ' data-params="%s"', esc_attr( $params ) );
 		}
 
-		// Output standard Orest Bida iframemanager div element
+		// Output standard Orest Bida iframemanager div element.
 		return sprintf(
 			'<div class="%s" data-service="%s" data-id="%s"%s%s%s%s data-autoscale data-no-lazy="1" data-original-src="%s"></div>',
 			$class_attr,

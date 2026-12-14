@@ -31,10 +31,10 @@ final class Unknown_Resource_Detector {
 	/**
 	 * Inspect an external resource and register it as unknown if not present in registries.
 	 *
-	 * @param string $type One of self::TYPE_*
-	 * @param string $identifier URL, cookie name, or request endpoint
-	 * @param string $first_found_url Page URL where detected
-	 * @param string $domain Hostname or domain
+	 * @param string $type One of self::TYPE_*.
+	 * @param string $identifier URL, cookie name, or request endpoint.
+	 * @param string $first_found_url Page URL where detected.
+	 * @param string $domain Hostname or domain.
 	 * @return array<string, mixed>|null Returns resource record if registered as unknown, or null if known
 	 */
 	public function inspect_and_record(
@@ -57,14 +57,14 @@ final class Unknown_Resource_Detector {
 			$domain = strtolower( $domain );
 		}
 
-		// Ignore internal WordPress scripts/domains
+		// Ignore internal WordPress scripts/domains.
 		if ( $domain === $home_host || str_ends_with( $domain, '.' . $home_host ) ) {
 			return null;
 		}
 
-		// Ignore core WP / standard CDNs
+		// Ignore core WP / standard CDNs.
 		$ignored_domains = array(
-            // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Core WordPress emoji CDN domain ignored during audit discovery, not offloaded asset.
+			// phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Core WordPress emoji CDN domain ignored during audit discovery, not offloaded asset.
 			's.w.org',
 			'wordpress.org',
 			'api.wordpress.org',
@@ -77,12 +77,12 @@ final class Unknown_Resource_Detector {
 			return null;
 		}
 
-		// Check if known in Service_Registry
+		// Check if known in Service_Registry.
 		if ( $this->is_known_service_domain( $domain ) ) {
 			return null;
 		}
 
-		// If it's a cookie, check Cookie_Database
+		// If it's a cookie, check Cookie_Database.
 		if ( self::TYPE_COOKIE === $type ) {
 			if ( Cookie_Database::find( $identifier ) !== null ) {
 				return null;
@@ -136,7 +136,7 @@ final class Unknown_Resource_Detector {
 	/**
 	 * Retrieve all cataloged unknown resources.
 	 *
-	 * @param string|null $status_filter Optional filter: 'pending', 'ignored', 'classified'
+	 * @param string|null $status_filter Optional filter: 'pending', 'ignored', 'classified'.
 	 * @return list<array<string, mixed>>
 	 */
 	public function get_all( ?string $status_filter = null ): array {
@@ -211,7 +211,7 @@ final class Unknown_Resource_Detector {
 		$id = $record['id'];
 
 		if ( isset( $all[ $id ] ) ) {
-			// Preserve user-configured status and update last seen
+			// Preserve user-configured status and update last seen.
 			$all[ $id ]['last_seen_at'] = time();
 			if ( empty( $all[ $id ]['first_found_url'] ) && ! empty( $record['first_found_url'] ) ) {
 				$all[ $id ]['first_found_url'] = $record['first_found_url'];

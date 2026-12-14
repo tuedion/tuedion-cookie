@@ -30,7 +30,7 @@ final class Experience_Page {
 			$active_tab = 'tab-banner';
 		}
 
-		// Handle Form Submission (Save Draft or Publish)
+		// Handle Form Submission (Save Draft or Publish).
 		if ( isset( $_POST['tuedion_experience_save'] ) && check_admin_referer( 'tuedion_experience_action', 'tuedion_experience_nonce' ) ) {
 			$settings = Repository::get_settings();
 
@@ -38,23 +38,23 @@ final class Experience_Page {
 			$is_publish         = ( 'publish' === $action_type );
 			$settings['status'] = $is_publish ? Schema::STATUS_ENABLED : Schema::STATUS_DRAFT;
 
-			// Revision bump
+			// Revision bump.
 			if ( ! empty( $_POST['bump_revision'] ) ) {
 				$settings['revision'] = ( (int) ( $settings['revision'] ?? 1 ) ) + 1;
 			}
 
-			// Banner options
+			// Banner options.
 			$settings['banner']['layout']               = sanitize_text_field( wp_unslash( (string) ( $_POST['banner_layout'] ?? 'box' ) ) );
 			$settings['banner']['position']             = sanitize_text_field( wp_unslash( (string) ( $_POST['banner_position'] ?? 'bottom-right' ) ) );
 			$settings['banner']['equal_weight_buttons'] = ! empty( $_POST['equal_weight_buttons'] );
 			$settings['banner']['show_reject_button']   = ! empty( $_POST['show_reject_button'] );
 			$settings['banner']['show_manage_button']   = ! empty( $_POST['show_manage_button'] );
 
-			// Preferences options
+			// Preferences options.
 			$settings['preferences']['layout']   = sanitize_text_field( wp_unslash( (string) ( $_POST['pref_layout'] ?? 'box' ) ) );
 			$settings['preferences']['position'] = sanitize_text_field( wp_unslash( (string) ( $_POST['pref_position'] ?? 'right' ) ) );
 
-			// Theme options (robust hex text vs color picker sync)
+			// Theme options (robust hex text vs color picker sync).
 			$raw_theme = array(
 				'preset' => sanitize_text_field( wp_unslash( (string) ( $_POST['theme_preset'] ?? 'light' ) ) ),
 			);
@@ -85,7 +85,7 @@ final class Experience_Page {
 			}
 			$settings['theme'] = Theme_Manager::resolve( $raw_theme );
 
-			// Trigger options
+			// Trigger options.
 			$settings['trigger']['enabled']           = ! empty( $_POST['trigger_enabled'] );
 			$settings['trigger']['mode']              = sanitize_text_field( wp_unslash( (string) ( $_POST['trigger_mode'] ?? 'both' ) ) );
 			$settings['trigger']['position']          = sanitize_text_field( wp_unslash( (string) ( $_POST['trigger_position'] ?? 'bottom-left' ) ) );
@@ -98,7 +98,7 @@ final class Experience_Page {
 			$settings['trigger']['path_exclusions']   = sanitize_textarea_field( wp_unslash( (string) ( $_POST['trigger_path_exclusions'] ?? '' ) ) );
 			$settings['trigger']['aria_label']        = sanitize_text_field( wp_unslash( (string) ( $_POST['trigger_aria_label'] ?? '' ) ) );
 
-			// Legal Policy options (Tab 5)
+			// Legal Policy options (Tab 5).
 			if ( isset( $_POST['legal_privacy_title'] ) ) {
 				$settings['legal']['privacy_title'] = sanitize_text_field( wp_unslash( $_POST['legal_privacy_title'] ) );
 			}
@@ -112,7 +112,7 @@ final class Experience_Page {
 				$settings['legal']['terms_url'] = esc_url_raw( wp_unslash( $_POST['legal_terms_url'] ) );
 			}
 
-			// Validate and Save
+			// Validate and Save.
 			$validation = Validator::validate( $settings );
 			if ( $validation['valid'] ) {
 				Repository::update_settings( $validation['sanitized'] );

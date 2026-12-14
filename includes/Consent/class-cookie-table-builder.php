@@ -582,7 +582,7 @@ final class Cookie_Table_Builder {
 		if ( 'necessary' === $category_id ) {
 			$core_necessary = array( 'cc_cookie' );
 
-			// Strictly Necessary platform cookies (Architecture Rule #19: admin session cookies are never declared to visitors)
+			// Strictly Necessary platform cookies (Architecture Rule #19: admin session cookies are never declared to visitors).
 
 			if ( WooCommerce_Adapter::is_active() || class_exists( 'WooCommerce' ) ) {
 				$core_necessary[] = 'woocommerce_items_in_cart';
@@ -606,7 +606,7 @@ final class Cookie_Table_Builder {
 				);
 			}
 		} elseif ( 'functionality' === $category_id ) {
-			// Check Polylang
+			// Check Polylang.
 			if ( defined( 'POLYLANG_VERSION' ) || function_exists( 'pll_current_language' ) ) {
 				$seen['pll_language'] = true;
 				$dict                 = self::COOKIE_DICTIONARY['pll_language'] ?? null;
@@ -619,7 +619,7 @@ final class Cookie_Table_Builder {
 				);
 			}
 
-			// Check WPML
+			// Check WPML.
 			if ( defined( 'ICL_SITEPRESS_VERSION' ) ) {
 				$seen['_icl_visitor_lang_js'] = true;
 				$dict                         = self::COOKIE_DICTIONARY['_icl_visitor_lang_js'] ?? null;
@@ -654,7 +654,7 @@ final class Cookie_Table_Builder {
 			$svc_id = (string) ( $svc['id'] ?? '' );
 			$recipe = Recipe_Registry::get( $svc_id );
 
-			// Determine cookies to declare for this service
+			// Determine cookies to declare for this service.
 			$cookie_names = array();
 			if ( ! empty( $svc['cookies'] ) && is_array( $svc['cookies'] ) ) {
 				$cookie_names = $svc['cookies'];
@@ -668,14 +668,14 @@ final class Cookie_Table_Builder {
 					continue;
 				}
 
-				// WordPress authentication & admin session cookies must NEVER be declared in public visitor cookie tables (Architecture Rule #19)
+				// WordPress authentication & admin session cookies must NEVER be declared in public visitor cookie tables (Architecture Rule #19).
 				if ( str_starts_with( $clean_name, 'wordpress_' ) || str_starts_with( $clean_name, 'wp-settings-' ) ) {
 					continue;
 				}
 
 				$seen[ $clean_name ] = true;
 
-				// Lookup in multilingual dictionary
+				// Lookup in multilingual dictionary.
 				$dict = self::COOKIE_DICTIONARY[ $clean_name ] ?? null;
 				if ( null !== $dict ) {
 					$desc    = $dict['desc'][ $lang ] ?? $dict['desc']['en'] ?? '';
@@ -721,14 +721,14 @@ final class Cookie_Table_Builder {
 				continue;
 			}
 
-			// WordPress authentication & admin session cookies must NEVER be declared in public visitor cookie tables (Architecture Rule #19)
+			// WordPress authentication & admin session cookies must NEVER be declared in public visitor cookie tables (Architecture Rule #19).
 			if ( str_starts_with( $name, 'wordpress_' ) || str_starts_with( $name, 'wp-settings-' ) ) {
 				continue;
 			}
 
 			$seen[ $name ] = true;
 
-			// Check dictionary for translated description first
+			// Check dictionary for translated description first.
 			$dict = self::COOKIE_DICTIONARY[ $name ] ?? null;
 			if ( null !== $dict ) {
 				$desc    = $dict['desc'][ $lang ] ?? $dict['desc']['en'] ?? '';
@@ -748,7 +748,7 @@ final class Cookie_Table_Builder {
 			);
 		}
 
-		// Enforce strict Architecture Rule #19: No admin/auth cookies in public tables
+		// Enforce strict Architecture Rule #19: No admin/auth cookies in public tables.
 		$body = array_values(
 			array_filter(
 				$body,
@@ -775,7 +775,7 @@ final class Cookie_Table_Builder {
 		 */
 		$body = (array) apply_filters( 'tuedion_cookie_table_body', $body, $category_id, $lang_code );
 
-		// Re-enforce strict Architecture Rule #19 and Zero-Ghost after external filters
+		// Re-enforce strict Architecture Rule #19 and Zero-Ghost after external filters.
 		$body = array_values(
 			array_filter(
 				$body,

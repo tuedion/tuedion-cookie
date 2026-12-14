@@ -90,7 +90,7 @@ final class Crawl_Planner {
 	);
 
 	/**
-	 * @param string $home_url Site base URL for origin scoping
+	 * @param string $home_url Site base URL for origin scoping.
 	 */
 	public function __construct(
 		private readonly string $home_url = ''
@@ -101,7 +101,7 @@ final class Crawl_Planner {
 	 * Normalizes and filters a list of candidate URLs.
 	 *
 	 * @param list<string>         $raw_urls
-	 * @param array<string, mixed> $rules Options: 'max_urls' (int), 'exclude_patterns'|'exclude' (list<string>), 'include_patterns'|'include' (list<string>)
+	 * @param array<string, mixed> $rules Options: 'max_urls' (int), 'exclude_patterns'|'exclude' (list<string>), 'include_patterns'|'include' (list<string>).
 	 * @return list<string> Clean, scoped, deduplicated URLs
 	 */
 	public function plan_queue( array $raw_urls, array $rules = array() ): array {
@@ -167,7 +167,7 @@ final class Crawl_Planner {
 
 		$found = array();
 
-		// Match href="..."
+		// Match href="...".
 		if ( preg_match_all( '/<a\s+[^>]*?href=["\']([^"\']+)["\']/i', $html_content, $matches ) ) {
 			foreach ( $matches[1] as $href ) {
 				$href = trim( $href );
@@ -203,7 +203,7 @@ final class Crawl_Planner {
 		$port = isset( $parsed['port'] ) ? ':' . $parsed['port'] : '';
 		$path = $parsed['path'] ?? '/';
 
-		// Filter and strip tracking query parameters
+		// Filter and strip tracking query parameters.
 		$query_str = '';
 		if ( ! empty( $parsed['query'] ) ) {
 			parse_str( $parsed['query'], $query_args );
@@ -258,19 +258,19 @@ final class Crawl_Planner {
 				continue;
 			}
 
-			// Wildcard matching: e.g. /shop/* or *contact*
+			// Wildcard matching: e.g. /shop/* or *contact*.
 			if ( str_contains( $rule, '*' ) ) {
 				$regex = '#^' . str_replace( '\*', '.*', preg_quote( $rule, '#' ) ) . '$#i';
 				if ( preg_match( $regex, $url ) || preg_match( $regex, $path ) ) {
 					return true;
 				}
 			} elseif ( str_starts_with( $rule, '/' ) ) {
-				// Path prefix match
+				// Path prefix match.
 				if ( str_starts_with( $path, $rule ) ) {
 					return true;
 				}
 			} elseif ( str_contains( $url, $rule ) ) {
-				// Keyword / Substring match
+				// Keyword / Substring match.
 				return true;
 			}
 		}
@@ -296,17 +296,17 @@ final class Crawl_Planner {
 		$port   = isset( $parsed_parent['port'] ) ? ':' . $parsed_parent['port'] : '';
 		$base   = $scheme . '://' . $host . $port;
 
-		// Protocol-relative (//example.com/foo)
+		// Protocol-relative (//example.com/foo).
 		if ( str_starts_with( $relative, '//' ) ) {
 			return $scheme . ':' . $relative;
 		}
 
-		// Root-relative (/foo/bar)
+		// Root-relative (/foo/bar).
 		if ( str_starts_with( $relative, '/' ) ) {
 			return $base . $relative;
 		}
 
-		// Path-relative (sub/page.html)
+		// Path-relative (sub/page.html).
 		$parent_path = $parsed_parent['path'] ?? '/';
 		$dir         = dirname( $parent_path );
 		if ( '\\' === $dir || '.' === $dir ) {

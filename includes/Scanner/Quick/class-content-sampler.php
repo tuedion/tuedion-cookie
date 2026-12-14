@@ -22,10 +22,10 @@ final class Content_Sampler {
 	/**
 	 * Resolve representative target URLs based on requested content types, strategy, and sample limit.
 	 *
-	 * @param list<string> $target_types Slugs of post types to include (e.g. ['home', 'page', 'post', 'product'])
-	 * @param string       $strategy One of Content_Sampler::STRATEGY_*
-	 * @param int          $sample_limit Maximum target URLs to return (default: 20)
-	 * @param string       $param Query param to append (e.g. 'tdcc_audit=1')
+	 * @param list<string> $target_types Slugs of post types to include (e.g. ['home', 'page', 'post', 'product']).
+	 * @param string       $strategy One of Content_Sampler::STRATEGY_*.
+	 * @param int          $sample_limit Maximum target URLs to return (default: 20).
+	 * @param string       $param Query param to append (e.g. 'tdcc_audit=1').
 	 * @return list<array{key: string, label: string, url: string, post_id: int|null}>
 	 */
 	public static function sample(
@@ -42,7 +42,7 @@ final class Content_Sampler {
 			$target_types = (array) ( $target_types['targets'] ?? array( 'home', 'page', 'post' ) );
 		}
 
-		// Ensure all target types are flat strings
+		// Ensure all target types are flat strings.
 		$target_types = array_values( array_filter( array_map( 'strval', $target_types ), static fn( $t ) => '' !== $t ) );
 
 		$results   = array();
@@ -66,7 +66,7 @@ final class Content_Sampler {
 		$remaining_slots = $sample_limit - 1;
 		$front_page_id   = (int) get_option( 'page_on_front' );
 
-		// Orderby / Order configuration
+		// Orderby / Order configuration.
 		$orderby = match ( $strategy ) {
 			self::STRATEGY_RECENTLY_MODIFIED => 'modified',
 			self::STRATEGY_RANDOM            => 'rand',
@@ -80,7 +80,7 @@ final class Content_Sampler {
 			return $results;
 		}
 
-		// Calculate per-type allocation
+		// Calculate per-type allocation.
 		$per_type_slots = max( 1, (int) ceil( $remaining_slots / count( $non_home_types ) ) );
 
 		foreach ( $non_home_types as $type_slug ) {
@@ -92,7 +92,7 @@ final class Content_Sampler {
 				break;
 			}
 
-			// A. Special WooCommerce Product & Shop
+			// A. Special WooCommerce Product & Shop.
 			if ( 'product' === $type_slug && class_exists( 'WooCommerce' ) ) {
 				$shop_id = (int) get_option( 'woocommerce_shop_page_id' );
 				if ( $shop_id > 0 ) {
@@ -110,7 +110,7 @@ final class Content_Sampler {
 				}
 			}
 
-			// Query posts for this type
+			// Query posts for this type.
 			$fetch_slots = $per_type_slots;
 			if ( 'page' === $type_slug && $front_page_id > 0 ) {
 				++$fetch_slots;

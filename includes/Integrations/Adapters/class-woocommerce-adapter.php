@@ -45,10 +45,10 @@ final class WooCommerce_Adapter {
 			return;
 		}
 
-		// Always add essential cookies to the necessary category manifest
+		// Always add essential cookies to the necessary category manifest.
 		add_filter( 'tuedion_cookie_public_config', array( self::class, 'inject_essential_cookies' ), 10, 1 );
 
-		// Exclude WooCommerce AJAX endpoints from any script deferral/delays
+		// Exclude WooCommerce AJAX endpoints from any script deferral/delays.
 		add_filter( 'tuedion_cookie_cache_exclusions', array( self::class, 'add_woo_commerce_exclusions' ) );
 	}
 

@@ -111,7 +111,7 @@ final class Cache_Compatibility {
 		// 10. Swift Performance
 		add_filter( 'swift_performance_merge_scripts_exclude', array( self::class, 'filter_array_exclusions' ) );
 
-		// Cache Purge hooks on save/publish
+		// Cache Purge hooks on save/publish.
 		add_action( 'tuedion_cookie_settings_saved', array( self::class, 'purge_all_caches' ) );
 		add_action( 'tuedion_cookie_purge_cache', array( self::class, 'purge_all_caches' ) );
 
@@ -209,7 +209,7 @@ final class Cache_Compatibility {
 
 		// 3. LiteSpeed Cache
 		if ( defined( 'LSCWP_V' ) ) {
-            // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Third-party cache plugin purge action.
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Third-party cache plugin purge action.
 			do_action( 'litespeed_purge_all' );
 		}
 
@@ -253,11 +253,11 @@ final class Cache_Compatibility {
 		}
 
 		// 9. Hummingbird
-        // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Third-party cache plugin purge action.
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Third-party cache plugin purge action.
 		do_action( 'wphb_clear_page_cache' );
 
 		// 10. Breeze (Cloudways)
-        // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Third-party cache plugin purge action.
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Third-party cache plugin purge action.
 		do_action( 'breeze_clear_all_cache' );
 
 		// 11. FlyingPress

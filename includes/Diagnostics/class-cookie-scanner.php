@@ -47,16 +47,16 @@ final class Cookie_Scanner {
 		add_action( 'wp_ajax_tdcc_reset_scan_results', array( self::class, 'handle_ajax_reset_scan' ) );
 		add_action( 'wp_ajax_tdcc_sync_scanned_services', array( self::class, 'handle_ajax_sync' ) );
 
-		// Register site change listener for theme/plugin switch recommendations
+		// Register site change listener for theme/plugin switch recommendations.
 		( new Change_Watcher() )->register_hooks();
 
-		// Cookie Database Updater Hook
+		// Cookie Database Updater Hook.
 		Cookie_Database_Updater::register();
 
-		// Frontend Client-Side Scanner Asset Hook
+		// Frontend Client-Side Scanner Asset Hook.
 		add_action( 'wp_enqueue_scripts', array( self::class, 'enqueue_client_side_scanner' ) );
 
-		// WP-Cron Scheduled Scanning & Notifications
+		// WP-Cron Scheduled Scanning & Notifications.
 		add_filter( 'cron_schedules', array( self::class, 'register_cron_intervals' ) );
 		add_action( self::CRON_HOOK, array( self::class, 'run_scheduled_scan' ) );
 		add_action( 'tuedion_cookie_settings_saved', array( self::class, 'sync_cron_from_settings' ) );
@@ -66,7 +66,7 @@ final class Cookie_Scanner {
 	 * Enqueue the sandboxed Client-Side scanner script on frontend when ?tdcc_audit=1 is requested by an admin.
 	 */
 	public static function enqueue_client_side_scanner(): void {
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only audit query parameter check.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only audit query parameter check.
 		if ( ! isset( $_GET['tdcc_audit'] ) || ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
@@ -94,7 +94,7 @@ final class Cookie_Scanner {
 			return $cached;
 		}
 
-		// Run an initial lightweight scan (enqueued + plugins) without heavy HTTP crawl
+		// Run an initial lightweight scan (enqueued + plugins) without heavy HTTP crawl.
 		return self::scan( false );
 	}
 
@@ -125,7 +125,7 @@ final class Cookie_Scanner {
 			),
 		);
 
-		// Discover Custom Post Types
+		// Discover Custom Post Types.
 		$cpts         = get_post_types(
 			array(
 				'public'   => true,
@@ -162,7 +162,7 @@ final class Cookie_Scanner {
 	 * Resolve representative target URLs for selected post types.
 	 *
 	 * @param list<string> $target_keys
-	 * @param string       $param Query param to append ('tdcc_audit=1' or 'tdcc_safe=1')
+	 * @param string       $param Query param to append ('tdcc_audit=1' or 'tdcc_safe=1').
 	 * @return list<array{key: string, label: string, url: string}>
 	 */
 	public static function resolve_target_urls( array $target_keys = array(), string $param = 'tdcc_audit=1' ): array {
@@ -190,7 +190,7 @@ final class Cookie_Scanner {
 				continue;
 			}
 
-			// A. Standard Pages
+			// A. Standard Pages.
 			if ( 'page' === $key ) {
 				$pages       = get_posts(
 					array(
@@ -225,7 +225,7 @@ final class Cookie_Scanner {
 				continue;
 			}
 
-			// B. Standard Posts
+			// B. Standard Posts.
 			if ( 'post' === $key ) {
 				$posts = get_posts(
 					array(
@@ -253,7 +253,7 @@ final class Cookie_Scanner {
 				continue;
 			}
 
-			// C. Special WooCommerce Product / Shop Handling
+			// C. Special WooCommerce Product / Shop Handling.
 			if ( 'product' === $key ) {
 				if ( class_exists( 'WooCommerce' ) ) {
 					$shop_id = (int) get_option( 'woocommerce_shop_page_id' );
@@ -272,7 +272,7 @@ final class Cookie_Scanner {
 				}
 			}
 
-			// D. Generic Custom Post Types
+			// D. Generic Custom Post Types.
 			$cpt_posts = get_posts(
 				array(
 					'post_type'   => $key,
@@ -426,7 +426,7 @@ final class Cookie_Scanner {
 			}
 		}
 
-		// Check Google Fonts in styles
+		// Check Google Fonts in styles.
 		if ( $wp_styles instanceof \WP_Styles && ! empty( $wp_styles->registered ) ) {
 			foreach ( $wp_styles->registered as $handle => $style_obj ) {
 				$src = is_object( $style_obj ) && isset( $style_obj->src ) ? (string) $style_obj->src : '';
@@ -562,7 +562,7 @@ final class Cookie_Scanner {
 			);
 		}
 
-		// Extract Set-Cookie headers
+		// Extract Set-Cookie headers.
 		$header_cookies = wp_remote_retrieve_header( $response, 'set-cookie' );
 		if ( ! empty( $header_cookies ) ) {
 			$raw_list = is_array( $header_cookies ) ? $header_cookies : array( $header_cookies );
@@ -595,7 +595,7 @@ final class Cookie_Scanner {
 					$src = trim( $src_m[2] );
 				}
 
-				// Check external src
+				// Check external src.
 				if ( '' !== $src ) {
 					$recipe = Recipe_Registry::find_recipe_for_script( '', $src );
 					if ( null !== $recipe ) {
@@ -615,7 +615,7 @@ final class Cookie_Scanner {
 					}
 				}
 
-				// Check inline code patterns
+				// Check inline code patterns.
 				if ( ! empty( $inline_code ) ) {
 					self::detect_inline_tracking_signatures( $inline_code, $services );
 				}
@@ -920,7 +920,7 @@ final class Cookie_Scanner {
 
 			$seen[ $raw_clean ] = true;
 
-			// Query Open Cookie Database for rich metadata
+			// Query Open Cookie Database for rich metadata.
 			$db_cookie = Cookie_Database::find( $raw_clean );
 			if ( null !== $db_cookie ) {
 				$cookies[] = array(
@@ -1013,10 +1013,10 @@ final class Cookie_Scanner {
 			wp_send_json_error( array( 'message' => __( 'Unauthorized permission.', 'tuedion-cookie' ) ), 403 );
 		}
 
-        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Raw JSON payload size-limited, JSON-decoded and strictly sanitized per-field in processClientScan().
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Raw JSON payload size-limited, JSON-decoded and strictly sanitized per-field in processClientScan().
 		$payload_raw = isset( $_POST['payload'] ) ? wp_unslash( (string) $_POST['payload'] ) : '';
 
-		// Restrict maximum payload size to prevent memory exhaustion / DoS
+		// Restrict maximum payload size to prevent memory exhaustion / DoS.
 		if ( strlen( $payload_raw ) > 200000 ) {
 			wp_send_json_error( array( 'message' => __( 'Payload size exceeds allowed limit.', 'tuedion-cookie' ) ), 413 );
 		}
@@ -1102,7 +1102,7 @@ final class Cookie_Scanner {
 			);
 		}
 
-		// Sensitive cookie prefixes to strictly filter out on server-side as well
+		// Sensitive cookie prefixes to strictly filter out on server-side as well.
 		$blocked_cookie_prefixes = array(
 			'wordpress_',
 			'wordpress_logged_in_',
@@ -1214,7 +1214,7 @@ final class Cookie_Scanner {
 					}
 				}
 			} else {
-				// Inline Script - strictly cap length and strip tags
+				// Inline Script - strictly cap length and strip tags.
 				$safe_snippet = substr( wp_strip_all_tags( $script_val ), 0, 300 );
 				$match        = Service_Matcher::match_inline( $safe_snippet );
 				if ( null !== $match ) {
@@ -1319,7 +1319,7 @@ final class Cookie_Scanner {
 				continue;
 			}
 			$clean_key = sanitize_text_field( substr( $s_key, 0, 80 ) );
-			// Check matching service for storage key
+			// Check matching service for storage key.
 			if ( str_starts_with( $clean_key, '_ga' ) || str_starts_with( $clean_key, 'google_' ) ) {
 				if ( isset( $accumulator['google-analytics'] ) ) {
 					$accumulator['google-analytics']->add_evidence( new Evidence( 'storage', $clean_key, 20, "Storage key: $clean_key" ) );
@@ -1349,7 +1349,7 @@ final class Cookie_Scanner {
 			}
 		}
 
-		// Convert Accumulator to array format
+		// Convert Accumulator to array format.
 		$detected_services = array();
 		foreach ( $accumulator as $key => $res ) {
 			$detected_services[ $key ] = $res->to_array();
@@ -1460,7 +1460,7 @@ final class Cookie_Scanner {
 			}
 		}
 
-		// Persist to Scan_Repository and update backward-compatible option
+		// Persist to Scan_Repository and update backward-compatible option.
 		$scan_model = new Scan_Model(
 			id: $scan_id,
 			mode: $mode,
@@ -1478,7 +1478,7 @@ final class Cookie_Scanner {
 		);
 		Scan_Repository::save_scan( $scan_model );
 
-		// Acknowledge structural changes since site was successfully audited
+		// Acknowledge structural changes since site was successfully audited.
 		( new Change_Watcher() )->mark_scanned();
 
 		update_option( self::OPTION_KEY, $results, false );
@@ -1543,7 +1543,7 @@ final class Cookie_Scanner {
 					);
 				}
 			} elseif ( Scan_Model::MODE_FULL === $mode ) {
-				// Full Website Scan runtime discovery
+				// Full Website Scan runtime discovery.
 				$discovery    = new Url_Discovery();
 				$discovered   = $discovery->discover();
 				$planner      = new Crawl_Planner();
@@ -1565,7 +1565,7 @@ final class Cookie_Scanner {
 					);
 				}
 			} else {
-				// Quick Scan using Content_Sampler
+				// Quick Scan using Content_Sampler.
 				$post_types  = isset( $_POST['targets'] ) && is_array( $_POST['targets'] )
 					? array_map( 'sanitize_key', (array) $_POST['targets'] )
 					: array( 'home', 'page', 'post' );
@@ -1595,12 +1595,12 @@ final class Cookie_Scanner {
 					);
 				}
 			}
-        // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- Keep the targets planned before the error; the front page fallback below runs when none were planned.
+		// phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- Keep the targets planned before the error; the front page fallback below runs when none were planned.
 		} catch ( \Throwable $e ) {
-			// Planning error caught; fall back cleanly
+			// Planning error caught; fall back cleanly.
 		}
 
-		// Fallback to front page if no target resolved
+		// Fallback to front page if no target resolved.
 		if ( empty( $targets ) ) {
 			$targets[] = array(
 				'key'   => 'home',
@@ -1762,13 +1762,13 @@ final class Cookie_Scanner {
 					continue;
 				}
 				$s_id = strtolower( (string) ( $svc['id'] ?? '' ) );
-				// If service is itself an auth cookie or WP core service, omit it
-                // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- Lowercase cookie name prefixes set by WordPress core, not prose.
+				// If service is itself an auth cookie or WP core service, omit it.
+				// phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- Lowercase cookie name prefixes set by WordPress core, not prose.
 				if ( str_starts_with( $s_id, 'wordpress_' ) || str_starts_with( $s_id, 'wp-settings-' ) || 'wordpress' === $s_id ) {
 					$settings_modified = true;
 					continue;
 				}
-				// Strip auth cookies from cookies list
+				// Strip auth cookies from cookies list.
 				if ( ! empty( $svc['cookies'] ) && is_array( $svc['cookies'] ) ) {
 					$orig_cookie_count = count( $svc['cookies'] );
 					$svc['cookies']    = array_values(
@@ -1939,11 +1939,11 @@ final class Cookie_Scanner {
 
 		$scan_targets = (array) ( $scanner_config['scan_targets'] ?? array( 'home', 'page', 'post' ) );
 
-		// Run full site scan on configured targets
+		// Run full site scan on configured targets.
 		$scan_results     = self::scan( true, $scan_targets );
 		$detected_cookies = (array) ( $scan_results['detected_cookies'] ?? array() );
 
-		// Load previously known cookies
+		// Load previously known cookies.
 		$known_cookies = (array) get_option( self::KNOWN_COOKIES_OPTION, array() );
 		$new_cookies   = array();
 
@@ -1961,10 +1961,10 @@ final class Cookie_Scanner {
 			}
 		}
 
-		// Persist updated known cookies
+		// Persist updated known cookies.
 		update_option( self::KNOWN_COOKIES_OPTION, array_values( array_unique( $known_cookies ) ), false );
 
-		// If newly discovered cookies detected, dispatch email alert
+		// If newly discovered cookies detected, dispatch email alert.
 		if ( ! empty( $new_cookies ) ) {
 			self::send_new_cookie_alert_email( $new_cookies, $settings );
 		}

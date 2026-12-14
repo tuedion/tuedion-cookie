@@ -29,8 +29,8 @@ final class Custom_Recipe_Manager {
 	/**
 	 * Programmatic API to register a new service recipe.
 	 *
-	 * @param string               $id Unique recipe slug (e.g., 'custom-analytics')
-	 * @param array<string, mixed> $recipe Recipe configuration array
+	 * @param string               $id Unique recipe slug (e.g., 'custom-analytics').
+	 * @param array<string, mixed> $recipe Recipe configuration array.
 	 * @return bool True if recipe was successfully registered, false on validation error.
 	 */
 	public static function register_recipe( string $id, array $recipe ): bool {
@@ -39,7 +39,7 @@ final class Custom_Recipe_Manager {
 			return false;
 		}
 
-		// Validate required fields
+		// Validate required fields.
 		if ( empty( $recipe['name'] ) || empty( $recipe['category'] ) ) {
 			return false;
 		}

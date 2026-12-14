@@ -34,7 +34,7 @@ final class Consent_Logs_Page {
 			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'tuedion-cookie' ) );
 		}
 
-		// Backward-compatible fallback if accessed directly
+		// Backward-compatible fallback if accessed directly.
 		if ( isset( $_GET['action'] ) && 'tdcc_export_logs_csv' === $_GET['action'] ) {
 			$nonce = isset( $_GET['_wpnonce'] ) ? sanitize_key( wp_unslash( $_GET['_wpnonce'] ) ) : ( isset( $_POST['_wpnonce'] ) ? sanitize_key( wp_unslash( $_POST['_wpnonce'] ) ) : '' );
 			if ( wp_verify_nonce( (string) $nonce, 'tdcc_export_logs_csv_nonce' ) ) {
@@ -46,13 +46,13 @@ final class Consent_Logs_Page {
 		$notice      = null;
 		$notice_type = 'success';
 
-		// Handle Manual Purge
+		// Handle Manual Purge.
 		if ( isset( $_POST['tdcc_purge_all_logs'] ) && check_admin_referer( 'tdcc_purge_logs_action', 'tdcc_purge_nonce' ) ) {
 			Log_Cleaner::purge_all_logs();
 			$notice = esc_html__( 'All consent log records have been permanently purged.', 'tuedion-cookie' );
 		}
 
-		// Filtering & Pagination
+		// Filtering & Pagination.
 		$page     = max( 1, isset( $_GET['paged'] ) ? absint( wp_unslash( $_GET['paged'] ) ) : 1 );
 		$per_page = 25;
 		$search   = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
@@ -263,7 +263,7 @@ final class Consent_Logs_Page {
 		global $wpdb;
 		$table_name = esc_sql( \Tuedion\CookieConsent\Logs\Consent_Log_Table::get_table_name() );
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name cannot be prepared in SQL.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name cannot be prepared in SQL.
 		$rows     = $wpdb->get_results( "SELECT * FROM {$table_name} ORDER BY id DESC LIMIT 50000", ARRAY_A );
 		$filename = 'tuedion-consent-logs-' . gmdate( 'Y-m-d' ) . '.csv';
 
@@ -280,7 +280,7 @@ final class Consent_Logs_Page {
 			exit;
 		}
 
-		// UTF-8 BOM for Microsoft Excel compatibility
+		// UTF-8 BOM for Microsoft Excel compatibility.
 		fprintf( $out, chr( 0xEF ) . chr( 0xBB ) . chr( 0xBF ) );
 
 		// Header row
@@ -307,7 +307,7 @@ final class Consent_Logs_Page {
 			);
 		}
 
-        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Streaming directly to php://output for CSV download.
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Streaming directly to php://output for CSV download.
 		fclose( $out );
 		exit;
 	}

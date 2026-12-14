@@ -34,15 +34,15 @@ final class Frontend {
 
 		$status = Repository::get_status();
 
-		// If disabled, never load
+		// If disabled, never load.
 		if ( Schema::STATUS_DISABLED === $status ) {
 			$should_load = false;
 		} elseif ( Schema::STATUS_DRAFT === $status ) {
-			// In draft mode, only load for authorized administrators
-            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only preview parameter check.
+			// In draft mode, only load for authorized administrators.
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only preview parameter check.
 			$should_load = current_user_can( 'manage_options' ) || ! empty( $_GET['tuedion_cookie_preview'] );
 		} else {
-			// Enabled mode
+			// Enabled mode.
 			$should_load = true;
 		}
 
@@ -63,11 +63,11 @@ final class Frontend {
 		$settings = Repository::get_settings();
 		$is_debug = ! empty( $settings['advanced']['debug_mode'] ) || ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG );
 
-		// Theme dynamic CSS variables
+		// Theme dynamic CSS variables.
 		$theme     = (array) ( $settings['theme'] ?? Defaults::get()['theme'] );
 		$theme_css = Theme_Manager::generate_css( $theme );
 
-		// Native script loading strategy (always available: the plugin requires WordPress 6.9+)
+		// Native script loading strategy (always available: the plugin requires WordPress 6.9+).
 		$defer_strategy_args = array(
 			'strategy'  => 'defer',
 			'in_footer' => false,
@@ -87,7 +87,7 @@ final class Frontend {
 			);
 			wp_add_inline_style( 'tuedion-cookie-public', $theme_css );
 
-			// Register dummy styles for backwards compatibility with plugins checking vendor handles
+			// Register dummy styles for backwards compatibility with plugins checking vendor handles.
 			wp_register_style( 'tuedion-cookie-cookieconsent', false, array( 'tuedion-cookie-public' ), TUEDION_COOKIE_COOKIECONSENT_VERSION );
 			wp_register_style( 'tuedion-cookie-iframemanager', false, array( 'tuedion-cookie-public' ), TUEDION_COOKIE_IFRAMEMANAGER_VERSION );
 
@@ -104,7 +104,7 @@ final class Frontend {
 				wp_script_add_data( 'tuedion-cookie-bootstrap', 'strategy', 'defer' );
 			}
 
-			// Register aliases/dummy scripts for vendor handles so Elementor and theme scripts don't break or double-enqueue
+			// Register aliases/dummy scripts for vendor handles so Elementor and theme scripts don't break or double-enqueue.
 			wp_register_script( 'tuedion-cookie-cookieconsent', false, array( 'tuedion-cookie-bootstrap' ), TUEDION_COOKIE_COOKIECONSENT_VERSION, true );
 			wp_register_script( 'tuedion-cookie-iframemanager', false, array( 'tuedion-cookie-bootstrap' ), TUEDION_COOKIE_IFRAMEMANAGER_VERSION, true );
 			wp_register_script( 'tuedion-cookie-event-bridge', false, array( 'tuedion-cookie-bootstrap' ), TUEDION_COOKIE_VERSION, true );
@@ -195,7 +195,7 @@ final class Frontend {
 				TUEDION_COOKIE_URL . 'assets/public/js/persistent-trigger.js',
 				array( 'tuedion-cookie-cookieconsent', 'tuedion-cookie-event-bridge' ),
 				TUEDION_COOKIE_VERSION,
-				true // in footer
+				true // in footer.
 			);
 
 			// 7. Google Consent Mode v2 JS
@@ -213,7 +213,7 @@ final class Frontend {
 			}
 		}
 
-		// Apply script loader tag filter to guarantee defer and immunity attributes
+		// Apply script loader tag filter to guarantee defer and immunity attributes.
 		add_filter( 'script_loader_tag', array( self::class, 'exclude_scripts_from_optimization' ), 10, 2 );
 
 		// 8. Compile and inject deterministic runtime configuration
@@ -250,12 +250,12 @@ final class Frontend {
 		);
 
 		if ( in_array( $handle, $our_scripts, true ) ) {
-			// Ensure defer attribute is explicitly present so PageSpeed and all browsers treat it as non-blocking
+			// Ensure defer attribute is explicitly present so PageSpeed and all browsers treat it as non-blocking.
 			if ( ! str_contains( $tag, ' defer' ) ) {
 				$tag = str_replace( '<script ', '<script defer ', $tag );
 			}
 
-			// Exclude from Cloudflare Rocket Loader and WP Rocket delay, but allow browser defer
+			// Exclude from Cloudflare Rocket Loader and WP Rocket delay, but allow browser defer.
 			return str_replace( '<script ', '<script data-cfasync="false" data-pagespeed-no-defer="false" ', $tag );
 		}
 

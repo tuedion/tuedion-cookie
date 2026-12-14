@@ -35,7 +35,7 @@ final class Wizard_Page {
 			$settings['categories'] = $defaults['categories'];
 			Repository::update_settings( $settings );
 			Compiler::clear_cache();
-			// Refresh to same page to show reset
+			// Refresh to same page to show reset.
 			if ( ! headers_sent() ) {
 				wp_safe_redirect( admin_url( 'admin.php?page=tuedion-cookie-wizard' ) );
 				exit;

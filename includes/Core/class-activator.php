@@ -33,7 +33,7 @@ final class Activator {
 		} else {
 			Migration_Runner::install();
 
-			// Queue a transient for smooth onboarding redirect to setup wizard
+			// Queue a transient for smooth onboarding redirect to setup wizard.
 			set_transient( self::REDIRECT_TRANSIENT, true, 60 );
 		}
 	}
@@ -62,27 +62,27 @@ final class Activator {
 			return;
 		}
 
-		// Avoid loop if already on wizard page
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only check for activation redirect.
+		// Avoid loop if already on wizard page.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only check for activation redirect.
 		$page = isset( $_GET['page'] ) ? sanitize_key( (string) $_GET['page'] ) : '';
 		if ( 'tuedion-cookie-wizard' === $page ) {
 			delete_transient( self::REDIRECT_TRANSIENT );
 			return;
 		}
 
-		// Do not redirect on multisite network activation or bulk activation
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only check for activation redirect.
+		// Do not redirect on multisite network activation or bulk activation.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only check for activation redirect.
 		if ( is_network_admin() || isset( $_GET['activate-multi'] ) ) {
 			delete_transient( self::REDIRECT_TRANSIENT );
 			return;
 		}
 
-		// Do not redirect during AJAX, REST, or WP-CLI/Cron requests
+		// Do not redirect during AJAX, REST, or WP-CLI/Cron requests.
 		if ( wp_doing_ajax() || wp_doing_cron() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
 			return;
 		}
 
-		// Only redirect administrators
+		// Only redirect administrators.
 		if ( ! current_user_can( 'manage_options' ) ) {
 			delete_transient( self::REDIRECT_TRANSIENT );
 			return;

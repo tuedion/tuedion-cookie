@@ -40,7 +40,7 @@ final class Categories_Page {
 		$all_recipes = Recipe_Registry::get_all();
 		$recipe      = $all_recipes[ $preset_key ] ?? null;
 
-		// If not in standard recipes, check detected services from Cookie_Scanner
+		// If not in standard recipes, check detected services from Cookie_Scanner.
 		if ( null === $recipe ) {
 			$scan_results      = Cookie_Scanner::get_results();
 			$detected_services = (array) ( $scan_results['detected_services'] ?? array() );
@@ -245,7 +245,7 @@ final class Categories_Page {
 			} else {
 				$settings               = Repository::get_settings();
 				$settings['categories'] = array_values( array_filter( $settings['categories'], fn( $c ) => $c['id'] !== $del_id ) );
-				// Remove orphaned services
+				// Remove orphaned services.
 				$settings['services'] = array_values( array_filter( $settings['services'], fn( $s ) => ( $s['category'] ?? '' ) !== $del_id ) );
 
 				$val = Validator::validate( $settings );
@@ -676,7 +676,7 @@ final class Categories_Page {
 				$available_post_types    = Cookie_Scanner::get_available_post_types();
 				$configured_scan_targets = (array) ( $scanner_config['scan_targets'] ?? array( 'home', 'page', 'post' ) );
 
-				// Scanner v3 Intelligence Layer Data
+				// Scanner v3 Intelligence Layer Data.
 				$unknown_detector  = new \Tuedion\CookieConsent\Scanner\Detection\Unknown_Resource_Detector();
 				$unknown_resources = $unknown_detector->get_all();
 				$unknown_count     = count( $unknown_resources );

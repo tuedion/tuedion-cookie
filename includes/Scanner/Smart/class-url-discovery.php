@@ -60,9 +60,9 @@ final class Url_Discovery {
 	 */
 	public function discover_sitemap_urls(): array {
 		$candidate_sitemaps = array(
-			home_url( '/wp-sitemap.xml' ),       // Core WP 5.5+
-			home_url( '/sitemap_index.xml' ),    // Yoast / RankMath
-			home_url( '/sitemap.xml' ),          // Standard fallback
+			home_url( '/wp-sitemap.xml' ),       // Core WP 5.5+.
+			home_url( '/sitemap_index.xml' ),    // Yoast / RankMath.
+			home_url( '/sitemap.xml' ),          // Standard fallback.
 		);
 
 		$urls = array();
@@ -95,7 +95,7 @@ final class Url_Discovery {
 			$extracted = $this->parse_xml_sitemap( $body );
 			if ( ! empty( $extracted ) ) {
 				$urls = array_merge( $urls, $extracted );
-				// Once we have discovered a working sitemap source with URLs, don't spam other variants
+				// Once we have discovered a working sitemap source with URLs, don't spam other variants.
 				if ( count( $urls ) >= self::MAX_SITEMAP_URLS ) {
 					break;
 				}
@@ -114,7 +114,7 @@ final class Url_Discovery {
 	private function parse_xml_sitemap( string $xml_content ): array {
 		$urls = array();
 
-		// Guard against XXE attacks via LIBXML_NONET and internal error tracking
+		// Guard against XXE attacks via LIBXML_NONET and internal error tracking.
 		$prev_errors = libxml_use_internal_errors( true );
 
 		try {
@@ -123,7 +123,7 @@ final class Url_Discovery {
 				return array();
 			}
 
-			// Case 1: Sitemap Index (<sitemapindex><sitemap><loc>...</loc></sitemap></sitemapindex>)
+			// Case 1: Sitemap Index (<sitemapindex><sitemap><loc>...</loc></sitemap></sitemapindex>).
 			if ( isset( $xml->sitemap ) ) {
 				$sub_sitemaps = array();
 				foreach ( $xml->sitemap as $sitemap_node ) {
@@ -168,7 +168,7 @@ final class Url_Discovery {
 				}
 			}
 
-			// Case 2: Direct Urlset (<urlset><url><loc>...</loc></url></urlset>)
+			// Case 2: Direct Urlset (<urlset><url><loc>...</loc></url></urlset>).
 			if ( isset( $xml->url ) ) {
 				foreach ( $xml->url as $url_node ) {
 					if ( isset( $url_node->loc ) ) {
@@ -216,7 +216,7 @@ final class Url_Discovery {
 				}
 
 				$url_host = (string) wp_parse_url( $url, PHP_URL_HOST );
-				// Only retain menu URLs that belong to this WordPress site
+				// Only retain menu URLs that belong to this WordPress site.
 				if ( '' === $url_host || strcasecmp( $url_host, $home_host ) === 0 ) {
 					$urls[] = $url;
 				}
@@ -236,7 +236,7 @@ final class Url_Discovery {
 			home_url( '/' ),
 		);
 
-		// Blog / Posts page
+		// Blog / Posts page.
 		$page_for_posts = (int) get_option( 'page_for_posts' );
 		if ( $page_for_posts > 0 ) {
 			$permalink = get_permalink( $page_for_posts );
@@ -245,7 +245,7 @@ final class Url_Discovery {
 			}
 		}
 
-		// Privacy Policy page
+		// Privacy Policy page.
 		$privacy_page = (int) get_option( 'wp_page_for_privacy_policy' );
 		if ( $privacy_page > 0 ) {
 			$permalink = get_permalink( $privacy_page );
@@ -254,7 +254,7 @@ final class Url_Discovery {
 			}
 		}
 
-		// WooCommerce core pages if active
+		// WooCommerce core pages if active.
 		if ( function_exists( 'wc_get_page_id' ) ) {
 			$wc_pages = array( 'shop', 'cart', 'checkout', 'myaccount' );
 			foreach ( $wc_pages as $wc_key ) {
@@ -268,7 +268,7 @@ final class Url_Discovery {
 			}
 		}
 
-		// Contact page heuristics (often holds Google Maps, reCAPTCHA, form trackers)
+		// Contact page heuristics (often holds Google Maps, reCAPTCHA, form trackers).
 		$contact_pages = get_posts(
 			array(
 				'post_type'      => 'page',

@@ -18,7 +18,7 @@ final class Assets {
 	}
 
 	public static function enqueue_admin_assets( string $hook_suffix ): void {
-		// Strictly scoped enqueue: only load on Tuedion Cookie admin screens
+		// Strictly scoped enqueue: only load on Tuedion Cookie admin screens.
 		if ( ! str_contains( $hook_suffix, 'tuedion-cookie' ) ) {
 			return;
 		}

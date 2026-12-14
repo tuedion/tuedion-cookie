@@ -50,7 +50,7 @@ final class Dashboard_Page {
 			</header>
 
 			<?php
-            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only notice display trigger.
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only notice display trigger.
 			if ( isset( $_GET['wizard_completed'] ) ) :
 				?>
 				<div class="notice notice-success is-dismissible tdcc-notice">

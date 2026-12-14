@@ -641,7 +641,7 @@ final class Service_Registry {
 				domains: array(
 					'google.com',
 					'recaptcha.net',
-                    // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Domain signature for Google reCAPTCHA tracker blocking, not offloaded asset.
+					// phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Domain signature for Google reCAPTCHA tracker blocking, not offloaded asset.
 					'gstatic.com',
 				),
 				script_patterns: array(

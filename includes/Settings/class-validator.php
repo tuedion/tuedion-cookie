@@ -192,7 +192,7 @@ final class Validator {
 			$valid_services = array();
 			$category_ids   = array_column( $sanitized['categories'], 'id' );
 
-			// Category slug alias dictionary to auto-normalize variations
+			// Category slug alias dictionary to auto-normalize variations.
 			$category_aliases = array(
 				'functional'         => 'functionality',
 				'function'           => 'functionality',

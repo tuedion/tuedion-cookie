@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Cookie_Database_Updater {
 
-    // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Remote open-source cookie definition dataset endpoint, not an offloaded script or style.
+	// phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Remote open-source cookie definition dataset endpoint, not an offloaded script or style.
 	public const REMOTE_DATA_URL = 'https://raw.githubusercontent.com/jkwakman/Open-Cookie-Database/master/open-cookie-database.json';
 
 	public static function register(): void {
@@ -99,7 +99,7 @@ final class Cookie_Database_Updater {
 			);
 		}
 
-		// Schema validation & sanitization
+		// Schema validation & sanitization.
 		$valid_items = array();
 		$seen        = array();
 
@@ -110,7 +110,7 @@ final class Cookie_Database_Updater {
 				continue;
 			}
 
-			// Case A: Vendor grouped array of cookie definitions
+			// Case A: Vendor grouped array of cookie definitions.
 			if ( isset( $val[0] ) && is_array( $val[0] ) ) {
 				$vendor_name = sanitize_text_field( (string) $vendor_or_index );
 				foreach ( $val as $item ) {
@@ -147,7 +147,7 @@ final class Cookie_Database_Updater {
 					);
 				}
 			} else {
-				// Case B: Flat list of cookie objects
+				// Case B: Flat list of cookie objects.
 				$c_name = trim( (string) ( $val['cookie'] ?? $val['name'] ?? '' ) );
 				if ( '' === $c_name ) {
 					continue;
@@ -179,7 +179,7 @@ final class Cookie_Database_Updater {
 			}
 		}
 
-		// Always preserve core first-party and essential WordPress / WooCommerce cookies
+		// Always preserve core first-party and essential WordPress / WooCommerce cookies.
 		$core_cookies = array(
 			array(
 				'name'        => 'cc_cookie',

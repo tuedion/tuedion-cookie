@@ -45,7 +45,7 @@ final class Cookie_Database {
 			self::$data = Cookie_Database_Loader::load( $bundled_path );
 		}
 
-		// Cache in transient for 24 hours (or until manual update/cache clear)
+		// Cache in transient for 24 hours (or until manual update/cache clear).
 		set_transient( self::TRANSIENT_KEY, self::$data, DAY_IN_SECONDS );
 
 		return self::$data;

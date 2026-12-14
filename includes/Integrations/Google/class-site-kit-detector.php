@@ -36,7 +36,7 @@ final class Site_Kit_Detector {
 			return false;
 		}
 
-		// Site Kit stores module settings in options
+		// Site Kit stores module settings in options.
 		$analytics_settings = get_option( 'googlesitekit_analytics-4_settings' );
 		if ( is_array( $analytics_settings ) && ! empty( $analytics_settings['consentModeEnabled'] ) ) {
 			return true;

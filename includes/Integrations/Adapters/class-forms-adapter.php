@@ -18,16 +18,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Forms_Adapter {
 
 	public static function register(): void {
-		// Contact Form 7
+		// Contact Form 7.
 		add_filter( 'wpcf7_form_elements', array( self::class, 'filter_contact_form7_elements' ) );
 
-		// WPForms
+		// WPForms.
 		add_action( 'wpforms_frontend_output', array( self::class, 'output_wp_forms_captcha_notice' ), 20, 1 );
 
-		// Gravity Forms
+		// Gravity Forms.
 		add_filter( 'gform_get_form_filter', array( self::class, 'filter_gravity_forms_output' ), 20, 1 );
 
-		// Fluent Forms
+		// Fluent Forms.
 		add_action( 'fluentform/form_element_start', array( self::class, 'output_fluent_forms_captcha_notice' ), 20, 1 );
 	}
 
@@ -88,7 +88,7 @@ final class Forms_Adapter {
 	 */
 	public static function filter_contact_form7_elements( string $elements ): string {
 		if ( self::is_captcha_consent_required() && ( str_contains( $elements, 'wpcf7-recaptcha' ) || str_contains( $elements, 'wpcf7-form-control-wrap' ) ) ) {
-			// Append notice before submit button if captcha token is in elements
+			// Append notice before submit button if captcha token is in elements.
 			if ( str_contains( $elements, 'wpcf7-submit' ) ) {
 				$notice   = self::render_captcha_notice();
 				$replaced = preg_replace( '/(<(?:input|button)[^>]*class=["\'][^"\']*wpcf7-submit)/i', $notice . '$1', $elements, 1 );

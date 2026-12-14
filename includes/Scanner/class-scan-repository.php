@@ -32,7 +32,7 @@ final class Scan_Repository {
 		if ( in_array( $scan->status, array( Scan_Model::STATUS_COMPLETED, Scan_Model::STATUS_FAILED ), true ) ) {
 			$history = self::get_history( self::MAX_HISTORY_RUNS );
 
-			// Prepend new scan
+			// Prepend new scan.
 			array_unshift(
 				$history,
 				array(
@@ -51,7 +51,7 @@ final class Scan_Repository {
 				)
 			);
 
-			// Keep max history
+			// Keep max history.
 			if ( count( $history ) > self::MAX_HISTORY_RUNS ) {
 				$history = array_slice( $history, 0, self::MAX_HISTORY_RUNS );
 			}
@@ -106,8 +106,8 @@ final class Scan_Repository {
 	/**
 	 * Save a manual override for a service or unknown resource.
 	 *
-	 * @param string               $key Resource or service identifier
-	 * @param array<string, mixed> $override_data e.g. ['action' => 'ignore', 'category' => 'analytics', 'notes' => '...']
+	 * @param string               $key Resource or service identifier.
+	 * @param array<string, mixed> $override_data e.g. ['action' => 'ignore', 'category' => 'analytics', 'notes' => '...'].
 	 */
 	public static function set_manual_override( string $key, array $override_data ): void {
 		$key = sanitize_key( $key );
@@ -155,7 +155,7 @@ final class Scan_Repository {
 			);
 		}
 
-		// Apply to detected services
+		// Apply to detected services.
 		foreach ( $detected_services as $s_id => &$svc ) {
 			if ( isset( $overrides[ $s_id ] ) ) {
 				$ov = $overrides[ $s_id ];
@@ -170,14 +170,14 @@ final class Scan_Repository {
 		}
 		unset( $svc );
 
-		// Apply to unknown resources (filter ignored or mapped)
+		// Apply to unknown resources (filter ignored or mapped).
 		$clean_unknowns = array();
 		foreach ( $unknown_resources as $res ) {
 			$id = sanitize_key( (string) ( $res['identifier'] ?? $res['domain'] ?? '' ) );
 			if ( isset( $overrides[ $id ] ) ) {
 				$ov = $overrides[ $id ];
 				if ( ! empty( $ov['action'] ) && 'ignore' === $ov['action'] ) {
-					continue; // Skipped per admin choice
+					continue; // Skipped per admin choice.
 				}
 			}
 			$clean_unknowns[] = $res;

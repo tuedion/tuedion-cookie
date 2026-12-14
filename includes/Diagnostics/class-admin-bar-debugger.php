@@ -119,6 +119,6 @@ final class Admin_Bar_Debugger {
 	 * Enqueue minimal helper script if needed.
 	 */
 	public static function enqueue_reset_script(): void {
-		// Admin bar handles inline clicks safely when admin bar is showing
+		// Admin bar handles inline clicks safely when admin bar is showing.
 	}
 }

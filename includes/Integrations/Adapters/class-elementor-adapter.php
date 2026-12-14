@@ -31,10 +31,10 @@ final class Elementor_Adapter {
 	);
 
 	public static function register(): void {
-		// Hook into Elementor widget content rendering
+		// Hook into Elementor widget content rendering.
 		add_filter( 'elementor/widget/render_content', array( self::class, 'filter_widget_content' ), 20, 1 );
 
-		// Inject Elementor dynamic popup/modal bridge script
+		// Inject Elementor dynamic popup/modal bridge script.
 		add_action( 'wp_enqueue_scripts', array( self::class, 'enqueue_elementor_bridge' ), 50 );
 	}
 
@@ -52,12 +52,12 @@ final class Elementor_Adapter {
 	 * @return string
 	 */
 	public static function filter_widget_content( string $content ): string {
-		// If content has no iframe tag, return fast
+		// If content has no iframe tag, return fast.
 		if ( ! str_contains( $content, '<iframe' ) ) {
 			return $content;
 		}
 
-		// If frontend should not load or in editor/preview mode, never block
+		// If frontend should not load or in editor/preview mode, never block.
 		if ( ! Frontend::should_load() ) {
 			return $content;
 		}
@@ -67,7 +67,7 @@ final class Elementor_Adapter {
 			try {
 				$elementor_editing = \Elementor\Plugin::$instance->editor->is_edit_mode() || \Elementor\Plugin::$instance->preview->is_preview_mode();
 			} catch ( \Throwable ) {
-				// Ignore if Elementor internal classes aren't ready
+				// Ignore if Elementor internal classes aren't ready.
 				$elementor_editing = false;
 			}
 			if ( $elementor_editing ) {
@@ -80,7 +80,7 @@ final class Elementor_Adapter {
 			return $content;
 		}
 
-		// Process iframes through Tuedion Iframe_Enforcer
+		// Process iframes through Tuedion Iframe_Enforcer.
 		return Iframe_Enforcer::enforce( $content );
 	}
 

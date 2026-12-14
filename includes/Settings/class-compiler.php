@@ -56,7 +56,7 @@ final class Compiler {
 
 		if ( isset( $wpdb ) && $wpdb instanceof \wpdb ) {
 			// Per-language keys of every past version; delete_transient() above cannot list them all.
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Cache invalidation itself; there is nothing to cache.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Cache invalidation itself; there is nothing to cache.
 			$wpdb->query(
 				$wpdb->prepare(
 					"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
@@ -107,7 +107,7 @@ final class Compiler {
 					'readOnly' => ! empty( $cat['readOnly'] ),
 				);
 
-				// Merge user autoClear cookies with recipe autoClear rules
+				// Merge user autoClear cookies with recipe autoClear rules.
 				$auto_clear_cookies = array();
 				if ( ! empty( $cat['autoClear'] ) && is_array( $cat['autoClear'] ) ) {
 					$auto_clear_cookies = $cat['autoClear'];
@@ -123,7 +123,7 @@ final class Compiler {
 					);
 				}
 
-				// Attach assigned services
+				// Attach assigned services.
 				$services_map = array();
 				$services     = $s['services'] ?? array();
 				if ( is_array( $services ) ) {
@@ -184,7 +184,7 @@ final class Compiler {
 		// 4. Build language translations across world languages + custom imports
 		$translations = \Tuedion\CookieConsent\I18n\Language_Packs::get_all( $s['categories'] );
 
-		// Merge custom imported translations if available (cleanse any static cookieTable first)
+		// Merge custom imported translations if available (cleanse any static cookieTable first).
 		$custom_translations = get_option( Translation_Manager::CUSTOM_TRANSLATIONS_OPTION, array() );
 		if ( is_array( $custom_translations ) && ! empty( $custom_translations ) ) {
 			$cleaned_custom = false;
@@ -204,7 +204,7 @@ final class Compiler {
 			}
 			unset( $dict );
 
-			// Auto-heal the database option if legacy static cookieTable entries were present
+			// Auto-heal the database option if legacy static cookieTable entries were present.
 			if ( $cleaned_custom ) {
 				update_option( Translation_Manager::CUSTOM_TRANSLATIONS_OPTION, $custom_translations, false );
 			}
@@ -218,7 +218,7 @@ final class Compiler {
 		 */
 		$translations = (array) apply_filters( 'tuedion_cookie_translations', $translations, $settings );
 
-		// Filter by supported locales if specified, ensuring current language is always preserved
+		// Filter by supported locales if specified, ensuring current language is always preserved.
 		$lang_settings     = $s['languages'] ?? Defaults::get()['languages'];
 		$default_locale    = ! empty( $lang_settings['default_locale'] ) ? (string) $lang_settings['default_locale'] : 'en';
 		$supported_locales = ! empty( $lang_settings['supported_locales'] ) && is_array( $lang_settings['supported_locales'] )
@@ -228,7 +228,7 @@ final class Compiler {
 		$allowed_locales = array_unique( array_merge( $supported_locales, array( $current_lang, $default_locale ) ) );
 		$translations    = array_intersect_key( $translations, array_flip( $allowed_locales ) );
 
-		// Honor consent modal button visibility options
+		// Honor consent modal button visibility options.
 		$show_reject = ! empty( $banner['show_reject_button'] );
 		$show_manage = ! empty( $banner['show_manage_button'] );
 
@@ -247,7 +247,7 @@ final class Compiler {
 				}
 			}
 
-			// Strict Global GDPR & Zero-Ghost Sanitization on preferencesModal sections
+			// Strict Global GDPR & Zero-Ghost Sanitization on preferencesModal sections.
 			if ( isset( $trans['preferencesModal']['sections'] ) && is_array( $trans['preferencesModal']['sections'] ) ) {
 				foreach ( $trans['preferencesModal']['sections'] as $sec_idx => &$sec ) {
 					if ( ! is_array( $sec ) || ! isset( $sec['cookieTable'] ) || ! is_array( $sec['cookieTable'] ) ) {
@@ -264,12 +264,12 @@ final class Compiler {
 
 						$row_name = strtolower( trim( (string) ( $row['name'] ?? '' ) ) );
 
-						// Strict Architecture Rule #19: WordPress authentication & admin cookies must NEVER appear in public visitor tables
+						// Strict Architecture Rule #19: WordPress authentication & admin cookies must NEVER appear in public visitor tables.
 						if ( '' === $row_name || str_starts_with( $row_name, 'wordpress_' ) || str_starts_with( $row_name, 'wp-settings-' ) ) {
 							continue;
 						}
 
-						// Ensure duration is NEVER undefined, null, or empty
+						// Ensure duration is NEVER undefined, null, or empty.
 						$raw_dur = trim( (string) ( $row['duration'] ?? '' ) );
 						if ( '' === $raw_dur || 'undefined' === $raw_dur ) {
 							$dict_entry      = Cookie_Table_Builder::COOKIE_DICTIONARY[ $row_name ]
@@ -279,13 +279,13 @@ final class Compiler {
 							$row['duration'] = Cookie_Table_Builder::resolve_duration( $dur_key, $code );
 						}
 
-						// Ensure domain is NEVER empty or undefined
+						// Ensure domain is NEVER empty or undefined.
 						$raw_dom = trim( (string) ( $row['domain'] ?? '' ) );
 						if ( '' === $raw_dom || 'undefined' === $raw_dom ) {
 							$row['domain'] = $current_domain;
 						}
 
-						// Ensure description is NEVER empty or undefined
+						// Ensure description is NEVER empty or undefined.
 						$raw_desc = trim( (string) ( $row['desc'] ?? '' ) );
 						if ( '' === $raw_desc || 'undefined' === $raw_desc ) {
 							$dict_entry  = Cookie_Table_Builder::COOKIE_DICTIONARY[ $row_name ]
@@ -297,7 +297,7 @@ final class Compiler {
 						$clean_body[] = $row;
 					}
 
-					// Zero-Ghost policy: If category has no valid cookies, remove cookieTable completely
+					// Zero-Ghost policy: If category has no valid cookies, remove cookieTable completely.
 					if ( empty( $clean_body ) ) {
 						unset( $sec['cookieTable'] );
 					} else {
@@ -309,7 +309,7 @@ final class Compiler {
 		}
 		unset( $trans );
 
-		// Language configuration for CookieConsent v3
+		// Language configuration for CookieConsent v3.
 		$auto_detect_setting = $lang_settings['auto_detect'] ?? 'browser';
 		$default_lang        = array_key_exists( $current_lang, $translations )
 			? $current_lang
@@ -347,7 +347,7 @@ final class Compiler {
 		 */
 		$final_config = (array) apply_filters( 'tuedion_cookie_public_config', $config, $settings );
 
-		// Cache for 12 hours under locale-specific key
+		// Cache for 12 hours under locale-specific key.
 		set_transient( $cache_key, $final_config, 12 * HOUR_IN_SECONDS );
 
 		return $final_config;

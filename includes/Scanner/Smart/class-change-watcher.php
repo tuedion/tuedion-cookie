@@ -25,11 +25,11 @@ final class Change_Watcher {
 	}
 
 	/**
-	 * @param string $plugin Plugin file path relative to wp-content/plugins
+	 * @param string $plugin Plugin file path relative to wp-content/plugins.
 	 * @param bool   $network_wide
 	 */
 	public function on_plugin_activated( string $plugin, bool $network_wide = false ): void {
-		// Ignore self-activation
+		// Ignore self-activation.
 		if ( str_contains( $plugin, 'tuedion-cookie' ) ) {
 			return;
 		}

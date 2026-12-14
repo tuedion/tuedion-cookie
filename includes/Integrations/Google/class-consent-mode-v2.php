@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Consent_Mode_V2 {
 
 	public static function register(): void {
-		// Inject early default state at the earliest possible hook
+		// Inject early default state at the earliest possible hook.
 		add_action( 'wp_head', array( self::class, 'render_early_default_state' ), 0 );
 	}
 
@@ -52,7 +52,7 @@ final class Consent_Mode_V2 {
 		$gcm_settings = $settings['gcm'] ?? Defaults::get()['gcm'];
 		$mapping      = Gcm_Mapping::get_active_mapping( $gcm_settings );
 
-		// Check if visitor already has a valid consent cookie from a previous session (Early Restore)
+		// Check if visitor already has a valid consent cookie from a previous session (Early Restore).
 		$cookie_name      = isset( $settings['cookie']['name'] ) ? (string) $settings['cookie']['name'] : 'cc_cookie';
 		$current_revision = (int) ( $settings['revision'] ?? 1 );
 
@@ -62,12 +62,12 @@ final class Consent_Mode_V2 {
 				$default_states[ $signal ] = 'granted';
 			} else {
 				// Page-cache immunity: Non-essential signals default to denied in server HTML
-				// Valid returning visitor consent is restored early in browser JS
+				// Valid returning visitor consent is restored early in browser JS.
 				$default_states[ $signal ] = 'denied';
 			}
 		}
 
-		// Wait for update timeout (default 500ms)
+		// Wait for update timeout (default 500ms).
 		$wait_for_update                   = max( 100, min( 5000, (int) ( $gcm_settings['wait_for_update'] ?? 500 ) ) );
 		$default_states['wait_for_update'] = $wait_for_update;
 
@@ -85,7 +85,7 @@ final class Consent_Mode_V2 {
 			'revision'         => $current_revision,
 		);
 
-		// Format early inline JavaScript
+		// Format early inline JavaScript.
 		$json_states         = (string) wp_json_encode( $default_states, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
 		$json_config         = (string) wp_json_encode( $client_config, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
 		$json_mapping        = (string) wp_json_encode( $mapping, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
@@ -105,7 +105,7 @@ final class Consent_Mode_V2 {
 
 		$inline_js .= "window.tuedionGcmConfig = {$json_config};\n";
 
-		// Zero-latency early consent hydration for returning visitors
+		// Zero-latency early consent hydration for returning visitors.
 		$inline_js .= "(function(){\n";
 		$inline_js .= "    try {\n";
 		$inline_js .= '        var c = document.cookie.match(/(?:^|; )\\s*' . $escaped_cookie_name . "\\s*=\\s*([^;]+)/);\n";
@@ -130,7 +130,7 @@ final class Consent_Mode_V2 {
 			$inline_js .= "console.log('[Tuedion Cookie] GCM v2 Early Default State Injected (Cache-Immune Denied Default):', {$json_states});\n";
 		}
 
-		// Output script tag with Cloudflare and PageSpeed immunity attributes using core function
+		// Output script tag with Cloudflare and PageSpeed immunity attributes using core function.
 		wp_print_inline_script_tag(
 			$inline_js,
 			array(
@@ -158,7 +158,7 @@ final class Consent_Mode_V2 {
 		$decoded = json_decode( $raw, true );
 
 		if ( is_array( $decoded ) && isset( $decoded['categories'] ) && is_array( $decoded['categories'] ) ) {
-			// Validate revision
+			// Validate revision.
 			$cookie_revision = isset( $decoded['revision'] ) ? (int) $decoded['revision'] : 1;
 			if ( $cookie_revision !== $current_revision ) {
 				return null;

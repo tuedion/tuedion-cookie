@@ -339,7 +339,7 @@ final class Language_Packs {
 
 		$sections = array( $overview_map[ $lang ] ?? $overview_map['en'] );
 
-		// Standard localized translations for default category IDs
+		// Standard localized translations for default category IDs.
 		$labels_map = array(
 			'necessary'     => array(
 				'en' => 'Strictly Necessary',

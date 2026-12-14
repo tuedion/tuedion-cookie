@@ -37,7 +37,7 @@ final class Persistent_Trigger {
 				continue;
 			}
 
-			// Exact match or prefix match
+			// Exact match or prefix match.
 			if ( str_starts_with( $current_path, $pattern ) ) {
 				return true;
 			}
@@ -62,7 +62,7 @@ final class Persistent_Trigger {
 			return;
 		}
 
-		// Check path exclusions
+		// Check path exclusions.
 		$exclusions = (string) ( $trigger['path_exclusions'] ?? '' );
 		if ( self::is_path_excluded( $exclusions ) ) {
 			return;
@@ -77,7 +77,7 @@ final class Persistent_Trigger {
 		$mob_offset_y      = (int) ( $trigger['mobile_offset_y'] ?? 16 );
 		$visibility_policy = (string) ( $trigger['visibility_policy'] ?? 'after_choice' );
 
-		// Resolve label based on current locale across 9 languages
+		// Resolve label based on current locale across 9 languages.
 		$lang           = Language_Resolver::get_current_language();
 		$trigger_labels = array(
 			'en' => 'Cookie Preferences',

@@ -154,7 +154,7 @@ final class Support_Report_Exporter {
 		header( 'Pragma: public' );
 		header( 'Content-Length: ' . strlen( $json ) );
 
-        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Direct JSON stream for file download.
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Direct JSON stream for file download.
 		echo $json;
 		exit;
 	}

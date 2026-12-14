@@ -36,7 +36,7 @@ final class Service_Matcher {
 						$host_matches = ( $src_host_lower === $domain_lower || str_ends_with( $src_host_lower, '.' . $domain_lower ) );
 
 						if ( $host_matches ) {
-							// If script has specific path patterns, check them
+							// If script has specific path patterns, check them.
 							if ( ! empty( $service->script_patterns ) ) {
 								foreach ( $service->script_patterns as $path_pat ) {
 									if ( str_contains( $src_path, $path_pat ) ) {

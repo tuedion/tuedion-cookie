@@ -44,7 +44,7 @@ final class Script_Enforcer {
 		'elementor-pro-frontend',
 		'elementor-webpack-runtime',
 		'polylang',
-		// WooCommerce checkout and cart core scripts
+		// WooCommerce checkout and cart core scripts.
 		'woocommerce',
 		'wc-checkout',
 		'wc-cart',
@@ -147,9 +147,9 @@ final class Script_Enforcer {
 			return $tag;
 		}
 
-		// Protect core plugin scripts from third-party minifiers/delayers (WP Rocket, Cloudflare, PageSpeed, NitroPack)
+		// Protect core plugin scripts from third-party minifiers/delayers (WP Rocket, Cloudflare, PageSpeed, NitroPack).
 		if ( in_array( $handle, self::get_immune_handles(), true ) ) {
-			// Apply immunity attributes to ALL script tags in this snippet (e.g. before-inline + main script)
+			// Apply immunity attributes to ALL script tags in this snippet (e.g. before-inline + main script).
 			$tag = (string) preg_replace_callback(
 				'/<script(?=[\s>])([^>]*)>/i',
 				static function ( array $m ): string {
@@ -163,7 +163,7 @@ final class Script_Enforcer {
 					if ( ! str_contains( $attrs, 'data-no-defer=' ) ) {
 						$attrs .= ' data-no-defer="1"';
 					}
-					// WP Rocket: prevent Delay JS and Defer JS from touching immune scripts
+					// WP Rocket: prevent Delay JS and Defer JS from touching immune scripts.
 					if ( ! str_contains( $attrs, 'data-rocketignore' ) ) {
 						$attrs .= ' data-rocketignore="true"';
 					}
@@ -176,7 +176,7 @@ final class Script_Enforcer {
 			return $tag;
 		}
 
-		// Check if author already provided data-category manually
+		// Check if author already provided data-category manually.
 		if ( str_contains( $tag, 'data-category=' ) ) {
 			if ( str_contains( $tag, 'data-category="necessary"' ) || str_contains( $tag, "data-category='necessary'" ) ) {
 				Profiler::record_script( $handle, $src, 'EXPLICIT_NECESSARY', 'necessary', null );
@@ -189,7 +189,7 @@ final class Script_Enforcer {
 			return $tag;
 		}
 
-		// Allow filters to supply category override
+		// Allow filters to supply category override.
 		$category   = apply_filters( 'tuedion_cookie_script_category', null, $handle, $src, $tag );
 		$service_id = null;
 
@@ -201,16 +201,16 @@ final class Script_Enforcer {
 			}
 		}
 
-		// Strictly necessary scripts (captchas, security challenges, session tokens) must never be blocked
+		// Strictly necessary scripts (captchas, security challenges, session tokens) must never be blocked.
 		if ( null === $category || ! is_string( $category ) || 'necessary' === $category ) {
 			Profiler::record_script( $handle, $src, 'ALLOWED', $category ? $category : 'none', $service_id );
 			return $tag;
 		}
 
-		// Transform script tag safely
+		// Transform script tag safely.
 		$transformed_tag = self::transform_tag( $tag, $category, $service_id );
 
-		// Record for diagnostics & telemetry
+		// Record for diagnostics & telemetry.
 		self::$enforced_scripts[ $handle ] = array(
 			'handle'   => $handle,
 			'src'      => $src,
@@ -233,7 +233,7 @@ final class Script_Enforcer {
 			static function ( array $m ) use ( $category, $service_id, $only_type ): string {
 				$attrs = $m[1];
 
-				// Extract original type to preserve in data-type for CookieConsent 3.x
+				// Extract original type to preserve in data-type for CookieConsent 3.x.
 				$orig_type = '';
 				if ( preg_match( '/\btype\s*=\s*(["\'])(.*?)\1/i', $attrs, $type_match ) ) {
 					$orig_type = trim( $type_match[2] );
@@ -246,7 +246,7 @@ final class Script_Enforcer {
 					$attrs .= ' type="text/plain"';
 				}
 
-				// Preserve original type (e.g. module) in data-type="..." for proper CookieConsent unlocking
+				// Preserve original type (e.g. module) in data-type="..." for proper CookieConsent unlocking.
 				if ( '' !== $orig_type && 'text/javascript' !== $orig_type && 'application/javascript' !== $orig_type ) {
 					if ( ! preg_match( '/\bdata-type\s*=/i', $attrs ) ) {
 						$attrs .= ' data-type="' . esc_attr( $orig_type ) . '"';
@@ -284,10 +284,10 @@ final class Script_Enforcer {
 	/**
 	 * Developer Helper: Generate a compliant external script tag.
 	 *
-	 * @param string                     $category e.g. 'analytics', 'marketing'
-	 * @param string                     $src URL of script
-	 * @param string|null                $service e.g. 'google-analytics'
-	 * @param array<string, string|bool> $attributes Extra HTML attributes (async, defer, id, etc.)
+	 * @param string                     $category e.g. 'analytics', 'marketing'.
+	 * @param string                     $src URL of script.
+	 * @param string|null                $service e.g. 'google-analytics'.
+	 * @param array<string, string|bool> $attributes Extra HTML attributes (async, defer, id, etc.).
 	 * @return string
 	 */
 	public static function script_tag( string $category, string $src, ?string $service = null, array $attributes = array() ): string {
@@ -307,7 +307,7 @@ final class Script_Enforcer {
 
 		$service_attr = null !== $service ? sprintf( ' data-service="%s"', esc_attr( $service ) ) : '';
 
-        // phpcs:disable WordPress.WP.EnqueuedResources.NonEnqueuedScript -- Helpers generating consent-blocked plain text script tags.
+		// phpcs:disable WordPress.WP.EnqueuedResources.NonEnqueuedScript -- Helpers generating consent-blocked plain text script tags.
 		return sprintf(
 			'<script type="text/plain" data-category="%s"%s src="%s"%s></script>',
 			esc_attr( $category ),
@@ -315,14 +315,14 @@ final class Script_Enforcer {
 			esc_url( $src ),
 			$attr_string
 		);
-        // phpcs:enable WordPress.WP.EnqueuedResources.NonEnqueuedScript
+		// phpcs:enable WordPress.WP.EnqueuedResources.NonEnqueuedScript
 	}
 
 	/**
 	 * Developer Helper: Generate a compliant inline script tag.
 	 *
 	 * @param string                     $category
-	 * @param string                     $code JavaScript code
+	 * @param string                     $code JavaScript code.
 	 * @param string|null                $service
 	 * @param array<string, string|bool> $attributes
 	 * @return string
@@ -344,10 +344,10 @@ final class Script_Enforcer {
 
 		$service_attr = null !== $service ? sprintf( ' data-service="%s"', esc_attr( $service ) ) : '';
 
-		// Prevent premature tag breakout
+		// Prevent premature tag breakout.
 		$safe_code = str_replace( '</script>', '<\/script>', $code );
 
-        // phpcs:disable WordPress.WP.EnqueuedResources.NonEnqueuedScript -- Helpers generating consent-blocked plain text script tags.
+		// phpcs:disable WordPress.WP.EnqueuedResources.NonEnqueuedScript -- Helpers generating consent-blocked plain text script tags.
 		return sprintf(
 			'<script type="text/plain" data-category="%s"%s%s>%s</script>',
 			esc_attr( $category ),
@@ -355,7 +355,7 @@ final class Script_Enforcer {
 			$attr_string,
 			$safe_code
 		);
-        // phpcs:enable WordPress.WP.EnqueuedResources.NonEnqueuedScript
+		// phpcs:enable WordPress.WP.EnqueuedResources.NonEnqueuedScript
 	}
 
 	/**
@@ -411,13 +411,13 @@ final class Script_Enforcer {
 					return $full_tag;
 				}
 
-				// Extract src attribute if present
+				// Extract src attribute if present.
 				$src = '';
 				if ( preg_match( '/\bsrc\s*=\s*["\']([^"\']+)["\']/i', $attrs, $src_match ) ) {
 					$src = $src_match[1];
 				}
 
-				// Determine if script matches a known tracker recipe
+				// Determine if script matches a known tracker recipe.
 				$recipe = null;
 				if ( '' !== $src ) {
 					$recipe = Recipe_Registry::find_recipe_for_script( '', $src );
@@ -439,7 +439,7 @@ final class Script_Enforcer {
 					return $full_tag;
 				}
 
-				// Transform the script opening tag to text/plain + data-category
+				// Transform the script opening tag to text/plain + data-category.
 				$transformed_opening = self::transform_tag( '<script' . $attrs . '>', $category, $service_id );
 				return $transformed_opening . $content . '</script>';
 			},

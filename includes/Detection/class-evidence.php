@@ -14,10 +14,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Evidence {
 
 	/**
-	 * @param string $type Evidence type ('cookie', 'script_domain', 'script_url', 'iframe', 'inline_signature', 'wp_handle', 'storage', 'plugin')
-	 * @param string $value Matched string or identifier
-	 * @param int    $weight Confidence weight contribution (10-50)
-	 * @param string $label Human-readable description of the evidence
+	 * @param string $type Evidence type ('cookie', 'script_domain', 'script_url', 'iframe', 'inline_signature', 'wp_handle', 'storage', 'plugin').
+	 * @param string $value Matched string or identifier.
+	 * @param int    $weight Confidence weight contribution (10-50).
+	 * @param string $label Human-readable description of the evidence.
 	 */
 	public function __construct(
 		public readonly string $type,

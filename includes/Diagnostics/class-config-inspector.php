@@ -44,7 +44,7 @@ final class Config_Inspector {
 			$issues[] = __( 'No language translations were loaded in runtime configuration.', 'tuedion-cookie' );
 		}
 
-		// Check if current language exists
+		// Check if current language exists.
 		$default_lang = $config['language']['default'] ?? 'en';
 		if ( ! isset( $translations[ $default_lang ] ) ) {
 			/* translators: %s: Language code */

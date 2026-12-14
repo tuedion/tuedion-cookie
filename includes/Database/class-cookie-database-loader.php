@@ -95,7 +95,7 @@ final class Cookie_Database_Loader {
 				);
 
 				if ( $is_wildcard ) {
-					// Prepare regex pattern for fast matching
+					// Prepare regex pattern for fast matching.
 					$escaped                     = preg_quote( $name, '/' );
 					$regex                       = '/^' . str_replace( '\\*', '.*', $escaped ) . '$/i';
 					$normalized['pattern_regex'] = $regex;
@@ -106,7 +106,7 @@ final class Cookie_Database_Loader {
 			}
 		}
 
-		// Check for sibling metadata.json
+		// Check for sibling metadata.json.
 		$meta_path = dirname( $json_path ) . '/metadata.json';
 		$meta      = array();
 		if ( is_readable( $meta_path ) ) {

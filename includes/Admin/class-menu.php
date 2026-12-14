@@ -25,14 +25,14 @@ final class Menu {
 	public static function register(): void {
 		add_action( 'admin_menu', array( self::class, 'add_admin_menu' ) );
 
-		// Register clean admin-post export handlers
+		// Register clean admin-post export handlers.
 		add_action( 'admin_post_tdcc_export_logs_csv', array( Consent_Logs_Page::class, 'handle_export_post' ) );
 		add_action( 'admin_post_tdcc_export_translations', array( Settings_Page::class, 'handle_export_post' ) );
 		add_action( 'admin_post_tdcc_export_support_report', array( Diagnostics_Page::class, 'handle_export_post' ) );
 	}
 
 	public static function add_admin_menu(): void {
-		// Top-level menu
+		// Top-level menu.
 		add_menu_page(
 			__( 'Tuedion Cookie', 'tuedion-cookie' ),
 			__( 'Tuedion Cookie', 'tuedion-cookie' ),
@@ -43,7 +43,7 @@ final class Menu {
 			80
 		);
 
-		// Submenu: Dashboard
+		// Submenu: Dashboard.
 		add_submenu_page(
 			self::MENU_SLUG,
 			__( 'Dashboard — Tuedion Cookie', 'tuedion-cookie' ),
@@ -53,7 +53,7 @@ final class Menu {
 			array( Dashboard_Page::class, 'render' )
 		);
 
-		// Submenu: Experience & Live Editor
+		// Submenu: Experience & Live Editor.
 		add_submenu_page(
 			self::MENU_SLUG,
 			__( 'Experience & Preview — Tuedion Cookie', 'tuedion-cookie' ),
@@ -63,7 +63,7 @@ final class Menu {
 			array( Experience_Page::class, 'render' )
 		);
 
-		// Submenu: Categories & Services
+		// Submenu: Categories & Services.
 		add_submenu_page(
 			self::MENU_SLUG,
 			__( 'Categories & Services — Tuedion Cookie', 'tuedion-cookie' ),
@@ -73,7 +73,7 @@ final class Menu {
 			array( Categories_Page::class, 'render' )
 		);
 
-		// Submenu: Settings
+		// Submenu: Settings.
 		add_submenu_page(
 			self::MENU_SLUG,
 			__( 'Settings — Tuedion Cookie', 'tuedion-cookie' ),
@@ -83,7 +83,7 @@ final class Menu {
 			array( Settings_Page::class, 'render' )
 		);
 
-		// Submenu: Consent Logs
+		// Submenu: Consent Logs.
 		add_submenu_page(
 			self::MENU_SLUG,
 			__( 'Consent Logs — Tuedion Cookie', 'tuedion-cookie' ),
@@ -93,7 +93,7 @@ final class Menu {
 			array( Consent_Logs_Page::class, 'render' )
 		);
 
-		// Submenu: Diagnostics
+		// Submenu: Diagnostics.
 		add_submenu_page(
 			self::MENU_SLUG,
 			__( 'Diagnostics — Tuedion Cookie', 'tuedion-cookie' ),
@@ -103,7 +103,7 @@ final class Menu {
 			array( Diagnostics_Page::class, 'render' )
 		);
 
-		// Submenu: About & Licenses
+		// Submenu: About & Licenses.
 		add_submenu_page(
 			self::MENU_SLUG,
 			__( 'About & Licenses — Tuedion Cookie', 'tuedion-cookie' ),

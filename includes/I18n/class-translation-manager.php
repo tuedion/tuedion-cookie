@@ -30,7 +30,7 @@ final class Translation_Manager {
 
 		// 1. WPML Detection
 		if ( defined( 'ICL_SITEPRESS_VERSION' ) ) {
-            // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML core integration hook.
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML core integration hook.
 			$wpml_langs = apply_filters( 'wpml_active_languages', null, 'skip_missing=0' );
 			if ( is_array( $wpml_langs ) ) {
 				foreach ( $wpml_langs as $code => $info ) {
@@ -117,7 +117,7 @@ final class Translation_Manager {
 		$categories = $settings['categories'] ?? array();
 		$all_packs  = Language_Packs::get_all( $categories );
 
-		// Merge custom translations if present (cleanse static cookieTable first)
+		// Merge custom translations if present (cleanse static cookieTable first).
 		$custom = get_option( self::CUSTOM_TRANSLATIONS_OPTION, array() );
 		if ( is_array( $custom ) ) {
 			foreach ( $custom as $code => $dict ) {
@@ -135,7 +135,7 @@ final class Translation_Manager {
 			}
 		}
 
-		// Strip static cookieTable from export payload to ensure pure UI translation strings
+		// Strip static cookieTable from export payload to ensure pure UI translation strings.
 		foreach ( $all_packs as $p_code => &$pack ) {
 			if ( isset( $pack['preferencesModal']['sections'] ) && is_array( $pack['preferencesModal']['sections'] ) ) {
 				foreach ( $pack['preferencesModal']['sections'] as &$sec ) {
@@ -242,7 +242,7 @@ final class Translation_Manager {
 				continue;
 			}
 
-			// Sanitize modal fields preserving camelCase keys required by CookieConsent v3
+			// Sanitize modal fields preserving camelCase keys required by CookieConsent v3.
 			$allowed_consent_modal_keys = array(
 				'title',
 				'description',
@@ -286,7 +286,7 @@ final class Translation_Manager {
 						$clean_sections = array();
 						foreach ( $v as $sec ) {
 							if ( is_array( $sec ) ) {
-								// Only import UI translation strings; never static cookieTable dumps
+								// Only import UI translation strings; never static cookieTable dumps.
 								$clean_sec        = array(
 									'title'          => sanitize_text_field( (string) ( $sec['title'] ?? '' ) ),
 									'description'    => wp_kses_post( (string) ( $sec['description'] ?? '' ) ),
@@ -316,12 +316,12 @@ final class Translation_Manager {
 			);
 		}
 
-		// Save custom translations
+		// Save custom translations.
 		$existing = get_option( self::CUSTOM_TRANSLATIONS_OPTION, array() );
 		$merged   = is_array( $existing ) ? array_replace_recursive( $existing, $sanitized ) : $sanitized;
 		update_option( self::CUSTOM_TRANSLATIONS_OPTION, $merged, false );
 
-		// Invalidate compiler transient cache
+		// Invalidate compiler transient cache.
 		Compiler::clear_cache();
 
 		return array(

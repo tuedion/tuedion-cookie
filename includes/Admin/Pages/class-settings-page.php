@@ -55,7 +55,7 @@ final class Settings_Page {
 		header( 'Pragma: public' );
 		header( 'Content-Length: ' . strlen( $export_json ) );
 
-        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Direct JSON stream for file download.
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Direct JSON stream for file download.
 		echo $export_json;
 		exit;
 	}
@@ -65,7 +65,7 @@ final class Settings_Page {
 			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'tuedion-cookie' ) );
 		}
 
-		// Backward-compatible direct fallback
+		// Backward-compatible direct fallback.
 		if ( isset( $_GET['action'] ) && 'tdcc_export_translations' === $_GET['action'] ) {
 			$nonce = isset( $_GET['_wpnonce'] ) ? sanitize_key( wp_unslash( $_GET['_wpnonce'] ) ) : ( isset( $_POST['_wpnonce'] ) ? sanitize_key( wp_unslash( $_POST['_wpnonce'] ) ) : '' );
 			if ( wp_verify_nonce( (string) $nonce, 'tdcc_export_translations_nonce' ) ) {
@@ -76,16 +76,16 @@ final class Settings_Page {
 		$notice      = null;
 		$notice_type = 'success';
 
-		// Handle JSON Import
+		// Handle JSON Import.
 		if ( isset( $_POST['tuedion_cookie_import_translations'] ) && check_admin_referer( 'tuedion_cookie_import_nonce', 'tuedion_cookie_nonce' ) ) {
-            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated via JSON importer below.
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated via JSON importer below.
 			$raw_json      = isset( $_POST['translation_json'] ) ? wp_unslash( $_POST['translation_json'] ) : '';
 			$import_result = Translation_Manager::import_from_json( $raw_json );
 			$notice        = $import_result['message'];
 			$notice_type   = $import_result['success'] ? 'success' : 'error';
 		}
 
-		// Handle Reset Custom Translations to Defaults
+		// Handle Reset Custom Translations to Defaults.
 		if ( isset( $_POST['tuedion_cookie_reset_translations'] ) && check_admin_referer( 'tuedion_cookie_import_nonce', 'tuedion_cookie_nonce' ) ) {
 			delete_option( Translation_Manager::CUSTOM_TRANSLATIONS_OPTION );
 			Compiler::clear_cache();
@@ -94,7 +94,7 @@ final class Settings_Page {
 			$notice_type = 'success';
 		}
 
-		// Handle Settings Save
+		// Handle Settings Save.
 		if ( isset( $_POST['tuedion_cookie_save'] ) && check_admin_referer( 'tuedion_cookie_save_settings', 'tuedion_cookie_nonce' ) ) {
 			$settings = Repository::get_settings();
 
@@ -103,7 +103,7 @@ final class Settings_Page {
 				$settings['status'] = $new_status;
 			}
 
-			// Advanced options save
+			// Advanced options save.
 			$settings['advanced']['script_blocking']    = ! empty( $_POST['script_blocking'] );
 			$settings['advanced']['iframe_blocking']    = ! empty( $_POST['iframe_blocking'] );
 			$settings['advanced']['reload_on_revoke']   = ! empty( $_POST['reload_on_revoke'] );
@@ -111,7 +111,7 @@ final class Settings_Page {
 			$settings['advanced']['clean_on_uninstall'] = ! empty( $_POST['clean_on_uninstall'] );
 			$settings['advanced']['debug_mode']         = ! empty( $_POST['debug_mode'] );
 
-			// Legal URLs & Titles save
+			// Legal URLs & Titles save.
 			$settings['legal']['privacy_title'] = sanitize_text_field( wp_unslash( $_POST['legal_privacy_title'] ?? '' ) );
 			$settings['legal']['terms_title']   = sanitize_text_field( wp_unslash( $_POST['legal_terms_title'] ?? '' ) );
 			$settings['legal']['privacy_url']   = esc_url_raw( wp_unslash( $_POST['legal_privacy_url'] ?? '' ) );
@@ -165,7 +165,7 @@ final class Settings_Page {
 			}
 			$settings['legal']['terms_urls'] = $submitted_terms_urls;
 
-			// Google Consent Mode v2 save
+			// Google Consent Mode v2 save.
 			$settings['gcm']['enabled']            = ! empty( $_POST['gcm_enabled'] );
 			$settings['gcm']['wait_for_update']    = isset( $_POST['gcm_wait_for_update'] ) ? max( 100, min( 5000, absint( wp_unslash( $_POST['gcm_wait_for_update'] ) ) ) ) : 500;
 			$settings['gcm']['ads_data_redaction'] = ! empty( $_POST['gcm_ads_data_redaction'] );
@@ -180,11 +180,11 @@ final class Settings_Page {
 				$settings['gcm']['mapping'] = $submitted_mapping;
 			}
 
-			// Consent Logging save
+			// Consent Logging save.
 			$settings['logging']['enabled']        = ! empty( $_POST['logging_enabled'] );
 			$settings['logging']['retention_days'] = isset( $_POST['logging_retention_days'] ) ? max( 7, min( 730, absint( wp_unslash( $_POST['logging_retention_days'] ) ) ) ) : 90;
 
-			// Scheduled Scanner save
+			// Scheduled Scanner save.
 			$settings['scanner']['cron_enabled'] = ! empty( $_POST['scanner_cron_enabled'] );
 			$scanner_schedule                    = sanitize_key( wp_unslash( (string) ( $_POST['scanner_schedule'] ?? 'weekly' ) ) );
 			if ( in_array( $scanner_schedule, array( 'daily', 'weekly', 'monthly' ), true ) ) {

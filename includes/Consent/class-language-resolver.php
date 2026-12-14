@@ -18,9 +18,9 @@ final class Language_Resolver {
 		$lang = null;
 
 		// 1. Check WPML
-        // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML core integration hook.
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML core integration hook.
 		if ( has_filter( 'wpml_current_language' ) ) {
-            // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML core integration hook.
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML core integration hook.
 			$lang = apply_filters( 'wpml_current_language', null );
 		} elseif ( defined( 'ICL_LANGUAGE_CODE' ) ) {
 			$lang = (string) ICL_LANGUAGE_CODE;
@@ -35,9 +35,9 @@ final class Language_Resolver {
 		}
 
 		// 3. Check TranslatePress
-        // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- TranslatePress integration hook.
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- TranslatePress integration hook.
 		if ( empty( $lang ) && has_filter( 'trp_get_current_language' ) ) {
-            // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- TranslatePress integration hook.
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- TranslatePress integration hook.
 			$trp_lang = apply_filters( 'trp_get_current_language', null );
 			if ( ! empty( $trp_lang ) ) {
 				$lang = substr( (string) $trp_lang, 0, 2 );
@@ -78,10 +78,10 @@ final class Language_Resolver {
 	public static function get_active_site_languages(): array {
 		$languages = array();
 
-		// WPML active languages
-        // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML core integration hook.
+		// WPML active languages.
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML core integration hook.
 		if ( has_filter( 'wpml_active_languages' ) ) {
-            // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML core integration hook.
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML core integration hook.
 			$wpml_langs = apply_filters( 'wpml_active_languages', null, 'skip_missing=0' );
 			if ( is_array( $wpml_langs ) ) {
 				foreach ( $wpml_langs as $item ) {
@@ -92,7 +92,7 @@ final class Language_Resolver {
 			}
 		}
 
-		// Polylang active languages
+		// Polylang active languages.
 		if ( empty( $languages ) && function_exists( 'pll_languages_list' ) ) {
 			$pll_langs = pll_languages_list( array( 'fields' => 'slug' ) );
 			if ( is_array( $pll_langs ) ) {
@@ -102,12 +102,12 @@ final class Language_Resolver {
 			}
 		}
 
-		// Core fallback: include all 9 built-in supported languages
+		// Core fallback: include all 9 built-in supported languages.
 		if ( empty( $languages ) ) {
 			$languages = array_keys( \Tuedion\CookieConsent\I18n\Language_Packs::SUPPORTED_LANGUAGES );
 		}
 
-		// Include any custom imported language packs
+		// Include any custom imported language packs.
 		$custom_translations = get_option( \Tuedion\CookieConsent\I18n\Translation_Manager::CUSTOM_TRANSLATIONS_OPTION, array() );
 		if ( is_array( $custom_translations ) && ! empty( $custom_translations ) ) {
 			foreach ( array_keys( $custom_translations ) as $custom_code ) {
@@ -155,9 +155,9 @@ final class Language_Resolver {
 		}
 
 		// 4. WPML detection for WP Privacy Policy page
-        // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML core integration hook.
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML core integration hook.
 		if ( $wp_privacy_page_id > 0 && has_filter( 'wpml_object_id' ) ) {
-            // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML core integration hook.
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML core integration hook.
 			$translated_id = apply_filters( 'wpml_object_id', $wp_privacy_page_id, 'page', true, $lang );
 			if ( $translated_id && get_post_status( $translated_id ) === 'publish' ) {
 				$url = get_permalink( $translated_id );
@@ -189,15 +189,15 @@ final class Language_Resolver {
 			$terms_val = (string) $settings['legal']['terms_url'];
 			if ( is_numeric( $terms_val ) ) {
 				$page_id = (int) $terms_val;
-				// Polylang
+				// Polylang.
 				if ( function_exists( 'pll_get_post' ) ) {
 					$tr_id = pll_get_post( $page_id, $lang );
 					if ( $tr_id ) {
 						$page_id = $tr_id;
 					}
-                // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML core integration hook.
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML core integration hook.
 				} elseif ( has_filter( 'wpml_object_id' ) ) {
-                    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML core integration hook.
+					// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML core integration hook.
 					$tr_id = apply_filters( 'wpml_object_id', $page_id, 'page', true, $lang );
 					if ( $tr_id ) {
 						$page_id = $tr_id;

@@ -69,7 +69,7 @@ final class Profiler {
 			return false;
 		}
 
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only debug query parameter.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only debug query parameter.
 		return ! empty( $_GET['tdcc_safe'] ) || ! empty( $_GET['tdcc_bypass'] );
 	}
 
@@ -81,7 +81,7 @@ final class Profiler {
 			return false;
 		}
 
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only debug query parameter.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only debug query parameter.
 		return self::is_bypassed() || ! empty( $_GET['tdcc_disable_scripts'] );
 	}
 
@@ -93,7 +93,7 @@ final class Profiler {
 			return false;
 		}
 
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only debug query parameter.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only debug query parameter.
 		return self::is_bypassed() || ! empty( $_GET['tdcc_disable_iframes'] );
 	}
 
@@ -105,7 +105,7 @@ final class Profiler {
 			return false;
 		}
 
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only debug query parameter.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only debug query parameter.
 		return self::is_bypassed() || ! empty( $_GET['tdcc_disable_gcm'] );
 	}
 
@@ -117,7 +117,7 @@ final class Profiler {
 			return false;
 		}
 
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only debug query parameter.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only debug query parameter.
 		return self::is_bypassed() || ! empty( $_GET['tdcc_disable_modal'] );
 	}
 
@@ -129,7 +129,7 @@ final class Profiler {
 			return false;
 		}
 
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only debug query parameter.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only debug query parameter.
 		return self::is_bypassed() || ! empty( $_GET['tdcc_disable_trigger'] );
 	}
 
@@ -141,7 +141,7 @@ final class Profiler {
 			return false;
 		}
 
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only debug query parameter.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only debug query parameter.
 		if ( ! empty( $_GET['tdcc_debug'] ) ) {
 			return true;
 		}

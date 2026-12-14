@@ -116,7 +116,7 @@ final class Defaults {
 				),
 			),
 			'logging'     => array(
-				'enabled'        => false, // Default OFF: zero writes
+				'enabled'        => false, // Default OFF: zero writes.
 				'retention_days' => 90,
 			),
 			'theme'       => array(

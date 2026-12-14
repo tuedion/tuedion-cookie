@@ -149,12 +149,12 @@ final class Theme_Manager {
 				$sanitized          = sanitize_hex_color( $val );
 				$resolved[ $token ] = ( null !== $sanitized && '' !== $sanitized ) ? $sanitized : $default_hex;
 			} else {
-				// When a pre-configured design preset is selected, use the preset's official color palette
+				// When a pre-configured design preset is selected, use the preset's official color palette.
 				$resolved[ $token ] = $preset_colors[ $token ] ?? $default_hex;
 			}
 		}
 
-		// Backward-compatible alias
+		// Backward-compatible alias.
 		$resolved['accent_color'] = $resolved['btn_primary_bg'];
 
 		return $resolved;
