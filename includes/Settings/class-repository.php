@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class Repository {
 
-	private static ?array $cachedSettings = null;
+	private static ?array $cached_settings = null;
 
 	/**
 	 * Get full stored settings array merged with defaults.
@@ -18,8 +18,8 @@ final class Repository {
 	 * @return array<string, mixed>
 	 */
 	public static function getSettings(): array {
-		if ( self::$cachedSettings !== null ) {
-			return self::$cachedSettings;
+		if ( self::$cached_settings !== null ) {
+			return self::$cached_settings;
 		}
 
 		$stored = get_option( Schema::OPTION_NAME, array() );
@@ -75,8 +75,8 @@ final class Repository {
 			$merged['services'] = $stored_services;
 		}
 
-		self::$cachedSettings = $merged;
-		return self::$cachedSettings;
+		self::$cached_settings = $merged;
+		return self::$cached_settings;
 	}
 
 	/**
@@ -105,7 +105,7 @@ final class Repository {
 		}
 
 		$updated              = update_option( Schema::OPTION_NAME, $settings );
-		self::$cachedSettings = null;
+		self::$cached_settings = null;
 		Compiler::clearCache();
 
 		// Trigger central action on successful settings save to flush page caches

@@ -309,23 +309,23 @@ final class Cookie_Scanner {
 	 * @return array<string, mixed>
 	 */
 	public static function scan( bool $deep_http = true, ?array $target_keys = null ): array {
-		$detectedServices = array();
+		$detected_services = array();
 		$target_objects    = self::resolveTargetUrls( $target_keys ?? array(), 'tdcc_safe=1' );
-		$scannedUrls      = array();
+		$scanned_urls      = array();
 
 		// 1. Scan Enqueued Scripts & Styles
 		$enqueued_detections = self::scanEnqueuedAssets();
 		foreach ( $enqueued_detections as $key => $data ) {
-			$detectedServices[ $key ] = $data;
+			$detected_services[ $key ] = $data;
 		}
 
 		// 2. Scan Active WordPress Plugins
 		$plugin_detections = self::scanActivePlugins();
 		foreach ( $plugin_detections as $key => $data ) {
-			if ( ! isset( $detectedServices[ $key ] ) ) {
-				$detectedServices[ $key ] = $data;
+			if ( ! isset( $detected_services[ $key ] ) ) {
+				$detected_services[ $key ] = $data;
 			} else {
-				$detectedServices[ $key ]['sources'][] = $data['source'];
+				$detected_services[ $key ]['sources'][] = $data['source'];
 			}
 		}
 
@@ -334,14 +334,14 @@ final class Cookie_Scanner {
 		if ( $deep_http ) {
 			foreach ( $target_objects as $t_obj ) {
 				$target_url     = $t_obj['url'];
-				$scannedUrls[] = $target_url;
+				$scanned_urls[] = $target_url;
 				$crawl_result   = self::crawlUrl( $target_url );
 
 				foreach ( $crawl_result['services'] as $key => $data ) {
-					if ( ! isset( $detectedServices[ $key ] ) ) {
-						$detectedServices[ $key ] = $data;
+					if ( ! isset( $detected_services[ $key ] ) ) {
+						$detected_services[ $key ] = $data;
 					} else {
-						$detectedServices[ $key ]['sources'][] = $data['source'];
+						$detected_services[ $key ]['sources'][] = $data['source'];
 					}
 				}
 				foreach ( $crawl_result['cookies'] as $c_name ) {
@@ -351,27 +351,27 @@ final class Cookie_Scanner {
 				}
 			}
 		} else {
-			$scannedUrls = array_column( $target_objects, 'url' );
+			$scanned_urls = array_column( $target_objects, 'url' );
 		}
 
 		// 4. Enrich Detected Cookies Catalog
-		$detectedCookies = self::buildCookiesCatalog( array_keys( $detectedServices ), $all_http_cookies );
+		$detected_cookies = self::buildCookiesCatalog( array_keys( $detected_services ), $all_http_cookies );
 
 		// 5. Build Stats & Summary
 		$all_recipes          = Recipe_Registry::getAll();
 		$total_catalogue_count = count( $all_recipes );
-		$detected_count       = count( $detectedServices );
+		$detected_count       = count( $detected_services );
 
 		$results = array(
 			'timestamp'         => time(),
 			'last_scan_date'    => current_time( 'mysql' ),
 			'last_scan_human'   => human_time_diff( time(), time() ) . ' ' . __( 'ago', 'tuedion-cookie' ),
-			'scanned_urls'      => $scannedUrls,
-			'detected_services' => $detectedServices,
-			'detected_cookies'  => $detectedCookies,
+			'scanned_urls'      => $scanned_urls,
+			'detected_services' => $detected_services,
+			'detected_cookies'  => $detected_cookies,
 			'stats'             => array(
 				'detected_services_count' => $detected_count,
-				'detected_cookies_count'  => count( $detectedCookies ),
+				'detected_cookies_count'  => count( $detected_cookies ),
 				'catalogue_total_count'   => $total_catalogue_count,
 				'coverage_percent'        => $total_catalogue_count > 0 ? (int) round( ( $detected_count / $total_catalogue_count ) * 100 ) : 0,
 			),
@@ -410,8 +410,8 @@ final class Cookie_Scanner {
 						category: Recipe_Registry::resolveServiceCategory( $key, $service->category ),
 						provider: $service->provider,
 						type: $service->type,
-						autoClear: $service->autoClear,
-						isManaged: true
+						auto_clear: $service->auto_clear,
+						is_managed: true
 					);
 					$res->addEvidence(
 						new Evidence(
@@ -1042,13 +1042,13 @@ final class Cookie_Scanner {
 	 * @return array<string, mixed>
 	 */
 	private static function processClientScan( array $payload ): array {
-		$scannedUrls      = ! empty( $payload['scanned_urls'] ) && is_array( $payload['scanned_urls'] )
+		$scanned_urls      = ! empty( $payload['scanned_urls'] ) && is_array( $payload['scanned_urls'] )
 			? array_values( array_filter( array_map( 'esc_url_raw', $payload['scanned_urls'] ) ) )
 			: array( home_url( '/' ) );
 		$raw_cookies_list   = array();
 		$raw_scripts       = array();
 		$raw_iframes       = array();
-		$unknownResources = array();
+		$unknown_resources = array();
 
 		/** @var array<string, Detection_Result> $accumulator */
 		$accumulator = array();
@@ -1063,8 +1063,8 @@ final class Cookie_Scanner {
 				category: $data['category'] ?? 'marketing',
 				provider: $service ? $service->provider : '',
 				type: $data['type'] ?? 'script',
-				autoClear: (array) ( $data['auto_clear'] ?? array() ),
-				isManaged: (bool) ( $data['is_managed'] ?? true )
+				auto_clear: (array) ( $data['auto_clear'] ?? array() ),
+				is_managed: (bool) ( $data['is_managed'] ?? true )
 			);
 			$res->addEvidence(
 				new Evidence(
@@ -1088,8 +1088,8 @@ final class Cookie_Scanner {
 					category: $data['category'] ?? 'marketing',
 					provider: $service ? $service->provider : '',
 					type: $data['type'] ?? 'plugin',
-					autoClear: (array) ( $data['auto_clear'] ?? array() ),
-					isManaged: true
+					auto_clear: (array) ( $data['auto_clear'] ?? array() ),
+					is_managed: true
 				);
 			}
 			$accumulator[ $key ]->addEvidence(
@@ -1191,8 +1191,8 @@ final class Cookie_Scanner {
 							category: Recipe_Registry::resolveServiceCategory( $key, $svc->category ),
 							provider: $svc->provider,
 							type: 'script',
-							autoClear: $svc->autoClear,
-							isManaged: true
+							auto_clear: $svc->auto_clear,
+							is_managed: true
 						);
 					}
 					$accumulator[ $key ]->addEvidence(
@@ -1206,7 +1206,7 @@ final class Cookie_Scanner {
 				} else {
 					$script_host = strtolower( (string) wp_parse_url( $clean_url, PHP_URL_HOST ) );
 					if ( $script_host !== '' && $script_host !== $site_host && ! str_ends_with( $script_host, '.' . $site_host ) ) {
-						$unknownResources[] = array(
+						$unknown_resources[] = array(
 							'type'   => 'script',
 							'url'    => $clean_url,
 							'domain' => $script_host,
@@ -1227,8 +1227,8 @@ final class Cookie_Scanner {
 							category: Recipe_Registry::resolveServiceCategory( $key, $svc->category ),
 							provider: $svc->provider,
 							type: 'script',
-							autoClear: $svc->autoClear,
-							isManaged: true
+							auto_clear: $svc->auto_clear,
+							is_managed: true
 						);
 					}
 					$accumulator[ $key ]->addEvidence(
@@ -1257,8 +1257,8 @@ final class Cookie_Scanner {
 						category: Recipe_Registry::resolveServiceCategory( $key, $svc->category ),
 						provider: $svc->provider,
 						type: 'iframe',
-						autoClear: $svc->autoClear,
-						isManaged: true
+						auto_clear: $svc->auto_clear,
+						is_managed: true
 					);
 				}
 				$accumulator[ $key ]->addEvidence(
@@ -1272,7 +1272,7 @@ final class Cookie_Scanner {
 			} else {
 				$iframe_host = strtolower( (string) wp_parse_url( $iframe_src, PHP_URL_HOST ) );
 				if ( $iframe_host !== '' && $iframe_host !== $site_host && ! str_ends_with( $iframe_host, '.' . $site_host ) ) {
-					$unknownResources[] = array(
+					$unknown_resources[] = array(
 						'type'   => 'iframe',
 						'url'    => $iframe_src,
 						'domain' => $iframe_host,
@@ -1288,7 +1288,7 @@ final class Cookie_Scanner {
 				$clean_px = esc_url_raw( $px_url );
 				$px_host  = strtolower( (string) wp_parse_url( $clean_px, PHP_URL_HOST ) );
 				if ( $px_host !== '' && $px_host !== $site_host && ! str_ends_with( $px_host, '.' . $site_host ) ) {
-					$unknownResources[] = array(
+					$unknown_resources[] = array(
 						'type'   => Unknown_Resource_Detector::TYPE_PIXEL,
 						'url'    => $clean_px,
 						'domain' => $px_host,
@@ -1303,7 +1303,7 @@ final class Cookie_Scanner {
 				$clean_net = esc_url_raw( $net_url );
 				$net_host  = strtolower( (string) wp_parse_url( $clean_net, PHP_URL_HOST ) );
 				if ( $net_host !== '' && $net_host !== $site_host && ! str_ends_with( $net_host, '.' . $site_host ) ) {
-					$unknownResources[] = array(
+					$unknown_resources[] = array(
 						'type'   => Unknown_Resource_Detector::TYPE_NETWORK,
 						'url'    => $clean_net,
 						'domain' => $net_host,
@@ -1350,18 +1350,18 @@ final class Cookie_Scanner {
 		}
 
 		// Convert Accumulator to array format
-		$detectedServices = array();
+		$detected_services = array();
 		foreach ( $accumulator as $key => $res ) {
-			$detectedServices[ $key ] = $res->toArray();
+			$detected_services[ $key ] = $res->toArray();
 		}
 
 		// 11. Record Unknown Resources into Detector
 		$detector = new Unknown_Resource_Detector();
-		foreach ( $unknownResources as $u_res ) {
+		foreach ( $unknown_resources as $u_res ) {
 			$detector->inspectAndRecord(
 				(string) ( $u_res['type'] ?? Unknown_Resource_Detector::TYPE_SCRIPT ),
 				(string) ( $u_res['url'] ?? $u_res['identifier'] ?? '' ),
-				(string) ( $scannedUrls[0] ?? home_url( '/' ) ),
+				(string) ( $scanned_urls[0] ?? home_url( '/' ) ),
 				(string) ( $u_res['domain'] ?? '' )
 			);
 		}
@@ -1370,26 +1370,26 @@ final class Cookie_Scanner {
 				$detector->inspectAndRecord(
 					Unknown_Resource_Detector::TYPE_COOKIE,
 					$cookie_name,
-					(string) ( $scannedUrls[0] ?? home_url( '/' ) )
+					(string) ( $scanned_urls[0] ?? home_url( '/' ) )
 				);
 			}
 		}
 
 		// 12. Apply Manual Administrator Overrides
 		$all_unknowns      = $detector->getAll();
-		$override_result   = Scan_Repository::applyManualOverrides( $detectedServices, $all_unknowns );
-		$detectedServices = $override_result['services'];
+		$override_result   = Scan_Repository::applyManualOverrides( $detected_services, $all_unknowns );
+		$detected_services = $override_result['services'];
 		$all_unknowns      = $override_result['unknowns'];
 
 		// 13. Enrich Detected Cookies Catalog
-		$detectedCookies = self::buildCookiesCatalog( array_keys( $detectedServices ), $raw_cookies_list );
+		$detected_cookies = self::buildCookiesCatalog( array_keys( $detected_services ), $raw_cookies_list );
 
 		// 14. Diff Engine Calculation against baseline
 		$previous_scan     = Scan_Repository::getLatestScan();
 		$previous_findings = $previous_scan ? $previous_scan->toArray() : null;
 		$current_findings  = array(
-			'detected_services' => $detectedServices,
-			'detected_cookies'  => $detectedCookies,
+			'detected_services' => $detected_services,
+			'detected_cookies'  => $detected_cookies,
 			'unknown_resources' => $all_unknowns,
 		);
 		$diff             = Diff_Engine::compute( $current_findings, $previous_findings );
@@ -1397,11 +1397,11 @@ final class Cookie_Scanner {
 		// 15. Build Stats & Summary
 		$all_services         = Service_Registry::getAll();
 		$total_catalogue_count = count( $all_services );
-		$detected_count       = count( $detectedServices );
+		$detected_count       = count( $detected_services );
 
 		$scan_id    = Scan_Model::generateId();
 		$mode      = sanitize_key( (string) ( $payload['mode'] ?? Scan_Model::MODE_QUICK ) );
-		$startedAt = sanitize_text_field( (string) ( $payload['started_at'] ?? current_time( 'mysql' ) ) );
+		$started_at = sanitize_text_field( (string) ( $payload['started_at'] ?? current_time( 'mysql' ) ) );
 		$duration  = max( 1, (int) ( $payload['duration'] ?? 1 ) );
 
 		$results = array(
@@ -1410,15 +1410,15 @@ final class Cookie_Scanner {
 			'timestamp'         => time(),
 			'last_scan_date'    => current_time( 'mysql' ),
 			'last_scan_human'   => human_time_diff( time(), time() ) . ' ' . __( 'ago', 'tuedion-cookie' ),
-			'scanned_urls'      => $scannedUrls,
-			'detected_services' => $detectedServices,
-			'detected_cookies'  => $detectedCookies,
+			'scanned_urls'      => $scanned_urls,
+			'detected_services' => $detected_services,
+			'detected_cookies'  => $detected_cookies,
 			'unknown_resources' => $all_unknowns,
 			'diff'              => $diff,
 			'database_meta'     => Cookie_Database::getMetadata(),
 			'stats'             => array(
 				'detected_services_count' => $detected_count,
-				'detected_cookies_count'  => count( $detectedCookies ),
+				'detected_cookies_count'  => count( $detected_cookies ),
 				'unknown_count'           => count( $all_unknowns ),
 				'catalogue_total_count'   => $total_catalogue_count,
 				'coverage_percent'        => $total_catalogue_count > 0 ? (int) round( ( $detected_count / $total_catalogue_count ) * 100 ) : 0,
@@ -1428,7 +1428,7 @@ final class Cookie_Scanner {
 		// 16. Strictly sanitize discovered_urls and settings before building Scan_Model
 		$raw_discovered = ! empty( $payload['discovered_urls'] ) && is_array( $payload['discovered_urls'] )
 			? $payload['discovered_urls']
-			: $scannedUrls;
+			: $scanned_urls;
 
 		$clean_discovered_urls = array();
 		foreach ( $raw_discovered as $d_url ) {
@@ -1441,7 +1441,7 @@ final class Cookie_Scanner {
 		}
 		$clean_discovered_urls = array_values( array_unique( $clean_discovered_urls ) );
 		if ( empty( $clean_discovered_urls ) ) {
-			$clean_discovered_urls = $scannedUrls;
+			$clean_discovered_urls = $scanned_urls;
 		}
 
 		$raw_settings   = (array) ( $payload['settings'] ?? array() );
@@ -1465,14 +1465,14 @@ final class Cookie_Scanner {
 			id: $scan_id,
 			mode: $mode,
 			status: Scan_Model::STATUS_COMPLETED,
-			startedAt: $startedAt,
-			completedAt: current_time( 'mysql' ),
-			durationSeconds: $duration,
-			discoveredUrls: $clean_discovered_urls,
-			scannedUrls: $scannedUrls,
-			detectedServices: $detectedServices,
-			detectedCookies: $detectedCookies,
-			unknownResources: $all_unknowns,
+			started_at: $started_at,
+			completed_at: current_time( 'mysql' ),
+			duration_seconds: $duration,
+			discovered_urls: $clean_discovered_urls,
+			scanned_urls: $scanned_urls,
+			detected_services: $detected_services,
+			detected_cookies: $detected_cookies,
+			unknown_resources: $all_unknowns,
 			diff: $diff,
 			settings: $clean_settings
 		);
@@ -1939,13 +1939,13 @@ final class Cookie_Scanner {
 
 		// Run full site scan on configured targets
 		$scan_results     = self::scan( true, $scan_targets );
-		$detectedCookies = (array) ( $scan_results['detected_cookies'] ?? array() );
+		$detected_cookies = (array) ( $scan_results['detected_cookies'] ?? array() );
 
 		// Load previously known cookies
 		$known_cookies = (array) get_option( self::KNOWN_COOKIES_OPTION, array() );
 		$new_cookies   = array();
 
-		foreach ( $detectedCookies as $c ) {
+		foreach ( $detected_cookies as $c ) {
 			if ( ! is_array( $c ) ) {
 				continue;
 			}

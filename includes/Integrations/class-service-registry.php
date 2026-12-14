@@ -42,17 +42,17 @@ final class Service_Registry {
 					'google-analytics.com',
 					'analytics.google.com',
 				),
-				scriptPatterns: array(
+				script_patterns: array(
 					'/gtag/js',
 					'/analytics.js',
 					'/ga.js',
 				),
-				inlinePatterns: array(
+				inline_patterns: array(
 					'gtag(',
 					'ga(',
 					'GoogleAnalyticsObject',
 				),
-				wpHandles: array(
+				wp_handles: array(
 					'google-analytics',
 					'gtag',
 					'ga4',
@@ -61,7 +61,7 @@ final class Service_Registry {
 					'site-kit-analytics',
 					'site-kit-analytics-4',
 				),
-				autoClear: array(
+				auto_clear: array(
 					'/^_ga/',
 					'/^_gid/',
 					'/^_gat/',
@@ -77,19 +77,19 @@ final class Service_Registry {
 				domains: array(
 					'googletagmanager.com',
 				),
-				scriptPatterns: array(
+				script_patterns: array(
 					'/gtm.js',
 				),
-				inlinePatterns: array(
+				inline_patterns: array(
 					'dataLayer.push',
 					'googletagmanager.com/gtm.js',
 				),
-				wpHandles: array(
+				wp_handles: array(
 					'google-tag-manager',
 					'gtm',
 					'site-kit-tagmanager',
 				),
-				autoClear: array(
+				auto_clear: array(
 					'/^_gcl_/',
 				),
 				description: 'Google Tag Manager script container.'
@@ -103,20 +103,20 @@ final class Service_Registry {
 					'clarity.ms',
 					'www.clarity.ms',
 				),
-				scriptPatterns: array(
+				script_patterns: array(
 					'/tag/',
 					'/s/',
 				),
-				inlinePatterns: array(
+				inline_patterns: array(
 					'clarity("init"',
 					"clarity('init'",
 				),
-				wpHandles: array(
+				wp_handles: array(
 					'clarity',
 					'ms-clarity',
 					'microsoft-clarity',
 				),
-				autoClear: array(
+				auto_clear: array(
 					'/^_clck/',
 					'/^_clsk/',
 					'/^CLARITY/',
@@ -132,18 +132,18 @@ final class Service_Registry {
 					'static.hotjar.com',
 					'script.hotjar.com',
 				),
-				scriptPatterns: array(
+				script_patterns: array(
 					'/c/hotjar-',
 				),
-				inlinePatterns: array(
+				inline_patterns: array(
 					'hjid:',
 					'hjsv:',
 					'_hjSettings',
 				),
-				wpHandles: array(
+				wp_handles: array(
 					'hotjar',
 				),
-				autoClear: array(
+				auto_clear: array(
 					'/^_hj/',
 				),
 				description: 'Hotjar user heatmaps, session recordings, and feedback surveys.'
@@ -156,18 +156,18 @@ final class Service_Registry {
 				domains: array(
 					'matomo.cloud',
 				),
-				scriptPatterns: array(
+				script_patterns: array(
 					'/matomo.js',
 					'/piwik.js',
 				),
-				inlinePatterns: array(
+				inline_patterns: array(
 					'_paq.push',
 				),
-				wpHandles: array(
+				wp_handles: array(
 					'matomo',
 					'wp-matomo',
 				),
-				autoClear: array(
+				auto_clear: array(
 					'/^_pk_/',
 				),
 				description: 'Privacy-focused Matomo open analytics engine.'
@@ -180,17 +180,17 @@ final class Service_Registry {
 				domains: array(
 					'mc.yandex.ru',
 				),
-				scriptPatterns: array(
+				script_patterns: array(
 					'/metrika/tag.js',
 					'/metrika/watch.js',
 				),
-				inlinePatterns: array(
+				inline_patterns: array(
 					'ym(',
 				),
-				wpHandles: array(
+				wp_handles: array(
 					'yandex-metrica',
 				),
-				autoClear: array(
+				auto_clear: array(
 					'/^_ym_/',
 				),
 				description: 'Yandex Metrica traffic stats, click maps, and session recordings.'
@@ -203,17 +203,17 @@ final class Service_Registry {
 				domains: array(
 					'plausible.io',
 				),
-				scriptPatterns: array(
+				script_patterns: array(
 					'/js/script.js',
 					'/js/plausible.js',
 				),
-				inlinePatterns: array(
+				inline_patterns: array(
 					'plausible(',
 				),
-				wpHandles: array(
+				wp_handles: array(
 					'plausible-analytics',
 				),
-				autoClear: array(),
+				auto_clear: array(),
 				description: 'Lightweight, privacy-first analytics with zero cookies.'
 			),
 
@@ -228,20 +228,20 @@ final class Service_Registry {
 				domains: array(
 					'connect.facebook.net',
 				),
-				scriptPatterns: array(
+				script_patterns: array(
 					'/fbevents.js',
 				),
-				inlinePatterns: array(
+				inline_patterns: array(
 					'fbq("init"',
 					"fbq('init'",
 				),
-				wpHandles: array(
+				wp_handles: array(
 					'facebook-pixel',
 					'fbevents',
 					'pixelyoursite',
 					'official-facebook-pixel',
 				),
-				autoClear: array(
+				auto_clear: array(
 					'/^_fbp/',
 					'/^_fbc/',
 					'/^fr$/',
@@ -258,18 +258,18 @@ final class Service_Registry {
 					'googlesyndication.com',
 					'doubleclick.net',
 				),
-				scriptPatterns: array(
+				script_patterns: array(
 					'/pagead/conversion.js',
 					'/pagead/show_ads.js',
 				),
-				inlinePatterns: array(
+				inline_patterns: array(
 					'google_ad_client',
 				),
-				wpHandles: array(
+				wp_handles: array(
 					'google-ads',
 					'google-conversion',
 				),
-				autoClear: array(
+				auto_clear: array(
 					'/^_gcl_aw/',
 					'/^_gcl_dc/',
 					'/^IDE$/',
@@ -284,18 +284,18 @@ final class Service_Registry {
 				domains: array(
 					'analytics.tiktok.com',
 				),
-				scriptPatterns: array(
+				script_patterns: array(
 					'/i18n/pixel/events.js',
 					'/i18n/pixel/sdk.js',
 				),
-				inlinePatterns: array(
+				inline_patterns: array(
 					'ttq.load',
 					'ttq.page',
 				),
-				wpHandles: array(
+				wp_handles: array(
 					'tiktok-pixel',
 				),
-				autoClear: array(
+				auto_clear: array(
 					'/^_ttp/',
 				),
 				description: 'TikTok advertising performance tracking.'
@@ -308,16 +308,16 @@ final class Service_Registry {
 				domains: array(
 					'snap.licdn.com',
 				),
-				scriptPatterns: array(
+				script_patterns: array(
 					'/li.lms-analytics/insight.min.js',
 				),
-				inlinePatterns: array(
+				inline_patterns: array(
 					'_linkedin_partner_id',
 				),
-				wpHandles: array(
+				wp_handles: array(
 					'linkedin-insight',
 				),
-				autoClear: array(
+				auto_clear: array(
 					'/^bcookie$/',
 					'/^li_sugr$/',
 					'/^lidc$/',
@@ -332,16 +332,16 @@ final class Service_Registry {
 				domains: array(
 					's.pinimg.com',
 				),
-				scriptPatterns: array(
+				script_patterns: array(
 					'/ct/core.js',
 				),
-				inlinePatterns: array(
+				inline_patterns: array(
 					'pintrk(',
 				),
-				wpHandles: array(
+				wp_handles: array(
 					'pinterest-tag',
 				),
-				autoClear: array(
+				auto_clear: array(
 					'/^_pin_unauth/',
 				),
 				description: 'Pinterest conversion optimization and campaign measurement.'
@@ -354,17 +354,17 @@ final class Service_Registry {
 				domains: array(
 					'static.ads-twitter.com',
 				),
-				scriptPatterns: array(
+				script_patterns: array(
 					'/uwt.js',
 				),
-				inlinePatterns: array(
+				inline_patterns: array(
 					'twq("init"',
 					"twq('init'",
 				),
-				wpHandles: array(
+				wp_handles: array(
 					'twitter-pixel',
 				),
-				autoClear: array(
+				auto_clear: array(
 					'/^personalization_id$/',
 					'/^muc_ads$/',
 				),
@@ -378,16 +378,16 @@ final class Service_Registry {
 				domains: array(
 					'bat.bing.com',
 				),
-				scriptPatterns: array(
+				script_patterns: array(
 					'/bat.js',
 				),
-				inlinePatterns: array(
+				inline_patterns: array(
 					'uetq',
 				),
-				wpHandles: array(
+				wp_handles: array(
 					'bing-uet',
 				),
-				autoClear: array(
+				auto_clear: array(
 					'/^_uetsid/',
 					'/^_uetvid/',
 				),
@@ -401,16 +401,16 @@ final class Service_Registry {
 				domains: array(
 					'static.criteo.net',
 				),
-				scriptPatterns: array(
+				script_patterns: array(
 					'/js/ld/ld.js',
 				),
-				inlinePatterns: array(
+				inline_patterns: array(
 					'criteo_q.push',
 				),
-				wpHandles: array(
+				wp_handles: array(
 					'criteo',
 				),
-				autoClear: array(
+				auto_clear: array(
 					'/^cto_bundle$/',
 					'/^cto_bidid$/',
 				),
@@ -432,12 +432,12 @@ final class Service_Registry {
 					'www.youtube-nocookie.com',
 					'youtu.be',
 				),
-				iframePatterns: array(
+				iframe_patterns: array(
 					'youtube.com/embed/',
 					'youtube-nocookie.com/embed/',
 					'youtu.be/',
 				),
-				autoClear: array(
+				auto_clear: array(
 					'/^VISITOR_INFO1_LIVE$/',
 					'/^YSC$/',
 					'/^PREF$/',
@@ -454,10 +454,10 @@ final class Service_Registry {
 					'player.vimeo.com',
 					'vimeo.com',
 				),
-				iframePatterns: array(
+				iframe_patterns: array(
 					'player.vimeo.com/video/',
 				),
-				autoClear: array(
+				auto_clear: array(
 					'/^vuid$/',
 					'/^player$/',
 				),
@@ -473,11 +473,11 @@ final class Service_Registry {
 					'google.com',
 					'maps.google.com',
 				),
-				iframePatterns: array(
+				iframe_patterns: array(
 					'google.com/maps',
 					'maps.google.com',
 				),
-				autoClear: array(
+				auto_clear: array(
 					'/^NID$/',
 					'/^1P_JAR$/',
 				),
@@ -492,10 +492,10 @@ final class Service_Registry {
 				domains: array(
 					'openstreetmap.org',
 				),
-				iframePatterns: array(
+				iframe_patterns: array(
 					'openstreetmap.org/export/embed.html',
 				),
-				autoClear: array(),
+				auto_clear: array(),
 				description: 'OpenStreetMap interactive map embed.',
 				type: 'iframe'
 			),
@@ -507,10 +507,10 @@ final class Service_Registry {
 				domains: array(
 					'open.spotify.com',
 				),
-				iframePatterns: array(
+				iframe_patterns: array(
 					'open.spotify.com/embed/',
 				),
-				autoClear: array(
+				auto_clear: array(
 					'/^sp_/',
 				),
 				description: 'Embedded Spotify music and podcast player.',
@@ -524,10 +524,10 @@ final class Service_Registry {
 				domains: array(
 					'w.soundcloud.com',
 				),
-				iframePatterns: array(
+				iframe_patterns: array(
 					'w.soundcloud.com/player/',
 				),
-				autoClear: array(
+				auto_clear: array(
 					'/^sc_anonymous_id$/',
 				),
 				description: 'Embedded SoundCloud audio player.',
@@ -545,17 +545,17 @@ final class Service_Registry {
 				domains: array(
 					'widget.intercom.io',
 				),
-				scriptPatterns: array(
+				script_patterns: array(
 					'/widget/',
 				),
-				inlinePatterns: array(
+				inline_patterns: array(
 					'Intercom("boot"',
 					"Intercom('boot'",
 				),
-				wpHandles: array(
+				wp_handles: array(
 					'intercom',
 				),
-				autoClear: array(
+				auto_clear: array(
 					'/^intercom-id-/',
 					'/^intercom-session-/',
 				),
@@ -569,16 +569,16 @@ final class Service_Registry {
 				domains: array(
 					'client.crisp.chat',
 				),
-				scriptPatterns: array(
+				script_patterns: array(
 					'/l.js',
 				),
-				inlinePatterns: array(
+				inline_patterns: array(
 					'$crisp',
 				),
-				wpHandles: array(
+				wp_handles: array(
 					'crisp',
 				),
-				autoClear: array(
+				auto_clear: array(
 					'/^crisp-client/',
 				),
 				description: 'Crisp customer support chat widget.'
@@ -591,17 +591,17 @@ final class Service_Registry {
 				domains: array(
 					'embed.tawk.to',
 				),
-				scriptPatterns: array(
+				script_patterns: array(
 					'/tawk.to',
 				),
-				inlinePatterns: array(
+				inline_patterns: array(
 					'Tawk_API',
 				),
-				wpHandles: array(
+				wp_handles: array(
 					'tawk-to',
 					'tawkto',
 				),
-				autoClear: array(
+				auto_clear: array(
 					'/^__tawkuuid$/',
 					'/^TawkConnectionTime$/',
 				),
@@ -616,17 +616,17 @@ final class Service_Registry {
 					'js.hs-scripts.com',
 					'js.hsanalytics.net',
 				),
-				scriptPatterns: array(
+				script_patterns: array(
 					'/analytics/',
 				),
-				inlinePatterns: array(
+				inline_patterns: array(
 					'_hsq.push',
 				),
-				wpHandles: array(
+				wp_handles: array(
 					'hubspot',
 					'leadin-script-loader',
 				),
-				autoClear: array(
+				auto_clear: array(
 					'/^hubspotutk$/',
 					'/^__hss/',
 					'/^__hstc$/',
@@ -644,21 +644,21 @@ final class Service_Registry {
                     // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Domain signature for Google reCAPTCHA tracker blocking, not offloaded asset.
 					'gstatic.com',
 				),
-				scriptPatterns: array(
+				script_patterns: array(
 					'/recaptcha/api.js',
 					'recaptcha/releases',
 				),
-				inlinePatterns: array(
+				inline_patterns: array(
 					'grecaptcha.execute',
 					'grecaptcha.render',
 					'grecaptcha.ready',
 				),
-				wpHandles: array(
+				wp_handles: array(
 					'google-recaptcha',
 					'recaptcha',
 					'wpcf7-recaptcha',
 				),
-				autoClear: array(
+				auto_clear: array(
 					'/^_GRECAPTCHA$/',
 				),
 				description: 'Google reCAPTCHA spam and bot prevention service.'

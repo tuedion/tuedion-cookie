@@ -19,11 +19,11 @@ final class Service_Definition {
 	 * @param string       $category
 	 * @param string       $provider
 	 * @param list<string> $domains
-	 * @param list<string> $scriptPatterns
-	 * @param list<string> $inlinePatterns
-	 * @param list<string> $iframePatterns
-	 * @param list<string> $wpHandles
-	 * @param list<string> $autoClear
+	 * @param list<string> $script_patterns
+	 * @param list<string> $inline_patterns
+	 * @param list<string> $iframe_patterns
+	 * @param list<string> $wp_handles
+	 * @param list<string> $auto_clear
 	 * @param string       $description
 	 * @param string       $type
 	 */
@@ -33,11 +33,11 @@ final class Service_Definition {
 		public readonly string $category,
 		public readonly string $provider,
 		public readonly array $domains = array(),
-		public readonly array $scriptPatterns = array(),
-		public readonly array $inlinePatterns = array(),
-		public readonly array $iframePatterns = array(),
-		public readonly array $wpHandles = array(),
-		public readonly array $autoClear = array(),
+		public readonly array $script_patterns = array(),
+		public readonly array $inline_patterns = array(),
+		public readonly array $iframe_patterns = array(),
+		public readonly array $wp_handles = array(),
+		public readonly array $auto_clear = array(),
 		public readonly string $description = '',
 		public readonly string $type = 'script',
 	) {
@@ -55,10 +55,10 @@ final class Service_Definition {
 			'category'    => $this->category,
 			'provider'    => $this->provider,
 			'type'        => $this->type,
-			'handles'     => $this->wpHandles,
+			'handles'     => $this->wp_handles,
 			'domains'     => $this->domains,
-			'patterns'    => $this->iframePatterns,
-			'auto_clear'  => $this->autoClear,
+			'patterns'    => $this->iframe_patterns,
+			'auto_clear'  => $this->auto_clear,
 			'description' => $this->description,
 		);
 	}

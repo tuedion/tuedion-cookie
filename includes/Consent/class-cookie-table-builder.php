@@ -702,9 +702,9 @@ final class Cookie_Table_Builder {
 		// 3. SCANNED & DETECTED COOKIES / SERVICES (Live site discovery)
 		// ---------------------------------------------------------------------
 		$scan_results     = Cookie_Scanner::getResults();
-		$detectedCookies = (array) ( $scan_results['detected_cookies'] ?? array() );
+		$detected_cookies = (array) ( $scan_results['detected_cookies'] ?? array() );
 
-		foreach ( $detectedCookies as $dc ) {
+		foreach ( $detected_cookies as $dc ) {
 			if ( ! is_array( $dc ) ) {
 				continue;
 			}

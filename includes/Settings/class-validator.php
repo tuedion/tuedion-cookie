@@ -158,11 +158,11 @@ final class Validator {
 					$has_read_only = true;
 				}
 
-				$autoClear = array();
+				$auto_clear = array();
 				if ( ! empty( $cat['autoClear'] ) && is_array( $cat['autoClear'] ) ) {
 					foreach ( $cat['autoClear'] as $ac ) {
 						if ( is_array( $ac ) && ! empty( $ac['name'] ) ) {
-							$autoClear[] = array(
+							$auto_clear[] = array(
 								'name' => sanitize_text_field( (string) $ac['name'] ),
 								'path' => sanitize_text_field( (string) ( $ac['path'] ?? '/' ) ),
 							);
@@ -176,7 +176,7 @@ final class Validator {
 					'description' => self::sanitizeHtml( (string) ( $cat['description'] ?? '' ) ),
 					'readOnly'    => $is_read_only,
 					'enabled'     => $is_read_only ? true : ! empty( $cat['enabled'] ),
-					'autoClear'   => $autoClear,
+					'autoClear'   => $auto_clear,
 				);
 			}
 

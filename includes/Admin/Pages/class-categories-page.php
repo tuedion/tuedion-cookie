@@ -43,9 +43,9 @@ final class Categories_Page {
 		// If not in standard recipes, check detected services from Cookie_Scanner
 		if ( $recipe === null ) {
 			$scan_results      = Cookie_Scanner::getResults();
-			$detectedServices = (array) ( $scan_results['detected_services'] ?? array() );
-			if ( isset( $detectedServices[ $preset_key ] ) ) {
-				$ds     = $detectedServices[ $preset_key ];
+			$detected_services = (array) ( $scan_results['detected_services'] ?? array() );
+			if ( isset( $detected_services[ $preset_key ] ) ) {
+				$ds     = $detected_services[ $preset_key ];
 				$recipe = array(
 					'name'        => $ds['name'] ?? $preset_key,
 					'category'    => $ds['category'] ?? 'marketing',
@@ -662,14 +662,14 @@ final class Categories_Page {
 				<!-- Scanner v3 Professional Console -->
 				<?php
 				$scan_results           = Cookie_Scanner::getResults();
-				$detectedServices      = (array) ( $scan_results['detected_services'] ?? array() );
-				$detectedCookies       = (array) ( $scan_results['detected_cookies'] ?? array() );
+				$detected_services      = (array) ( $scan_results['detected_services'] ?? array() );
+				$detected_cookies       = (array) ( $scan_results['detected_cookies'] ?? array() );
 				$scan_stats             = (array) ( $scan_results['stats'] ?? array() );
 				$last_scan_date          = (string) ( $scan_results['last_scan_date'] ?? '' );
 				$last_scan_human         = (string) ( $scan_results['last_scan_human'] ?? '' );
 				$last_scan_mode          = (string) ( $scan_results['mode'] ?? 'quick' );
 				$configured_service_ids  = array_column( $services, 'id' );
-				$detected_count         = count( $detectedServices );
+				$detected_count         = count( $detected_services );
 				$scanner_config         = (array) ( $settings['scanner'] ?? Defaults::get()['scanner'] );
 				$cron_enabled           = ! empty( $scanner_config['cron_enabled'] );
 				$cron_schedule          = (string) ( $scanner_config['schedule'] ?? 'weekly' );
@@ -684,8 +684,8 @@ final class Categories_Page {
 
 				// Scanner v3 Intelligence Layer Data
 				$unknown_detector  = new \Tuedion\CookieConsent\Scanner\Detection\Unknown_Resource_Detector();
-				$unknownResources = $unknown_detector->getAll();
-				$unknown_count     = count( $unknownResources );
+				$unknown_resources = $unknown_detector->getAll();
+				$unknown_count     = count( $unknown_resources );
 
 				$scan_history = \Tuedion\CookieConsent\Scanner\Scan_Repository::getHistory( 10 );
 				$latest_scan  = \Tuedion\CookieConsent\Scanner\Scan_Repository::getLatestScan();
@@ -1011,7 +1011,7 @@ final class Categories_Page {
 
 						<div class="tdcc-scanner-stat">
 							<div class="tdcc-scanner-stat-num is-discovered" id="tdcc-metric-cookies">
-								<?php echo esc_html( (string) count( $detectedCookies ) ); ?>
+								<?php echo esc_html( (string) count( $detected_cookies ) ); ?>
 							</div>
 							<div class="tdcc-scanner-stat-label">
 								<?php echo esc_html__( 'Discovered Cookies', 'tuedion-cookie' ); ?>
@@ -1050,7 +1050,7 @@ final class Categories_Page {
 						<button type="button" class="tdcc-nav-pill" data-target="pane-cookies">
 							<span class="dashicons dashicons-database"></span>
 							<?php echo esc_html__( 'Discovered Cookies', 'tuedion-cookie' ); ?>
-							<span class="count"><?php echo esc_html( (string) count( $detectedCookies ) ); ?></span>
+							<span class="count"><?php echo esc_html( (string) count( $detected_cookies ) ); ?></span>
 						</button>
 
 						<button type="button" class="tdcc-nav-pill <?php echo $unknown_count > 0 ? 'has-badge-alert' : ''; ?>" data-target="pane-unknowns">
@@ -1079,7 +1079,7 @@ final class Categories_Page {
 
 				<!-- Pane 1: Detected Services on This Site -->
 				<div id="pane-detected" class="tdcc-catalogue-pane is-active">
-					<?php if ( empty( $detectedServices ) ) : ?>
+					<?php if ( empty( $detected_services ) ) : ?>
 						<div class="tdcc-scanner-empty">
 							<span class="dashicons dashicons-search"></span>
 							<h4><?php echo esc_html__( 'No Active Services Detected Yet', 'tuedion-cookie' ); ?></h4>
@@ -1101,7 +1101,7 @@ final class Categories_Page {
 							</thead>
 							<tbody>
 								<?php
-								foreach ( $detectedServices as $ds_id => $ds ) :
+								foreach ( $detected_services as $ds_id => $ds ) :
 									$is_configured = in_array( $ds_id, $configured_service_ids, true );
 									?>
 									<tr data-preset-row="<?php echo esc_attr( $ds_id ); ?>">
@@ -1147,12 +1147,12 @@ final class Categories_Page {
 										</td>
 										<td>
 											<?php
-											$autoClear = (array) ( $ds['auto_clear'] ?? array() );
-											if ( empty( $autoClear ) ) :
+											$auto_clear = (array) ( $ds['auto_clear'] ?? array() );
+											if ( empty( $auto_clear ) ) :
 												?>
 												<em><?php echo esc_html__( 'Third-party session', 'tuedion-cookie' ); ?></em>
 											<?php else : ?>
-												<code><?php echo esc_html( implode( ', ', $autoClear ) ); ?></code>
+												<code><?php echo esc_html( implode( ', ', $auto_clear ) ); ?></code>
 											<?php endif; ?>
 										</td>
 										<td class="tdcc-action-cell" data-preset-cell="<?php echo esc_attr( $ds_id ); ?>">
@@ -1180,7 +1180,7 @@ final class Categories_Page {
 
 				<!-- Pane 2: Discovered Cookies Inventory Table -->
 				<div id="pane-cookies" class="tdcc-catalogue-pane">
-					<?php if ( empty( $detectedCookies ) ) : ?>
+					<?php if ( empty( $detected_cookies ) ) : ?>
 						<p class="tdcc-empty-notice">
 							<?php echo esc_html__( 'No cookies mapped yet. Run a site scan to discover active cookies.', 'tuedion-cookie' ); ?>
 						</p>
@@ -1189,7 +1189,7 @@ final class Categories_Page {
 							<span class="tdcc-pane-count-info">
 								<?php
 								/* translators: %d: Discovered cookie count */
-								echo esc_html( sprintf( __( 'Found %d cookies across scanned pages.', 'tuedion-cookie' ), count( $detectedCookies ) ) );
+								echo esc_html( sprintf( __( 'Found %d cookies across scanned pages.', 'tuedion-cookie' ), count( $detected_cookies ) ) );
 								?>
 							</span>
 							<button type="button" class="button button-secondary button-small tdcc-btn-danger tdcc-trigger-reset-scan" data-nonce="<?php echo esc_attr( wp_create_nonce( 'tuedion_scanner_action' ) ); ?>" title="<?php echo esc_attr__( 'Clear all discovered cookie records', 'tuedion-cookie' ); ?>">
@@ -1209,7 +1209,7 @@ final class Categories_Page {
 								</tr>
 							</thead>
 							<tbody>
-								<?php foreach ( $detectedCookies as $c ) : ?>
+								<?php foreach ( $detected_cookies as $c ) : ?>
 									<tr>
 										<td>
 											<strong class="tdcc-cookie-name"><?php echo esc_html( $c['name'] ); ?></strong>
@@ -1235,7 +1235,7 @@ final class Categories_Page {
 
 				<!-- Pane 3: Unknown Resources Management -->
 				<div id="pane-unknowns" class="tdcc-catalogue-pane">
-					<?php if ( empty( $unknownResources ) ) : ?>
+					<?php if ( empty( $unknown_resources ) ) : ?>
 						<div class="tdcc-scanner-empty">
 							<span class="dashicons dashicons-shield-alt"></span>
 							<h4><?php echo esc_html__( 'No Unknown Resources Detected', 'tuedion-cookie' ); ?></h4>
@@ -1262,7 +1262,7 @@ final class Categories_Page {
 							</thead>
 							<tbody>
 								<?php
-								foreach ( $unknownResources as $u ) :
+								foreach ( $unknown_resources as $u ) :
 									$u_id     = (string) $u['id'];
 									$u_status = (string) ( $u['status'] ?? 'pending' );
 									$u_type   = (string) ( $u['type'] ?? 'script' );
@@ -1404,7 +1404,7 @@ final class Categories_Page {
 						<tbody>
 							<?php
 							foreach ( $all_recipes as $rec_key => $rec ) :
-								$is_detected_on_site = isset( $detectedServices[ $rec_key ] );
+								$is_detected_on_site = isset( $detected_services[ $rec_key ] );
 								$is_configured     = in_array( $rec_key, $configured_service_ids, true );
 								?>
 								<tr data-preset-row="<?php echo esc_attr( $rec_key ); ?>">
@@ -1433,12 +1433,12 @@ final class Categories_Page {
 									</td>
 									<td>
 										<?php
-										$autoClear = (array) ( $rec['auto_clear'] ?? array() );
-										if ( empty( $autoClear ) ) :
+										$auto_clear = (array) ( $rec['auto_clear'] ?? array() );
+										if ( empty( $auto_clear ) ) :
 											?>
 											<em><?php echo esc_html__( 'None / Third-party', 'tuedion-cookie' ); ?></em>
 										<?php else : ?>
-											<code><?php echo esc_html( implode( ', ', $autoClear ) ); ?></code>
+											<code><?php echo esc_html( implode( ', ', $auto_clear ) ); ?></code>
 										<?php endif; ?>
 									</td>
 									<td class="tdcc-desc-cell">

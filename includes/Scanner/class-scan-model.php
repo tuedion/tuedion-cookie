@@ -47,15 +47,15 @@ final class Scan_Model {
 	 * @param string                     $id Unique scan run identifier (e.g. 'scan_65f8a...')
 	 * @param string                     $mode One of Scan_Model::MODE_*
 	 * @param string                     $status One of Scan_Model::STATUS_*
-	 * @param string                     $startedAt ISO 8601 or formatted date string
-	 * @param string|null                $completedAt Completion timestamp or null if running
-	 * @param int                        $durationSeconds Scan execution duration in seconds
-	 * @param list<string>               $discoveredUrls List of all URLs discovered during planning
-	 * @param list<string>               $scannedUrls List of URLs successfully crawled
-	 * @param list<string>               $failedUrls List of URLs that encountered errors
-	 * @param array<string, mixed>       $detectedServices Map of detected service records
-	 * @param list<array<string, mixed>> $detectedCookies List of discovered cookie records
-	 * @param list<array<string, mixed>> $unknownResources List of unidentified external resources
+	 * @param string                     $started_at ISO 8601 or formatted date string
+	 * @param string|null                $completed_at Completion timestamp or null if running
+	 * @param int                        $duration_seconds Scan execution duration in seconds
+	 * @param list<string>               $discovered_urls List of all URLs discovered during planning
+	 * @param list<string>               $scanned_urls List of URLs successfully crawled
+	 * @param list<string>               $failed_urls List of URLs that encountered errors
+	 * @param array<string, mixed>       $detected_services Map of detected service records
+	 * @param list<array<string, mixed>> $detected_cookies List of discovered cookie records
+	 * @param list<array<string, mixed>> $unknown_resources List of unidentified external resources
 	 * @param array<string, mixed>       $diff Differences compared to the preceding scan run
 	 * @param array<string, mixed>       $settings Configuration options used for this scan run
 	 */
@@ -63,15 +63,15 @@ final class Scan_Model {
 		public readonly string $id,
 		public readonly string $mode = self::MODE_QUICK,
 		public string $status = self::STATUS_PENDING,
-		public readonly string $startedAt = '',
-		public ?string $completedAt = null,
-		public int $durationSeconds = 0,
-		public array $discoveredUrls = array(),
-		public array $scannedUrls = array(),
-		public array $failedUrls = array(),
-		public array $detectedServices = array(),
-		public array $detectedCookies = array(),
-		public array $unknownResources = array(),
+		public readonly string $started_at = '',
+		public ?string $completed_at = null,
+		public int $duration_seconds = 0,
+		public array $discovered_urls = array(),
+		public array $scanned_urls = array(),
+		public array $failed_urls = array(),
+		public array $detected_services = array(),
+		public array $detected_cookies = array(),
+		public array $unknown_resources = array(),
 		public array $diff = array(),
 		public array $settings = array()
 	) {
@@ -125,15 +125,15 @@ final class Scan_Model {
 			id: self::normalizeId( $data['id'] ?? null ),
 			mode: sanitize_key( (string) ( $data['mode'] ?? self::MODE_QUICK ) ),
 			status: sanitize_key( (string) ( $data['status'] ?? self::STATUS_COMPLETED ) ),
-			startedAt: sanitize_text_field( (string) ( $data['started_at'] ?? current_time( 'mysql' ) ) ),
-			completedAt: isset( $data['completed_at'] ) ? sanitize_text_field( (string) $data['completed_at'] ) : null,
-			durationSeconds: max( 0, (int) ( $data['duration_seconds'] ?? 0 ) ),
-			discoveredUrls: $clean_discovered,
-			scannedUrls: $clean_scanned,
-			failedUrls: (array) ( $data['failed_urls'] ?? array() ),
-			detectedServices: (array) ( $data['detected_services'] ?? array() ),
-			detectedCookies: (array) ( $data['detected_cookies'] ?? array() ),
-			unknownResources: (array) ( $data['unknown_resources'] ?? array() ),
+			started_at: sanitize_text_field( (string) ( $data['started_at'] ?? current_time( 'mysql' ) ) ),
+			completed_at: isset( $data['completed_at'] ) ? sanitize_text_field( (string) $data['completed_at'] ) : null,
+			duration_seconds: max( 0, (int) ( $data['duration_seconds'] ?? 0 ) ),
+			discovered_urls: $clean_discovered,
+			scanned_urls: $clean_scanned,
+			failed_urls: (array) ( $data['failed_urls'] ?? array() ),
+			detected_services: (array) ( $data['detected_services'] ?? array() ),
+			detected_cookies: (array) ( $data['detected_cookies'] ?? array() ),
+			unknown_resources: (array) ( $data['unknown_resources'] ?? array() ),
 			diff: (array) ( $data['diff'] ?? array() ),
 			settings: $clean_settings
 		);
@@ -149,24 +149,24 @@ final class Scan_Model {
 			'id'                => $this->id,
 			'mode'              => $this->mode,
 			'status'            => $this->status,
-			'started_at'        => $this->startedAt,
-			'completed_at'      => $this->completedAt,
-			'duration_seconds'  => $this->durationSeconds,
-			'discovered_urls'   => $this->discoveredUrls,
-			'scanned_urls'      => $this->scannedUrls,
-			'failed_urls'       => $this->failedUrls,
-			'detected_services' => $this->detectedServices,
-			'detected_cookies'  => $this->detectedCookies,
-			'unknown_resources' => $this->unknownResources,
+			'started_at'        => $this->started_at,
+			'completed_at'      => $this->completed_at,
+			'duration_seconds'  => $this->duration_seconds,
+			'discovered_urls'   => $this->discovered_urls,
+			'scanned_urls'      => $this->scanned_urls,
+			'failed_urls'       => $this->failed_urls,
+			'detected_services' => $this->detected_services,
+			'detected_cookies'  => $this->detected_cookies,
+			'unknown_resources' => $this->unknown_resources,
 			'diff'              => $this->diff,
 			'settings'          => $this->settings,
 			'stats'             => array(
-				'urls_discovered' => count( $this->discoveredUrls ),
-				'urls_scanned'    => count( $this->scannedUrls ),
-				'urls_failed'     => count( $this->failedUrls ),
-				'service_count'   => count( $this->detectedServices ),
-				'cookie_count'    => count( $this->detectedCookies ),
-				'unknown_count'   => count( $this->unknownResources ),
+				'urls_discovered' => count( $this->discovered_urls ),
+				'urls_scanned'    => count( $this->scanned_urls ),
+				'urls_failed'     => count( $this->failed_urls ),
+				'service_count'   => count( $this->detected_services ),
+				'cookie_count'    => count( $this->detected_cookies ),
+				'unknown_count'   => count( $this->unknown_resources ),
 				'new_count'       => count( $this->diff['new_services'] ?? array() ) + count( $this->diff['new_cookies'] ?? array() ),
 			),
 		);

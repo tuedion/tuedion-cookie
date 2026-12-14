@@ -20,7 +20,7 @@ final class Custom_Recipe_Manager {
 	 *
 	 * @var array<string, array<string, mixed>>
 	 */
-	private static array $customRecipes = array();
+	private static array $custom_recipes = array();
 
 	public static function register(): void {
 		add_filter( 'tuedion_cookie_recipes', array( self::class, 'injectCustomRecipes' ), 15 );
@@ -61,7 +61,7 @@ final class Custom_Recipe_Manager {
 			'source'      => 'custom_api',
 		);
 
-		self::$customRecipes[ $id ] = $sanitized;
+		self::$custom_recipes[ $id ] = $sanitized;
 		return true;
 	}
 
@@ -71,7 +71,7 @@ final class Custom_Recipe_Manager {
 	 * @return array<string, array<string, mixed>>
 	 */
 	public static function getCustomRecipes(): array {
-		return self::$customRecipes;
+		return self::$custom_recipes;
 	}
 
 	/**
@@ -81,7 +81,7 @@ final class Custom_Recipe_Manager {
 	 * @return array<string, array<string, mixed>>
 	 */
 	public static function injectCustomRecipes( array $recipes ): array {
-		foreach ( self::$customRecipes as $id => $data ) {
+		foreach ( self::$custom_recipes as $id => $data ) {
 			$recipes[ $id ] = $data;
 		}
 

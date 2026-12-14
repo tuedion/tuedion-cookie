@@ -24,8 +24,8 @@ final class Detection_Result {
 	 * @param string       $category
 	 * @param string       $provider
 	 * @param string       $type
-	 * @param list<string> $autoClear
-	 * @param bool         $isManaged
+	 * @param list<string> $auto_clear
+	 * @param bool         $is_managed
 	 */
 	public function __construct(
 		public readonly string $id,
@@ -33,8 +33,8 @@ final class Detection_Result {
 		public readonly string $category,
 		public readonly string $provider = '',
 		public readonly string $type = 'script',
-		public readonly array $autoClear = array(),
-		public readonly bool $isManaged = true,
+		public readonly array $auto_clear = array(),
+		public readonly bool $is_managed = true,
 	) {
 	}
 
@@ -79,8 +79,8 @@ final class Detection_Result {
 			'category'         => $this->category,
 			'provider'         => $this->provider,
 			'type'             => $this->type,
-			'auto_clear'       => $this->autoClear,
-			'is_managed'       => $this->isManaged,
+			'auto_clear'       => $this->auto_clear,
+			'is_managed'       => $this->is_managed,
 			'confidence_score' => $score,
 			'confidence_tier'  => $tier['level'],
 			'confidence_label' => $tier['label'],

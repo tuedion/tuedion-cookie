@@ -21,7 +21,7 @@ final class Script_Enforcer {
 	/**
 	 * @var array<string, array{handle: string, src: string, category: string, service: string|null}>
 	 */
-	private static array $enforcedScripts = array();
+	private static array $enforced_scripts = array();
 
 	/**
 	 * Internal handles and critical WP infrastructure that must NEVER be blocked or delayed.
@@ -82,7 +82,7 @@ final class Script_Enforcer {
 	 * @return array<string, array{handle: string, src: string, category: string, service: string|null}>
 	 */
 	public static function getEnforcedScripts(): array {
-		return self::$enforcedScripts;
+		return self::$enforced_scripts;
 	}
 
 	/**
@@ -211,7 +211,7 @@ final class Script_Enforcer {
 		$transformed_tag = self::transformTag( $tag, $category, $service_id );
 
 		// Record for diagnostics & telemetry
-		self::$enforcedScripts[ $handle ] = array(
+		self::$enforced_scripts[ $handle ] = array(
 			'handle'   => $handle,
 			'src'      => $src,
 			'category' => $category,

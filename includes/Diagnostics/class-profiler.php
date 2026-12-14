@@ -25,23 +25,23 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Profiler {
 
-	private static float $startTime = 0.0;
-	private static int $startMemory = 0;
+	private static float $start_time = 0.0;
+	private static int $start_memory = 0;
 
 	/**
 	 * @var list<array{handle: string, src: string, action: string, category: string|null, service: string|null, time_ms: float}>
 	 */
-	private static array $scriptEvents = array();
+	private static array $script_events = array();
 
 	/**
 	 * @var list<array{src: string, category: string, service: string, time_ms: float}>
 	 */
-	private static array $iframeEvents = array();
+	private static array $iframe_events = array();
 
 	public static function init(): void {
-		if ( self::$startTime === 0.0 ) {
-			self::$startTime   = microtime( true );
-			self::$startMemory = memory_get_usage();
+		if ( self::$start_time === 0.0 ) {
+			self::$start_time   = microtime( true );
+			self::$start_memory = memory_get_usage();
 		}
 
 		if ( self::isDebugActive() && ! is_admin() ) {
@@ -154,13 +154,13 @@ final class Profiler {
 	 * Record script inspection or transformation event.
 	 */
 	public static function recordScript( string $handle, string $src, string $action, ?string $category = null, ?string $service = null ): void {
-		self::$scriptEvents[] = array(
+		self::$script_events[] = array(
 			'handle'   => $handle,
 			'src'      => $src,
 			'action'   => $action,
 			'category' => $category,
 			'service'  => $service,
-			'time_ms'  => round( ( microtime( true ) - ( self::$startTime ?: microtime( true ) ) ) * 1000, 2 ),
+			'time_ms'  => round( ( microtime( true ) - ( self::$start_time ?: microtime( true ) ) ) * 1000, 2 ),
 		);
 	}
 
@@ -168,11 +168,11 @@ final class Profiler {
 	 * Record iframe interception event.
 	 */
 	public static function recordIframe( string $src, string $category, string $service ): void {
-		self::$iframeEvents[] = array(
+		self::$iframe_events[] = array(
 			'src'      => $src,
 			'category' => $category,
 			'service'  => $service,
-			'time_ms'  => round( ( microtime( true ) - ( self::$startTime ?: microtime( true ) ) ) * 1000, 2 ),
+			'time_ms'  => round( ( microtime( true ) - ( self::$start_time ?: microtime( true ) ) ) * 1000, 2 ),
 		);
 	}
 
@@ -183,11 +183,11 @@ final class Profiler {
 	 */
 	public static function getSummary(): array {
 		$now       = microtime( true );
-		$elapsed_ms = round( ( $now - ( self::$startTime ?: $now ) ) * 1000, 2 );
+		$elapsed_ms = round( ( $now - ( self::$start_time ?: $now ) ) * 1000, 2 );
 		$peak_mem_mb = round( memory_get_peak_usage( true ) / 1048576, 2 );
 
 		$blocked_count = 0;
-		foreach ( self::$scriptEvents as $ev ) {
+		foreach ( self::$script_events as $ev ) {
 			if ( $ev['action'] === 'BLOCKED' ) {
 				++$blocked_count;
 			}
@@ -196,9 +196,9 @@ final class Profiler {
 		return array(
 			'elapsed_ms'      => $elapsed_ms,
 			'peak_memory_mb'  => $peak_mem_mb,
-			'scripts_total'   => count( self::$scriptEvents ),
+			'scripts_total'   => count( self::$script_events ),
 			'scripts_blocked' => $blocked_count,
-			'iframes_blocked' => count( self::$iframeEvents ),
+			'iframes_blocked' => count( self::$iframe_events ),
 			'cache_plugins'   => Cache_Compatibility::getActiveCachePlugins(),
 			'isolation_flags' => array(
 				'safe_mode'       => self::isBypassed(),
@@ -208,8 +208,8 @@ final class Profiler {
 				'disable_modal'   => self::isModalDisabled(),
 				'disable_trigger' => self::isTriggerDisabled(),
 			),
-			'script_events'   => self::$scriptEvents,
-			'iframe_events'   => self::$iframeEvents,
+			'script_events'   => self::$script_events,
+			'iframe_events'   => self::$iframe_events,
 		);
 	}
 

@@ -37,8 +37,8 @@ final class Service_Matcher {
 
 						if ( $host_matches ) {
 							// If script has specific path patterns, check them
-							if ( ! empty( $service->scriptPatterns ) ) {
-								foreach ( $service->scriptPatterns as $path_pat ) {
+							if ( ! empty( $service->script_patterns ) ) {
+								foreach ( $service->script_patterns as $path_pat ) {
 									if ( str_contains( $src_path, $path_pat ) ) {
 										return array(
 											'service' => $service,
@@ -66,7 +66,7 @@ final class Service_Matcher {
 		if ( $handle !== '' ) {
 			$handle_lower = strtolower( $handle );
 			foreach ( $services as $service ) {
-				foreach ( $service->wpHandles as $h ) {
+				foreach ( $service->wp_handles as $h ) {
 					if ( $handle_lower === strtolower( $h ) ) {
 						return array(
 							'service'       => $service,
@@ -102,7 +102,7 @@ final class Service_Matcher {
 		$services = Service_Registry::getAll();
 
 		foreach ( $services as $service ) {
-			if ( $service->type !== 'iframe' && empty( $service->iframePatterns ) ) {
+			if ( $service->type !== 'iframe' && empty( $service->iframe_patterns ) ) {
 				continue;
 			}
 
@@ -111,8 +111,8 @@ final class Service_Matcher {
 				$host_matches = ( $src_host === $domain_lower || str_ends_with( $src_host, '.' . $domain_lower ) );
 
 				if ( $host_matches ) {
-					if ( ! empty( $service->iframePatterns ) ) {
-						foreach ( $service->iframePatterns as $pat ) {
+					if ( ! empty( $service->iframe_patterns ) ) {
+						foreach ( $service->iframe_patterns as $pat ) {
 							$pat_lower = strtolower( $pat );
 							if ( str_contains( $pat_lower, '/' ) ) {
 								[$expected_host, $expected_path] = explode( '/', $pat_lower, 2 );
@@ -163,7 +163,7 @@ final class Service_Matcher {
 		$services = Service_Registry::getAll();
 
 		foreach ( $services as $service ) {
-			foreach ( $service->inlinePatterns as $pattern ) {
+			foreach ( $service->inline_patterns as $pattern ) {
 				if ( str_contains( $inline_code, $pattern ) ) {
 					return array(
 						'service'       => $service,

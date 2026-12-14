@@ -90,10 +90,10 @@ final class Crawl_Planner {
 	);
 
 	/**
-	 * @param string $homeUrl Site base URL for origin scoping
+	 * @param string $home_url Site base URL for origin scoping
 	 */
 	public function __construct(
-		private readonly string $homeUrl = ''
+		private readonly string $home_url = ''
 	) {
 	}
 
@@ -109,7 +109,7 @@ final class Crawl_Planner {
 		$excludes = (array) ( $rules['exclude_patterns'] ?? $rules['exclude'] ?? array() );
 		$includes = (array) ( $rules['include_patterns'] ?? $rules['include'] ?? array() );
 
-		$base     = $this->homeUrl !== '' ? $this->homeUrl : home_url();
+		$base     = $this->home_url !== '' ? $this->home_url : home_url();
 		$base_host = (string) wp_parse_url( $base, PHP_URL_HOST );
 
 		$valid = array();
@@ -162,7 +162,7 @@ final class Crawl_Planner {
 			return array();
 		}
 
-		$base     = $this->homeUrl !== '' ? $this->homeUrl : home_url();
+		$base     = $this->home_url !== '' ? $this->home_url : home_url();
 		$base_host = (string) wp_parse_url( $base, PHP_URL_HOST );
 
 		$found = array();

@@ -39,13 +39,13 @@ final class Scan_Repository {
 					'id'               => $scan->id,
 					'mode'             => $scan->mode,
 					'status'           => $scan->status,
-					'started_at'       => $scan->startedAt,
-					'completed_at'     => $scan->completedAt,
-					'duration_seconds' => $scan->durationSeconds,
-					'urls_scanned'     => count( $scan->scannedUrls ),
-					'services_count'   => count( $scan->detectedServices ),
-					'cookies_count'    => count( $scan->detectedCookies ),
-					'unknown_count'    => count( $scan->unknownResources ),
+					'started_at'       => $scan->started_at,
+					'completed_at'     => $scan->completed_at,
+					'duration_seconds' => $scan->duration_seconds,
+					'urls_scanned'     => count( $scan->scanned_urls ),
+					'services_count'   => count( $scan->detected_services ),
+					'cookies_count'    => count( $scan->detected_cookies ),
+					'unknown_count'    => count( $scan->unknown_resources ),
 					'diff_summary'     => $scan->diff['summary'] ?? '',
 					'has_changes'      => ! empty( $scan->diff['has_changes'] ),
 				)
@@ -142,21 +142,21 @@ final class Scan_Repository {
 	/**
 	 * Apply manual administrator overrides onto detected findings.
 	 *
-	 * @param array<string, mixed>       $detectedServices
-	 * @param list<array<string, mixed>> $unknownResources
+	 * @param array<string, mixed>       $detected_services
+	 * @param list<array<string, mixed>> $unknown_resources
 	 * @return array{services: array<string, mixed>, unknowns: list<array<string, mixed>>}
 	 */
-	public static function applyManualOverrides( array $detectedServices, array $unknownResources ): array {
+	public static function applyManualOverrides( array $detected_services, array $unknown_resources ): array {
 		$overrides = self::getManualOverrides();
 		if ( empty( $overrides ) ) {
 			return array(
-				'services' => $detectedServices,
-				'unknowns' => $unknownResources,
+				'services' => $detected_services,
+				'unknowns' => $unknown_resources,
 			);
 		}
 
 		// Apply to detected services
-		foreach ( $detectedServices as $s_id => &$svc ) {
+		foreach ( $detected_services as $s_id => &$svc ) {
 			if ( isset( $overrides[ $s_id ] ) ) {
 				$ov = $overrides[ $s_id ];
 				if ( ! empty( $ov['category'] ) ) {
@@ -172,7 +172,7 @@ final class Scan_Repository {
 
 		// Apply to unknown resources (filter ignored or mapped)
 		$clean_unknowns = array();
-		foreach ( $unknownResources as $res ) {
+		foreach ( $unknown_resources as $res ) {
 			$id = sanitize_key( (string) ( $res['identifier'] ?? $res['domain'] ?? '' ) );
 			if ( isset( $overrides[ $id ] ) ) {
 				$ov = $overrides[ $id ];
@@ -184,7 +184,7 @@ final class Scan_Repository {
 		}
 
 		return array(
-			'services' => $detectedServices,
+			'services' => $detected_services,
 			'unknowns' => $clean_unknowns,
 		);
 	}
