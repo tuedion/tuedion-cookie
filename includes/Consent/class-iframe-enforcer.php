@@ -206,8 +206,8 @@ final class Iframe_Enforcer {
 	}
 
 	/**
-	 * Whether the URL is an http(s) Google Maps URL: a Google host and a path that starts with /maps.
-	 * The same rule as normalizeMapUrl() in assets/public/js/placeholder-guard.js.
+	 * Whether the URL is an http(s) Google Maps URL: google.com or a Google country domain, and the path
+	 * /maps or a path below it. The same rule as normalizeMapUrl() in assets/public/js/placeholder-guard.js.
 	 *
 	 * @param string $url Embed URL.
 	 */
@@ -224,10 +224,10 @@ final class Iframe_Enforcer {
 		if ( 'https' !== $scheme && 'http' !== $scheme ) {
 			return false;
 		}
-		if ( ! preg_match( '/^(?:www\.|maps\.)?google\.(?:[a-z]{2,3}|co\.[a-z]{2}|com\.[a-z]{2})$/', strtolower( (string) $parts['host'] ) ) ) {
+		if ( ! preg_match( '/^(?:www\.|maps\.)?google\.(?:com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/', strtolower( (string) $parts['host'] ) ) ) {
 			return false;
 		}
-		return str_starts_with( (string) ( $parts['path'] ?? '' ), '/maps' );
+		return 1 === preg_match( '#^/maps(?:/|$)#', (string) ( $parts['path'] ?? '' ) );
 	}
 
 	/**
@@ -240,27 +240,21 @@ final class Iframe_Enforcer {
 			return $html;
 		}
 
-		$pattern = '/<iframe\b([^>]*?)(?:>(.*?)<\/iframe>|\/>)/is';
+		// The attribute part skips quoted values, so a ">" inside a value does not end the tag.
+		$pattern = '/<iframe\b((?:[^>"\']|"[^"]*"|\'[^\']*\')*?)(?:>(.*?)<\/iframe>|\/>)/is';
 
 		$result = preg_replace_callback(
 			$pattern,
 			static function ( array $matches ): string {
-				$full_tag       = $matches[0];
-				$attributes_str = $matches[1];
+				$full_tag = $matches[0];
+				// Read the real attributes: a text such as "data-service=" inside another value does not count.
+				$attributes = self::read_iframe_attributes( $matches[1] );
 
 				// 1. Check WP Rocket lazy-load attribute, data-src, then standard src
 				$src = '';
-				if ( preg_match( '/\bdata-lazy-src\s*=\s*(["\'])(.*?)\1/i', $attributes_str, $m ) ) {
-					$src = html_entity_decode( trim( $m[2] ) );
-				}
-				if ( '' === $src || str_starts_with( $src, 'data:' ) || str_starts_with( $src, 'about:' ) ) {
-					if ( preg_match( '/\bdata-src\s*=\s*(["\'])(.*?)\1/i', $attributes_str, $m ) ) {
-						$src = html_entity_decode( trim( $m[2] ) );
-					}
-				}
-				if ( '' === $src || str_starts_with( $src, 'data:' ) || str_starts_with( $src, 'about:' ) ) {
-					if ( preg_match( '/\bsrc\s*=\s*(["\'])(.*?)\1/i', $attributes_str, $m ) ) {
-						$src = html_entity_decode( trim( $m[2] ) );
+				foreach ( array( 'data-lazy-src', 'data-src', 'src' ) as $src_attribute ) {
+					if ( '' === $src || str_starts_with( $src, 'data:' ) || str_starts_with( $src, 'about:' ) ) {
+						$src = trim( $attributes[ $src_attribute ] ?? '' );
 					}
 				}
 
@@ -269,7 +263,7 @@ final class Iframe_Enforcer {
 				}
 
 				// Check if iframe is already managed.
-				if ( str_contains( $attributes_str, 'data-service=' ) || str_contains( $attributes_str, 'tdcc-managed' ) ) {
+				if ( isset( $attributes['data-service'] ) || in_array( 'tdcc-managed', preg_split( '/\s+/', $attributes['class'] ?? '' ), true ) ) {
 					return $full_tag;
 				}
 
@@ -285,7 +279,7 @@ final class Iframe_Enforcer {
 
 				Profiler::record_iframe( $src, $category, $service_id );
 
-				return self::render_placeholder_wrapper( $attributes_str, $service_id, $id, $params, $src );
+				return self::render_placeholder_wrapper( $attributes, $service_id, $id, $params, $src );
 			},
 			$html
 		);
@@ -295,8 +289,28 @@ final class Iframe_Enforcer {
 	}
 
 	/**
-	 * Render an Orest Bida iframemanager compliant placeholder DIV.
+	 * The attributes of an iframe tag that the blocker reads, decoded by the WordPress HTML API.
+	 * A boolean attribute has the value ''. A missing attribute has no key.
+	 *
+	 * @param string $attributes_str Attribute part of the iframe opening tag.
+	 * @return array<string, string> Lowercase attribute name => decoded value.
 	 */
+	private static function read_iframe_attributes( string $attributes_str ): array {
+		// IFRAME holds raw text: without the closing tag the HTML API sees incomplete input and finds no tag.
+		$processor = new \WP_HTML_Tag_Processor( '<iframe' . $attributes_str . '></iframe>' );
+		if ( ! $processor->next_tag( 'iframe' ) ) {
+			return array();
+		}
+		$result = array();
+		foreach ( array( 'data-lazy-src', 'data-src', 'src', 'data-service', 'class', 'style', 'height', 'title' ) as $name ) {
+			$value = $processor->get_attribute( $name );
+			if ( null !== $value ) {
+				$result[ $name ] = is_string( $value ) ? $value : '';
+			}
+		}
+		return $result;
+	}
+
 	/**
 	 * Whether the site owner allows video thumbnails in consent placeholders (off by default).
 	 */
@@ -308,15 +322,15 @@ final class Iframe_Enforcer {
 	/**
 	 * Build the placeholder element that replaces a blocked iframe.
 	 *
-	 * @param string $attributes_str Attribute string of the original iframe.
-	 * @param string $service_id     Service ID, for example 'youtube'.
-	 * @param string $id             Video or map ID of the embed.
-	 * @param string $params         Query string of the embed URL.
-	 * @param string $original_src   Original iframe src URL.
+	 * @param array<string, string> $attributes   Attributes of the original iframe (read_iframe_attributes()).
+	 * @param string                $service_id   Service ID, for example 'youtube'.
+	 * @param string                $id           Video or map ID of the embed.
+	 * @param string                $params       Query string of the embed URL.
+	 * @param string                $original_src Original iframe src URL.
 	 * @return string Placeholder <div> for the iframe manager.
 	 */
 	private static function render_placeholder_wrapper(
-		string $attributes_str,
+		array $attributes,
 		string $service_id,
 		string $id,
 		string $params,
@@ -324,8 +338,8 @@ final class Iframe_Enforcer {
 	): string {
 		// Extract existing class attribute and sanitize lazyload classes.
 		$classes = array( 'tdcc-managed' );
-		if ( preg_match( '/\bclass\s*=\s*(["\'])(.*?)\1/i', $attributes_str, $class_match ) ) {
-			$existing = explode( ' ', trim( $class_match[2] ) );
+		if ( isset( $attributes['class'] ) ) {
+			$existing = explode( ' ', trim( $attributes['class'] ) );
 			foreach ( $existing as $cls ) {
 				$cls = trim( $cls );
 				// Strip WP Rocket and other lazyloader flags from the container.
@@ -338,10 +352,10 @@ final class Iframe_Enforcer {
 
 		// Extract style if present, or preserve explicit height from iframe attributes.
 		$style_attr = '';
-		if ( preg_match( '/\bstyle\s*=\s*(["\'])(.*?)\1/i', $attributes_str, $style_match ) ) {
-			$style_attr = sprintf( ' style="%s"', esc_attr( trim( $style_match[2] ) ) );
-		} elseif ( preg_match( '/\bheight\s*=\s*(["\'])(.*?)\1/i', $attributes_str, $height_match ) ) {
-			$h_val = trim( $height_match[2] );
+		if ( isset( $attributes['style'] ) && '' !== trim( $attributes['style'] ) ) {
+			$style_attr = sprintf( ' style="%s"', esc_attr( trim( $attributes['style'] ) ) );
+		} elseif ( isset( $attributes['height'] ) && '' !== trim( $attributes['height'] ) ) {
+			$h_val = trim( $attributes['height'] );
 			if ( is_numeric( $h_val ) ) {
 				$h_val .= 'px';
 			}
@@ -357,14 +371,12 @@ final class Iframe_Enforcer {
 
 		// Extract or default title if present.
 		$title_attr = '';
-		// The iframe manager inserts data-title as HTML. Decode the entities first, because esc_attr()
-		// does not encode an existing entity again, then keep plain text only.
-		$title_text = '';
-		if ( preg_match( '/\btitle\s*=\s*(["\'])(.*?)\1/i', $attributes_str, $title_match ) ) {
-			$title_text = trim( wp_strip_all_tags( html_entity_decode( $title_match[2], ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) );
-		}
+		// The iframe manager inserts data-title as HTML. The HTML API has decoded the entities once.
+		// Encode every "&" again (esc_attr() keeps an existing entity), so the browser gives back
+		// exactly this text and a text such as "&lt;img" stays text.
+		$title_text = trim( wp_strip_all_tags( $attributes['title'] ?? '' ) );
 		if ( '' !== $title_text ) {
-			$title_attr = sprintf( ' data-title="%s"', esc_attr( $title_text ) );
+			$title_attr = sprintf( ' data-title="%s"', htmlspecialchars( $title_text, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8', true ) );
 		} elseif ( 'youtube' === $service_id ) {
 			$title_attr = ' data-title="YouTube"';
 		} elseif ( 'vimeo' === $service_id ) {

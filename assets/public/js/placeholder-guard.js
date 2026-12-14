@@ -30,8 +30,11 @@
 
 	const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 	const VIMEO_ID = /^[0-9]{1,15}$/;
+	// google.com, a country domain (google.de, google.co.uk, google.com.tr),
+	// with an optional www. or maps. prefix. No other top-level domains.
 	const GOOGLE_HOST =
-		/^(?:www\.|maps\.)?google\.(?:[a-z]{2,3}|co\.[a-z]{2}|com\.[a-z]{2})$/;
+		/^(?:www\.|maps\.)?google\.(?:com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/;
+	const MAPS_PATH = /^\/maps(?:\/|$)/;
 	const IFRAME_PREFIX = 'data-iframe-';
 
 	/**
@@ -49,8 +52,8 @@
 	}
 
 	/**
-	 * The normalized Google Maps embed URL, or null when the URL is not an
-	 * http(s) URL on a Google host with a /maps path.
+	 * The normalized Google Maps embed URL (always https), or null when the URL
+	 * is not an http(s) URL on a Google host with a /maps path.
 	 *
 	 * @param {string} value   Raw URL.
 	 * @param {string} baseUrl Page URL, for protocol-relative URLs.
@@ -72,9 +75,10 @@
 		if (!GOOGLE_HOST.test(url.hostname.toLowerCase())) {
 			return null;
 		}
-		if (url.pathname.indexOf('/maps') !== 0) {
+		if (!MAPS_PATH.test(url.pathname)) {
 			return null;
 		}
+		url.protocol = 'https:';
 		// href percent-encodes quotes, spaces and angle brackets.
 		return url.href;
 	}

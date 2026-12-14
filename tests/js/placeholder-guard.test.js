@@ -101,6 +101,8 @@ test('Maps data-id: only http(s) Google hosts with a /maps path pass', () => {
 		'http://maps.google.com/maps?q=Izmir&output=embed',
 		'//www.google.com/maps/embed?pb=x',
 		'https://www.google.com.tr/maps/embed?pb=x',
+		'https://www.google.de/maps/embed?pb=x',
+		'https://www.google.co.uk/maps/d/embed?mid=x',
 	];
 	for (const url of ok) {
 		assert.notEqual(guard.normalizeId('google-maps', url, BASE_URL), null, url);
@@ -112,6 +114,9 @@ test('Maps data-id: only http(s) Google hosts with a /maps path pass', () => {
 		'https://google.com.evil.example/maps',
 		'https://user:pass@www.google.com/maps/embed',
 		'https://www.google.com/search?q=maps',
+		'https://www.google.com/mapsfoo',
+		'https://www.google.xyz/maps/embed?pb=x',
+		'https://www.google.info/maps/embed?pb=x',
 		'',
 	];
 	for (const url of bad) {
@@ -124,6 +129,11 @@ test('Maps data-id: only http(s) Google hosts with a /maps path pass', () => {
 		BASE_URL
 	);
 	assert.equal(/[<>"]/.test(encoded), false);
+	// An http URL is upgraded to https.
+	assert.equal(
+		guard.normalizeId('google-maps', 'http://maps.google.com/maps?q=Izmir', BASE_URL),
+		'https://maps.google.com/maps?q=Izmir'
+	);
 });
 
 test('data-iframe-*: every such attribute is removed, others stay', () => {
