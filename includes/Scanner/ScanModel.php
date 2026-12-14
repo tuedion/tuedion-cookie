@@ -23,6 +23,29 @@ final class ScanModel
     public const STATUS_FAILED    = 'failed';
 
     /**
+     * Allowed scan run identifier format: "scan_" followed by lowercase letters and digits.
+     */
+    public const ID_PATTERN = '/^scan_[a-z0-9]{6,32}$/';
+
+    /**
+     * Generate a new scan run identifier that matches ID_PATTERN.
+     */
+    public static function generateId(): string
+    {
+        return 'scan_' . strtolower(wp_generate_password(12, false, false));
+    }
+
+    /**
+     * Return a valid identifier: the stored one if it matches ID_PATTERN, else a new one.
+     * Older versions stored mixed-case identifiers, so the value is lowercased before the check.
+     */
+    public static function normalizeId(mixed $id): string
+    {
+        $candidate = is_string($id) ? strtolower(trim($id)) : '';
+        return preg_match(self::ID_PATTERN, $candidate) === 1 ? $candidate : self::generateId();
+    }
+
+    /**
      * @param string $id Unique scan run identifier (e.g. 'scan_65f8a...')
      * @param string $mode One of ScanModel::MODE_*
      * @param string $status One of ScanModel::STATUS_*
@@ -102,7 +125,7 @@ final class ScanModel
         }
 
         return new self(
-            id: sanitize_key((string) ($data['id'] ?? uniqid('scan_', true))),
+            id: self::normalizeId($data['id'] ?? null),
             mode: sanitize_key((string) ($data['mode'] ?? self::MODE_QUICK)),
             status: sanitize_key((string) ($data['status'] ?? self::STATUS_COMPLETED)),
             startedAt: sanitize_text_field((string) ($data['started_at'] ?? current_time('mysql'))),

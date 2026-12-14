@@ -133,9 +133,16 @@ final class UrlDiscovery
                 }
 
                 $followed = 0;
+                $homeHost = strtolower((string) wp_parse_url(home_url(), PHP_URL_HOST));
                 foreach ($subSitemaps as $subUrl) {
                     if ($followed >= self::MAX_SUB_SITEMAPS) {
                         break;
+                    }
+
+                    // Follow only child sitemaps on this site's own host: the scanner never contacts other servers.
+                    $subHost = strtolower((string) wp_parse_url($subUrl, PHP_URL_HOST));
+                    if ($subHost === '' || $subHost !== $homeHost) {
+                        continue;
                     }
 
                     $subResponse = wp_safe_remote_get($subUrl, [

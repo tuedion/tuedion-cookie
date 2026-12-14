@@ -26,7 +26,8 @@ final class IframeEnforcer
         add_filter('render_block', [self::class, 'enforceBlockIframes'], 20, 2);
         add_filter('elementor/frontend/the_content', [self::class, 'enforceContentIframes'], 20);
 
-        // WordPress 6.9+ standardized template enhancement output buffer
+        // Full-page pass through the core template enhancement output buffer (WordPress 6.9+).
+        // Core opens and closes that buffer; the plugin starts no output buffer of its own.
         add_filter('wp_template_enhancement_output_buffer', [self::class, 'processBufferedOutput'], 99);
     }
 

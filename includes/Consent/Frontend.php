@@ -70,12 +70,11 @@ final class Frontend
         $theme    = (array) ($settings['theme'] ?? Defaults::get()['theme']);
         $themeCss = ThemeManager::generateCss($theme);
 
-        // WordPress 6.3 - 7.1+ native script loading strategy configuration
-        $supportsStrategy = version_compare(get_bloginfo('version'), '6.3', '>=');
-        $deferStrategyArgs = $supportsStrategy ? [
+        // Native script loading strategy (always available: the plugin requires WordPress 6.9+)
+        $deferStrategyArgs = [
             'strategy'  => 'defer',
             'in_footer' => false,
-        ] : false;
+        ];
 
         if (!$isDebug) {
             // =========================================================================

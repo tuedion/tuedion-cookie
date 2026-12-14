@@ -35,22 +35,8 @@ final class CookieDatabaseLoader
             return $result;
         }
 
-        global $wp_filesystem;
-        if (empty($wp_filesystem)) {
-            require_once ABSPATH . 'wp-admin/includes/file.php';
-            WP_Filesystem();
-        }
-
-        $rawJson = '';
-        if ($wp_filesystem instanceof \WP_Filesystem_Base) {
-            $rawJson = (string) $wp_filesystem->get_contents($jsonPath);
-        }
-
-        if ($rawJson === '') {
-            return $result;
-        }
-
-        $records = json_decode($rawJson, true);
+        // Local read-only file: core JSON reader, no WP_Filesystem credentials needed on the front end.
+        $records = wp_json_file_decode($jsonPath, ['associative' => true]);
         if (!is_array($records)) {
             return $result;
         }
@@ -124,9 +110,8 @@ final class CookieDatabaseLoader
         // Check for sibling metadata.json
         $metaPath = dirname($jsonPath) . '/metadata.json';
         $meta = [];
-        if (is_readable($metaPath) && $wp_filesystem instanceof \WP_Filesystem_Base) {
-            $metaContent = (string) $wp_filesystem->get_contents($metaPath);
-            $metaDecoded = json_decode($metaContent, true);
+        if (is_readable($metaPath)) {
+            $metaDecoded = wp_json_file_decode($metaPath, ['associative' => true]);
             if (is_array($metaDecoded)) {
                 $meta = $metaDecoded;
             }

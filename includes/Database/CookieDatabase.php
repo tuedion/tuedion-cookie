@@ -40,6 +40,12 @@ final class CookieDatabase
         $jsonPath = self::getDatabaseFilePath();
         self::$data = CookieDatabaseLoader::load($jsonPath);
 
+        // A damaged or empty downloaded file must not leave the scanner without definitions.
+        $bundledPath = self::getBundledFilePath();
+        if ($jsonPath !== $bundledPath && empty(self::$data['exact']) && empty(self::$data['wildcard'])) {
+            self::$data = CookieDatabaseLoader::load($bundledPath);
+        }
+
         // Cache in transient for 24 hours (or until manual update/cache clear)
         set_transient(self::TRANSIENT_KEY, self::$data, DAY_IN_SECONDS);
 
@@ -52,19 +58,28 @@ final class CookieDatabase
     public static function getDatabaseFilePath(): string
     {
         $customFile = self::getCustomStorageDir() . '/open-cookie-database.json';
-        if (file_exists($customFile) && is_readable($customFile)) {
+        if (is_readable($customFile)) {
             return $customFile;
         }
 
+        return self::getBundledFilePath();
+    }
+
+    /**
+     * Path to the read-only seed file shipped with the plugin. The plugin never writes to it.
+     */
+    public static function getBundledFilePath(): string
+    {
         return TUEDION_COOKIE_PATH . 'data/cookies/open-cookie-database.json';
     }
 
     /**
-     * Get runtime storage directory in wp-content/uploads/ for downloaded cookie definitions.
+     * Runtime storage directory for downloaded cookie definitions: uploads/tuedion-cookie,
+     * resolved with wp_upload_dir() for the current site (per site on multisite).
      */
     public static function getCustomStorageDir(): string
     {
-        $uploadDir = wp_upload_dir();
+        $uploadDir = wp_upload_dir(null, false);
         return trailingslashit($uploadDir['basedir']) . 'tuedion-cookie';
     }
 

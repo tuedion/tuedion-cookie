@@ -4,7 +4,7 @@
  * Plugin URI:        https://github.com/tuedion/tuedion-cookie
  * Description:       A professional WordPress integration of Orest Bida's CookieConsent library by Tuedion.
  * Version:           1.5.2
- * Requires at least: 6.2
+ * Requires at least: 6.9
  * Requires PHP:      8.2
  * Author:            Tuedion
  * Author URI:        https://tuedion.com
@@ -29,7 +29,7 @@ define('TUEDION_COOKIE_PATH', plugin_dir_path(__FILE__));
 define('TUEDION_COOKIE_URL', plugin_dir_url(__FILE__));
 define('TUEDION_COOKIE_SCHEMA_VERSION', '1.0.1');
 define('TUEDION_COOKIE_MIN_PHP', '8.2.0');
-define('TUEDION_COOKIE_MIN_WP', '6.2');
+define('TUEDION_COOKIE_MIN_WP', '6.9');
 
 // Autoloader
 require_once TUEDION_COOKIE_PATH . 'includes/Core/Autoloader.php';

@@ -383,13 +383,11 @@ final class Profiler
             (string) wp_json_encode($summary)
         );
 
-        if (function_exists('wp_print_inline_script_tag')) {
-            wp_print_inline_script_tag($telemetryJs, [
-                'id'                      => 'tuedion-cookie-profiler-telemetry',
-                'data-cfasync'            => 'false',
-                'data-pagespeed-no-defer' => '',
-                'data-rocketignore'       => 'true',
-            ]);
-        }
+        wp_print_inline_script_tag($telemetryJs, [
+            'id'                      => 'tuedion-cookie-profiler-telemetry',
+            'data-cfasync'            => 'false',
+            'data-pagespeed-no-defer' => '',
+            'data-rocketignore'       => 'true',
+        ]);
     }
 }

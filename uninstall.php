@@ -41,6 +41,30 @@ function tdcc_uninstall_single_site(): void
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name escaped and cannot be parameterized in SQL.
         $wpdb->query("DROP TABLE IF EXISTS {$tableName}");
     }
+
+    tdcc_uninstall_delete_storage_dir();
+}
+
+/**
+ * Delete the downloaded cookie definitions folder (uploads/tuedion-cookie) of the current site.
+ * Each multisite site has its own uploads base directory, so this runs once per site.
+ */
+function tdcc_uninstall_delete_storage_dir(): void
+{
+    $uploadDir  = wp_upload_dir(null, false);
+    $storageDir = trailingslashit($uploadDir['basedir']) . 'tuedion-cookie';
+    if (!is_dir($storageDir)) {
+        return;
+    }
+
+    global $wp_filesystem;
+    if (!function_exists('WP_Filesystem')) {
+        require_once ABSPATH . 'wp-admin/includes/file.php';
+    }
+
+    if (WP_Filesystem() && $wp_filesystem instanceof \WP_Filesystem_Base) {
+        $wp_filesystem->delete($storageDir, true);
+    }
 }
 
 /**
@@ -69,21 +93,6 @@ function tdcc_uninstall_plugin(): void
         switch_to_blog($originalBlogId);
     } else {
         tdcc_uninstall_single_site();
-    }
-
-    // Clean up uploaded runtime files (downloaded open-cookie-database)
-    $uploadDir = wp_upload_dir();
-    $storageDir = trailingslashit($uploadDir['basedir']) . 'tuedion-cookie';
-    if (is_dir($storageDir)) {
-        global $wp_filesystem;
-        if (empty($wp_filesystem)) {
-            require_once ABSPATH . 'wp-admin/includes/file.php';
-            WP_Filesystem();
-        }
-
-        if ($wp_filesystem instanceof \WP_Filesystem_Base) {
-            $wp_filesystem->delete($storageDir, true);
-        }
     }
 }
 

@@ -140,7 +140,7 @@ final class UnknownResourceDetector
      * @param string|null $statusFilter Optional filter: 'pending', 'ignored', 'classified'
      * @return list<array<string, mixed>>
      */
-    public function getAll(string $statusFilter = null): array
+    public function getAll(?string $statusFilter = null): array
     {
         $all = get_option(self::OPTION_KEY, []);
         if (!is_array($all)) {

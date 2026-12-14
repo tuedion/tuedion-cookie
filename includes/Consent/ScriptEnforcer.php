@@ -70,6 +70,9 @@ final class ScriptEnforcer
     public static function register(): void
     {
         add_filter('script_loader_tag', [self::class, 'enforceScriptTag'], 99, 3);
+
+        // Full-page pass through the core template enhancement output buffer (WordPress 6.9+).
+        // Core opens and closes that buffer; the plugin starts no output buffer of its own.
         add_filter('wp_template_enhancement_output_buffer', [self::class, 'filterBufferedHtml'], 99);
     }
 

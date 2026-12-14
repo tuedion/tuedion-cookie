@@ -535,7 +535,9 @@ final class CookieScanner
         $services = [];
         $cookies = [];
 
-        $response = wp_remote_get($url, [
+        // Target URLs are the site's own pages; wp_safe_remote_get() also rejects private and loopback hosts
+        // other than the site itself if a filter adds foreign URLs.
+        $response = wp_safe_remote_get($url, [
             'timeout'     => 8,
             'redirection' => 3,
             'sslverify'   => (bool) apply_filters('tuedion_cookie_scanner_sslverify', true),
@@ -1322,7 +1324,7 @@ final class CookieScanner
         $totalCatalogueCount = count($allServices);
         $detectedCount = count($detectedServices);
 
-        $scanId = 'scan_' . wp_generate_password(12, false, false);
+        $scanId = ScanModel::generateId();
         $mode = sanitize_key((string) ($payload['mode'] ?? ScanModel::MODE_QUICK));
         $startedAt = sanitize_text_field((string) ($payload['started_at'] ?? current_time('mysql')));
         $duration = max(1, (int) ($payload['duration'] ?? 1));

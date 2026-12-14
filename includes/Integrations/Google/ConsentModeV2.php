@@ -134,21 +134,12 @@ final class ConsentModeV2
         }
 
         // Output script tag with Cloudflare and PageSpeed immunity attributes using core function
-        if (function_exists('wp_print_inline_script_tag')) {
-            wp_print_inline_script_tag($inlineJs, [
-                'id'                      => 'tuedion-cookie-gcm-default',
-                'data-cfasync'            => 'false',
-                'data-pagespeed-no-defer' => '',
-                'data-rocketignore'       => 'true',
-            ]);
-        } else {
-            // phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped
-            printf(
-                "<script data-cfasync=\"false\" data-pagespeed-no-defer data-rocketignore=\"true\" id=\"tuedion-cookie-gcm-default\">\n%s</script>\n",
-                $inlineJs
-            );
-            // phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
-        }
+        wp_print_inline_script_tag($inlineJs, [
+            'id'                      => 'tuedion-cookie-gcm-default',
+            'data-cfasync'            => 'false',
+            'data-pagespeed-no-defer' => '',
+            'data-rocketignore'       => 'true',
+        ]);
     }
 
     /**

@@ -1,6 +1,6 @@
 # Tuedion Cookie — Enterprise WordPress Consent Management & Cookie Banner
 
-[![WordPress Version](https://img.shields.io/badge/WordPress-%3E%3D%206.2-blue.svg?style=flat-square&logo=wordpress)](https://wordpress.org)
+[![WordPress Version](https://img.shields.io/badge/WordPress-%3E%3D%206.9-blue.svg?style=flat-square&logo=wordpress)](https://wordpress.org)
 [![PHP Version](https://img.shields.io/badge/PHP-%3E%3D%208.2-777bb4.svg?style=flat-square&logo=php)](https://php.net)
 [![Stable Release](https://img.shields.io/badge/version-1.5.2-success.svg?style=flat-square)](https://github.com/tuedion/tuedion-cookie)
 [![Accessibility](https://img.shields.io/badge/WCAG-2.2%20AA%20Compliant-green.svg?style=flat-square)](https://www.w3.org/WAI/standards-guidelines/wcag/)
@@ -184,15 +184,18 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 ## 📝 Changelog
 
 ### = 1.5.2 =
-* **Directory Guidelines Compliance:** Fully adapted plugin architecture to WordPress.org Plugin Review requirements and Plugin Check standards.
-* **Uploads Storage Architecture:** Re-routed downloaded Open Cookie Database definitions from the plugin directory to `wp-content/uploads/tuedion-cookie/` with automatic `.htaccess` and `index.php` protection and reliable fallback to bundled seed data.
-* **Buffer Safety & Modernization:** Eliminated unclosed `ob_start` output buffers on `template_redirect` in `ScriptEnforcer` and `IframeEnforcer`, integrating WordPress 6.9+ standardized `wp_template_enhancement_output_buffer` filter and preserving native non-buffering hooks (`script_loader_tag`, `the_content`).
-* **Input Sanitization & Hardening:** Deeply sanitized client scanner AJAX payloads, strictly filtering `discovered_urls` with `esc_url_raw` and protocol validation, and applying typed key/scalar whitelist validation to `settings` before storage in `ScanModel` and `ScanRepository`.
-* **Deprecation Fix:** Removed deprecated `libxml_disable_entity_loader` calls in `UrlDiscovery`, retaining internal error tracking and `LIBXML_NONET` XXE protection.
-* **Standards & Inline Script Modernization:** Migrated inline script outputs in Google Consent Mode v2 and Profiler telemetry to the official core `wp_print_inline_script_tag()` function.
-* **External Services Disclosure:** Fully updated the `== External services ==` section in `readme.txt` with explicit purpose, data transmission, and legal policy disclosures for GitHub, Intercom, Tawk.to, Crisp, Google Analytics/GTM, Meta, Clarity, Hotjar, and YouTube/Vimeo.
-* **Filesystem Standards:** Migrated uninstall routine and database updater to native `WP_Filesystem` methods, eliminating all direct `unlink`, `rmdir`, and `file_put_contents` calls in compliance with WordPress Plugin Check.
-* **Cache Flush:** Bumped plugin and asset version to 1.5.2 to force immediate cache renewal across browsers, CDNs, and WordPress cache plugins.
+* **Requirement:** WordPress 6.9 or later is now required. Full-page script and iframe blocking uses the core template enhancement output buffer (wp_template_enhancement_output_buffer). The plugin no longer opens a page-wide output buffer with ob_start().
+* **Storage:** The "Update Cookie DB" download is saved to wp-content/uploads/tuedion-cookie/ instead of the plugin folder, with index.php and .htaccess guards. The bundled seed file stays read-only and is used as the fallback.
+* **Fix:** The cookie database is read with wp_json_file_decode(), so it no longer depends on WP_Filesystem credentials on the front end.
+* **Privacy:** The cookie database download no longer sends the site URL in its user agent.
+* **Security:** Client scanner payloads are sanitized before storage: discovered_urls with esc_url_raw() and an http/https check, settings with a typed key and value check (CookieScanner and ScanModel::fromArray()).
+* **Security:** Scanner page requests use wp_safe_remote_get(). The sitemap reader follows child sitemaps only on the site's own host.
+* **Fix:** Scan run IDs are generated in lowercase and checked against a fixed pattern when loaded.
+* **Deprecation:** Removed the deprecated libxml_disable_entity_loader() calls. Sitemap parsing keeps LIBXML_NONET.
+* **Deprecation:** Made the nullable parameter of UnknownResourceDetector::getAll() explicit (implicit nullable types are deprecated in PHP 8.4).
+* **Standards:** Google Consent Mode v2 defaults and Profiler telemetry are printed with wp_print_inline_script_tag().
+* **Uninstall:** Removes the uploads/tuedion-cookie folder of every site on multisite when "clean on uninstall" is enabled.
+* **Documentation:** Rewrote the "External services" section: services the plugin connects to, cookie scanner requests, and services it only recognizes and blocks, with corrected terms and privacy links.
 
 ### = 1.5.1 =
 * **Iframe & Google Maps Layout Fix:** Resolved layout collapse on Google Maps and standalone iframes by restoring normal relative flow positioning on `div[data-service].tdcc-managed` outside Elementor video wrappers.

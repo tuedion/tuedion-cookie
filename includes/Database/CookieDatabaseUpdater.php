@@ -55,13 +55,14 @@ final class CookieDatabaseUpdater
         $targetFile = $storageDir . '/open-cookie-database.json';
         $metaFile   = $storageDir . '/metadata.json';
 
-        $response = wp_remote_get(self::REMOTE_DATA_URL, [
+        // The request carries no site data: the default WordPress user agent would send the site URL.
+        $response = wp_safe_remote_get(self::REMOTE_DATA_URL, [
             'timeout'     => 20,
             'redirection' => 3,
             'sslverify'   => (bool) apply_filters('tuedion_cookie_scanner_sslverify', true),
+            'user-agent'  => 'TuedionCookie/' . TUEDION_COOKIE_VERSION,
             'headers'     => [
-                'User-Agent' => 'WordPress/' . get_bloginfo('version') . '; ' . home_url('/'),
-                'Accept'     => 'application/json',
+                'Accept' => 'application/json',
             ],
         ]);
 
@@ -241,21 +242,16 @@ final class CookieDatabaseUpdater
             ];
         }
 
-        // Fail-safe atomic write to runtime uploads directory using WP_Filesystem
-        global $wp_filesystem;
-        if (empty($wp_filesystem)) {
-            require_once ABSPATH . 'wp-admin/includes/file.php';
-            WP_Filesystem();
+        // Write only to uploads/tuedion-cookie (resolved at runtime), never to the plugin folder.
+        $filesystem = self::getFilesystem();
+        if ($filesystem === null || !wp_mkdir_p($storageDir)) {
+            return [
+                'success' => false,
+                'message' => __('Failed to write cookie definitions file to disk. Check directory permissions.', 'tuedion-cookie'),
+            ];
         }
 
-        $dir = dirname($targetFile);
-        if (!is_dir($dir)) {
-            wp_mkdir_p($dir);
-            if ($wp_filesystem instanceof \WP_Filesystem_Base) {
-                $wp_filesystem->put_contents($dir . '/index.php', "<?php\n// Silence is golden.\n", FS_CHMOD_FILE);
-                $wp_filesystem->put_contents($dir . '/.htaccess', "Deny from all\n", FS_CHMOD_FILE);
-            }
-        }
+        self::protectDirectory($filesystem, $storageDir);
 
         $encodedJson = wp_json_encode($validItems, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
         if ($encodedJson === false) {
@@ -265,10 +261,7 @@ final class CookieDatabaseUpdater
             ];
         }
 
-        $written = false;
-        if ($wp_filesystem instanceof \WP_Filesystem_Base) {
-            $written = $wp_filesystem->put_contents($targetFile, $encodedJson, FS_CHMOD_FILE);
-        }
+        $written = $filesystem->put_contents($targetFile, $encodedJson, FS_CHMOD_FILE);
 
         if (!$written) {
             return [
@@ -286,9 +279,7 @@ final class CookieDatabaseUpdater
             'records_count' => count($validItems),
         ];
 
-        if ($wp_filesystem instanceof \WP_Filesystem_Base) {
-            $wp_filesystem->put_contents($metaFile, (string) wp_json_encode($meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), FS_CHMOD_FILE);
-        }
+        $filesystem->put_contents($metaFile, (string) wp_json_encode($meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), FS_CHMOD_FILE);
 
         CookieDatabase::clearCache();
 
@@ -303,5 +294,42 @@ final class CookieDatabaseUpdater
             'records_count' => count($validItems),
             'version'       => $newVersion,
         ];
+    }
+
+    /**
+     * Initialize the WordPress filesystem API. Returns null when it cannot connect
+     * (for example when the host needs FTP credentials).
+     */
+    private static function getFilesystem(): ?\WP_Filesystem_Base
+    {
+        global $wp_filesystem;
+
+        if (!function_exists('WP_Filesystem')) {
+            require_once ABSPATH . 'wp-admin/includes/file.php';
+        }
+
+        if (!WP_Filesystem() || !($wp_filesystem instanceof \WP_Filesystem_Base)) {
+            return null;
+        }
+
+        return $wp_filesystem;
+    }
+
+    /**
+     * Add index.php and .htaccess guards to the storage directory when they are missing.
+     */
+    private static function protectDirectory(\WP_Filesystem_Base $filesystem, string $dir): void
+    {
+        $indexFile = $dir . '/index.php';
+        if (!$filesystem->exists($indexFile)) {
+            $filesystem->put_contents($indexFile, "<?php\n// Silence is golden.\n", FS_CHMOD_FILE);
+        }
+
+        $htaccessFile = $dir . '/.htaccess';
+        if (!$filesystem->exists($htaccessFile)) {
+            $rules = "<IfModule mod_authz_core.c>\n\tRequire all denied\n</IfModule>\n"
+                . "<IfModule !mod_authz_core.c>\n\tDeny from all\n</IfModule>\n";
+            $filesystem->put_contents($htaccessFile, $rules, FS_CHMOD_FILE);
+        }
     }
 }
