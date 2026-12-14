@@ -88,6 +88,40 @@ final class ScriptEnforcer
     }
 
     /**
+     * Script handles that are never blocked or delayed.
+     *
+     * The tuedion_cookie_immune_script_handles filter can add handles. A non-array result falls back
+     * to the built-in list. Every handle passes through sanitize_key(); the built-in handles always stay.
+     *
+     * @return list<string>
+     */
+    public static function getImmuneHandles(): array
+    {
+        /**
+         * Filter the script handles that Tuedion Cookie never blocks or delays.
+         *
+         * @param list<string> $handles Built-in immune handles.
+         */
+        $filtered = apply_filters('tuedion_cookie_immune_script_handles', self::IMMUNE_HANDLES);
+        if (!is_array($filtered)) {
+            $filtered = self::IMMUNE_HANDLES;
+        }
+
+        $handles = self::IMMUNE_HANDLES;
+        foreach ($filtered as $handle) {
+            if (!is_string($handle)) {
+                continue;
+            }
+            $key = sanitize_key($handle);
+            if ($key !== '') {
+                $handles[] = $key;
+            }
+        }
+
+        return array_values(array_unique($handles));
+    }
+
+    /**
      * Inspect and transform script tag if it belongs to a consent-managed category.
      *
      * @param string $tag The HTML script tag.
@@ -118,7 +152,7 @@ final class ScriptEnforcer
         }
 
         // Protect core plugin scripts from third-party minifiers/delayers (WP Rocket, Cloudflare, PageSpeed, NitroPack)
-        if (in_array($handle, self::IMMUNE_HANDLES, true)) {
+        if (in_array($handle, self::getImmuneHandles(), true)) {
             // Apply immunity attributes to ALL script tags in this snippet (e.g. before-inline + main script)
             $tag = (string) preg_replace_callback('/<script(?=[\s>])([^>]*)>/i', static function (array $m): string {
                 $attrs = $m[1];
