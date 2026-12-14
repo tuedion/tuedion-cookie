@@ -191,6 +191,11 @@ final class Settings_Page {
 				$settings['gcm']['mapping'] = $submitted_mapping;
 			}
 
+			if ( isset( $_POST['gcm_ad_services'] ) ) {
+				$raw_ad_services                = explode( ',', sanitize_text_field( wp_unslash( (string) $_POST['gcm_ad_services'] ) ) );
+				$settings['gcm']['ad_services'] = Gcm_Mapping::sanitize_service_ids( array_map( 'trim', $raw_ad_services ) );
+			}
+
 			// Consent Logging save.
 			$settings['logging']['enabled']        = ! empty( $_POST['logging_enabled'] );
 			$settings['logging']['retention_days'] = isset( $_POST['logging_retention_days'] ) ? max( 7, min( 730, absint( wp_unslash( $_POST['logging_retention_days'] ) ) ) ) : 90;
@@ -248,6 +253,7 @@ final class Settings_Page {
 		$ads_data_redaction = ! empty( $gcm['ads_data_redaction'] );
 		$url_passthrough    = ! empty( $gcm['url_passthrough'] );
 		$active_mapping     = Gcm_Mapping::get_active_mapping( $gcm );
+		$gcm_ad_services    = isset( $gcm['ad_services'] ) && is_array( $gcm['ad_services'] ) ? $gcm['ad_services'] : Gcm_Mapping::get_default_ad_services();
 
 		$logging         = $settings['logging'] ?? Defaults::get()['logging'];
 		$logging_enabled = ! empty( $logging['enabled'] );
@@ -670,6 +676,21 @@ final class Settings_Page {
 							<?php endforeach; ?>
 						</tbody>
 					</table>
+
+					<h3 style="margin-top: 1.5rem; margin-bottom: 0.5rem;"><?php echo esc_html__( 'Google Advertising Services', 'tuedion-cookie' ); ?></h3>
+					<p class="description">
+						<?php echo esc_html__( 'ad_storage, ad_user_data and ad_personalization are granted only when the visitor accepts one of these services, or accepts the whole category that these signals are mapped to. Consent for another advertiser, for example the Meta Pixel, keeps them denied.', 'tuedion-cookie' ); ?>
+					</p>
+					<p>
+						<label for="tdcc-gcm-ad-services"><?php echo esc_html__( 'Service IDs, separated by commas:', 'tuedion-cookie' ); ?></label><br>
+						<input type="text" class="regular-text" name="gcm_ad_services" id="tdcc-gcm-ad-services" value="<?php echo esc_attr( implode( ', ', $gcm_ad_services ) ); ?>">
+					</p>
+					<p class="description">
+						<?php
+						/* translators: %s: Default service ID list, for example "google-ads". */
+						echo esc_html( sprintf( __( 'Default: %s. Diagnostics > Google Consent Mode shows which consent grants each signal.', 'tuedion-cookie' ), implode( ', ', Gcm_Mapping::get_default_ad_services() ) ) );
+						?>
+					</p>
 				</div>
 
 				<!-- Consent Records & Privacy Audit -->

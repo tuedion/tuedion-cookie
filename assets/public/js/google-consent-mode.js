@@ -19,6 +19,9 @@
 	const categoryServices = scope.withEmbedServices(
 		gcmConfig.categoryServices || {}
 	);
+	const adServices = Array.isArray(gcmConfig.adServices)
+		? gcmConfig.adServices
+		: [];
 	const isDebug = Boolean(gcmConfig.debug);
 
 	/**
@@ -39,20 +42,21 @@
 		const updatePayload = scope.gcmSignals(
 			consent,
 			mapping,
-			categoryServices
+			categoryServices,
+			adServices
 		);
 
 		// 1. Core gtag update
 		window.gtag('consent', 'update', updatePayload);
 
 		// 2. Push event for Google Tag Manager (GTM) custom triggers.
-		// The category list uses the same rule as the signals: a category that is
-		// accepted only for a video or map embed is not in it.
+		// tuedion_accepted_categories lists only the categories accepted as a
+		// whole; tuedion_accepted_services has the choice per service.
 		window.dataLayer = window.dataLayer || [];
 		window.dataLayer.push({
 			event: 'tuedion_consent_update',
 			source_event: sourceEvent,
-			tuedion_accepted_categories: scope.signalCategories(
+			tuedion_accepted_categories: scope.wholeCategories(
 				consent,
 				categoryServices
 			),

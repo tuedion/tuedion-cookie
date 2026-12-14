@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Tuedion\CookieConsent\Settings;
 
+use Tuedion\CookieConsent\Integrations\Google\Gcm_Mapping;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -293,6 +295,9 @@ final class Validator {
 				'ads_data_redaction' => ! empty( $gcm['ads_data_redaction'] ),
 				'url_passthrough'    => ! empty( $gcm['url_passthrough'] ),
 				'mapping'            => $valid_mapping,
+				'ad_services'        => isset( $gcm['ad_services'] ) && is_array( $gcm['ad_services'] )
+					? Gcm_Mapping::sanitize_service_ids( $gcm['ad_services'] )
+					: $default_gcm['ad_services'],
 			);
 		}
 

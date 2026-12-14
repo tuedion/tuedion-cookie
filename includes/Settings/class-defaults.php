@@ -122,6 +122,8 @@ final class Defaults {
 					'personalization_storage' => 'functionality',
 					'security_storage'        => 'necessary',
 				),
+				// Google advertising services: consent for one of them grants the three ad signals.
+				'ad_services'        => array( 'google-ads' ),
 			),
 			'logging'     => array(
 				'enabled'        => false, // Default OFF: zero writes.

@@ -10,8 +10,10 @@
  * one video. That alone must not open the rest of the category, so:
  * - an embed placeholder opens only for its own accepted service;
  * - a script without data-service needs consent for the whole category;
- * - a Google Consent Mode signal needs an accepted service of its category
- *   that is not a content embed (see categoryGrantsSignals).
+ * - the Google Consent Mode ad signals need an accepted Google advertising
+ *   service or the whole category (see isSignalGranted);
+ * - the other signals need an accepted service of their category that is
+ *   not a content embed (see categoryGrantsSignals).
  */
 
 (function () {
@@ -25,6 +27,12 @@
 	 * bootstrap.js adds them to the marketing category.
 	 */
 	const EMBED_SERVICES = ['google-maps', 'youtube', 'vimeo'];
+
+	/**
+	 * The Google Consent Mode signals for advertising. Consent for another
+	 * advertiser (for example the Meta Pixel) does not grant them.
+	 */
+	const AD_SIGNALS = ['ad_storage', 'ad_user_data', 'ad_personalization'];
 
 	/**
 	 * Return the value when it is an array, otherwise an empty array.
@@ -296,19 +304,88 @@
 	}
 
 	/**
-	 * Categories that grant their Google Consent Mode signals, in consent order.
+	 * Whether the visitor accepted at least one of the services, in any
+	 * accepted category.
+	 *
+	 * @param {Object}   consent  Normalized consent record, or null.
+	 * @param {string[]} services Service IDs.
+	 * @return {boolean} True when one of them is accepted.
+	 */
+	function isAnyServiceAccepted(consent, services) {
+		if (!consent) {
+			return false;
+		}
+		const wanted = toList(services);
+		for (const category in consent.services) {
+			if (
+				Object.prototype.hasOwnProperty.call(
+					consent.services,
+					category
+				) &&
+				has(consent.categories, category)
+			) {
+				const accepted = toList(consent.services[category]);
+				for (let i = 0; i < accepted.length; i++) {
+					if (has(wanted, accepted[i])) {
+						return true;
+					}
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Categories that the visitor accepted as a whole (the rule of
+	 * allowsCategoryScripts), in consent order. The tuedion_consent_update
+	 * dataLayer event lists them, because a tag manager tag that waits for a
+	 * category is not tied to one service.
 	 *
 	 * @param {Object} consent          Normalized consent record, or null.
 	 * @param {Object} categoryServices Defined services per category.
 	 * @return {string[]} Category IDs.
 	 */
-	function signalCategories(consent, categoryServices) {
+	function wholeCategories(consent, categoryServices) {
 		if (!consent) {
 			return [];
 		}
 		return consent.categories.filter(function (category) {
-			return categoryGrantsSignals(consent, category, categoryServices);
+			return allowsCategoryScripts(consent, category, categoryServices);
 		});
+	}
+
+	/**
+	 * Whether one Google Consent Mode signal is granted. Rules, in order:
+	 * 1. security_storage, and a signal mapped to "necessary": granted.
+	 * 2. ad_storage, ad_user_data, ad_personalization: granted when the
+	 *    visitor accepted a service from adServices (in any category), or
+	 *    accepted the mapped category as a whole (allowsCategoryScripts).
+	 * 3. Any other signal: categoryGrantsSignals.
+	 *
+	 * @param {Object}   consent          Normalized consent record, or null.
+	 * @param {string}   signal           Signal name.
+	 * @param {string}   category         Category ID the signal is mapped to.
+	 * @param {Object}   categoryServices Defined services per category.
+	 * @param {string[]} adServices       Google advertising service IDs.
+	 * @return {boolean} True when the signal is granted.
+	 */
+	function isSignalGranted(
+		consent,
+		signal,
+		category,
+		categoryServices,
+		adServices
+	) {
+		if (signal === 'security_storage' || category === 'necessary') {
+			return true;
+		}
+		if (has(AD_SIGNALS, signal)) {
+			return (
+				isAnyServiceAccepted(consent, adServices) ||
+				allowsCategoryScripts(consent, category, categoryServices)
+			);
+		}
+		return categoryGrantsSignals(consent, category, categoryServices);
 	}
 
 	/**
@@ -317,38 +394,43 @@
 	 * @param {Object}                 consent          Normalized consent record, or null.
 	 * @param {Object.<string,string>} mapping          Signal => category ID.
 	 * @param {Object}                 categoryServices Defined services per category.
+	 * @param {string[]}               [adServices]     Google advertising service IDs. Missing means none.
 	 * @return {Object.<string,string>} Signal => 'granted' or 'denied'.
 	 */
-	function gcmSignals(consent, mapping, categoryServices) {
+	function gcmSignals(consent, mapping, categoryServices, adServices) {
 		const result = {};
-		const granted = signalCategories(consent, categoryServices);
 		for (const signal in mapping) {
 			if (!Object.prototype.hasOwnProperty.call(mapping, signal)) {
 				continue;
 			}
-			const category = mapping[signal];
-			result[signal] =
-				signal === 'security_storage' ||
-				category === 'necessary' ||
-				has(granted, category)
-					? 'granted'
-					: 'denied';
+			result[signal] = isSignalGranted(
+				consent,
+				signal,
+				mapping[signal],
+				categoryServices,
+				toList(adServices)
+			)
+				? 'granted'
+				: 'denied';
 		}
 		return result;
 	}
 
 	root.tdccConsentScope = Object.freeze({
 		EMBED_SERVICES: EMBED_SERVICES.slice(),
+		AD_SIGNALS: AD_SIGNALS.slice(),
 		normalize,
 		parse,
 		read,
 		withEmbedServices,
 		isServiceAccepted,
+		isAnyServiceAccepted,
 		isWholeCategoryAccepted,
 		isEverythingAccepted,
 		allowsCategoryScripts,
 		categoryGrantsSignals,
-		signalCategories,
+		wholeCategories,
+		isSignalGranted,
 		gcmSignals,
 	});
 })();

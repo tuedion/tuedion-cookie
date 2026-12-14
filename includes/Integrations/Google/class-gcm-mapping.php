@@ -41,6 +41,73 @@ final class Gcm_Mapping {
 	);
 
 	/**
+	 * The three advertising signals. They are granted only by a Google advertising service
+	 * (get_ad_services()) or by consent for the whole mapped category.
+	 */
+	public const AD_SIGNALS = array(
+		self::SIGNAL_AD_STORAGE,
+		self::SIGNAL_AD_USER_DATA,
+		self::SIGNAL_AD_PERSONALIZATION,
+	);
+
+	/**
+	 * Default Google advertising services: the service IDs of the plugin catalogue that are
+	 * Google advertising products. google-ads covers Google Ads, DoubleClick and AdSense tags.
+	 *
+	 * @return list<string> Service IDs.
+	 */
+	public static function get_default_ad_services(): array {
+		return array( 'google-ads' );
+	}
+
+	/**
+	 * Google advertising services from settings or defaults.
+	 * Consent for one of them grants ad_storage, ad_user_data and ad_personalization.
+	 *
+	 * @param array<string, mixed>|null $gcm_settings Custom GCM settings or null to fetch from repository.
+	 * @return list<string> Service IDs.
+	 */
+	public static function get_ad_services( ?array $gcm_settings = null ): array {
+		if ( null === $gcm_settings ) {
+			$settings     = \Tuedion\CookieConsent\Settings\Repository::get_settings();
+			$gcm_settings = is_array( $settings['gcm'] ?? null ) ? $settings['gcm'] : array();
+		}
+		$services = isset( $gcm_settings['ad_services'] ) && is_array( $gcm_settings['ad_services'] )
+			? $gcm_settings['ad_services']
+			: self::get_default_ad_services();
+
+		/**
+		 * Filter the Google advertising services. Consent for one of them grants the three
+		 * Google Consent Mode ad signals. Return service IDs.
+		 *
+		 * @param list<string> $services Service IDs.
+		 */
+		$services = apply_filters( 'tuedion_cookie_gcm_ad_services', $services );
+
+		return self::sanitize_service_ids( is_array( $services ) ? $services : self::get_default_ad_services() );
+	}
+
+	/**
+	 * Clean a list of service IDs: strings only, sanitize_key(), no empty or repeated items.
+	 *
+	 * @param array<mixed> $ids Raw list.
+	 * @return list<string> Service IDs.
+	 */
+	public static function sanitize_service_ids( array $ids ): array {
+		$clean = array();
+		foreach ( $ids as $id ) {
+			if ( ! is_string( $id ) ) {
+				continue;
+			}
+			$key = sanitize_key( $id );
+			if ( '' !== $key && ! in_array( $key, $clean, true ) ) {
+				$clean[] = $key;
+			}
+		}
+		return $clean;
+	}
+
+	/**
 	 * Default Category-to-GCM signals mapping.
 	 *
 	 * @return array<string, string> Signal name => category ID

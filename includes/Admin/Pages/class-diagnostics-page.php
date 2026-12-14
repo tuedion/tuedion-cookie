@@ -319,13 +319,17 @@ final class Diagnostics_Page {
 						</div>
 					<?php endif; ?>
 
-					<?php $gcm_mapping = Gcm_Mapping::get_active_mapping(); ?>
-					<table class="widefat striped" style="margin-top:1rem; max-width:700px;">
+					<?php
+					$gcm_mapping     = Gcm_Mapping::get_active_mapping();
+					$gcm_ad_services = Gcm_Mapping::get_ad_services();
+					?>
+					<table class="widefat striped" style="margin-top:1rem; max-width:900px;">
 						<thead>
 							<tr>
 								<th><?php echo esc_html__( 'GCM v2 Signal', 'tuedion-cookie' ); ?></th>
 								<th><?php echo esc_html__( 'Mapped Category', 'tuedion-cookie' ); ?></th>
 								<th><?php echo esc_html__( 'Default Pre-Consent State', 'tuedion-cookie' ); ?></th>
+								<th><?php echo esc_html__( 'Granted After Consent When', 'tuedion-cookie' ); ?></th>
 							</tr>
 						</thead>
 						<tbody>
@@ -341,6 +345,30 @@ final class Diagnostics_Page {
 										<span class="tdcc-badge" style="<?php echo $is_granted ? 'background:#dcfce7;color:#166534;' : 'background:#fee2e2;color:#991b1b;'; ?>">
 											<?php echo esc_html( $is_granted ? 'GRANTED' : 'DENIED' ); ?>
 										</span>
+									</td>
+									<td>
+										<?php
+										if ( $is_granted ) {
+											echo esc_html__( 'Always.', 'tuedion-cookie' );
+										} elseif ( in_array( $sig, Gcm_Mapping::AD_SIGNALS, true ) ) {
+											echo esc_html(
+												sprintf(
+													/* translators: 1: Comma-separated service IDs, 2: Category ID. */
+													__( 'The visitor accepts one of these services: %1$s. Or the visitor accepts every service of the "%2$s" category.', 'tuedion-cookie' ),
+													array() === $gcm_ad_services ? '-' : implode( ', ', $gcm_ad_services ),
+													$cat
+												)
+											);
+										} else {
+											echo esc_html(
+												sprintf(
+													/* translators: %s: Category ID. */
+													__( 'The visitor accepts a service of the "%s" category that is not a video or map embed, or the category has no services.', 'tuedion-cookie' ),
+													$cat
+												)
+											);
+										}
+										?>
 									</td>
 								</tr>
 							<?php endforeach; ?>

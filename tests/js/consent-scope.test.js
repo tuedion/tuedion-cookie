@@ -68,6 +68,9 @@ const MAPPING = {
 	security_storage: 'necessary',
 };
 const ALL_CATEGORIES = ['necessary', 'functionality', 'analytics', 'marketing'];
+// Default of the "Google Advertising Services" setting.
+const AD_SERVICES = ['google-ads'];
+const AD_SIGNALS = ['ad_storage', 'ad_user_data', 'ad_personalization'];
 
 for (const [label, file] of [
 	['source', SOURCE],
@@ -81,13 +84,13 @@ for (const [label, file] of [
 			categories: ['necessary', 'marketing'],
 			services: { marketing: ['youtube'] },
 		});
-		const signals = scope.gcmSignals(consent, MAPPING, defs);
+		const signals = scope.gcmSignals(consent, MAPPING, defs, AD_SERVICES);
 		assert.equal(signals.ad_storage, 'denied');
 		assert.equal(signals.ad_user_data, 'denied');
 		assert.equal(signals.ad_personalization, 'denied');
 		assert.equal(signals.analytics_storage, 'denied');
 		assert.equal(signals.security_storage, 'granted');
-		assert.deepEqual([...scope.signalCategories(consent, defs)], ['necessary']);
+		assert.deepEqual([...scope.wholeCategories(consent, defs)], ['necessary']);
 		assert.equal(scope.isServiceAccepted(consent, 'marketing', 'youtube'), true);
 		assert.equal(
 			scope.isServiceAccepted(consent, 'marketing', 'facebook-pixel'),
@@ -104,24 +107,79 @@ for (const [label, file] of [
 			categories: ['necessary', 'marketing'],
 			services: { marketing: ['youtube', 'vimeo', 'google-maps'] },
 		});
-		const signals = scope.gcmSignals(consent, MAPPING, defs);
+		const signals = scope.gcmSignals(consent, MAPPING, defs, AD_SERVICES);
 		assert.equal(signals.ad_storage, 'denied');
 		assert.equal(scope.allowsCategoryScripts(consent, 'marketing', defs), false);
 	});
 
-	test(label + ': an accepted ad service grants the ad signals', () => {
+	test(label + ': only the Meta Pixel accepted keeps every ad signal denied', () => {
 		const { scope } = load(file);
 		const defs = scope.withEmbedServices(DEFINED);
 		const consent = scope.normalize({
 			categories: ['necessary', 'marketing'],
 			services: { marketing: ['facebook-pixel'] },
 		});
-		const signals = scope.gcmSignals(consent, MAPPING, defs);
-		assert.equal(signals.ad_storage, 'granted');
-		assert.equal(signals.ad_user_data, 'granted');
-		assert.equal(signals.ad_personalization, 'granted');
+		const signals = scope.gcmSignals(consent, MAPPING, defs, AD_SERVICES);
+		for (const signal of AD_SIGNALS) {
+			assert.equal(signals[signal], 'denied', signal);
+		}
 		assert.equal(signals.analytics_storage, 'denied');
 		assert.equal(scope.isServiceAccepted(consent, 'marketing', 'youtube'), false);
+		assert.deepEqual([...scope.wholeCategories(consent, defs)], ['necessary']);
+	});
+
+	test(label + ': an accepted Google advertising service grants the ad signals', () => {
+		const { scope } = load(file);
+		const defs = scope.withEmbedServices({
+			...DEFINED,
+			marketing: ['facebook-pixel', 'google-ads'],
+		});
+		const consent = scope.normalize({
+			categories: ['necessary', 'marketing'],
+			services: { marketing: ['google-ads'] },
+		});
+		const signals = scope.gcmSignals(consent, MAPPING, defs, AD_SERVICES);
+		for (const signal of AD_SIGNALS) {
+			assert.equal(signals[signal], 'granted', signal);
+		}
+		assert.equal(signals.analytics_storage, 'denied');
+		// Without a Google advertising service list, only the whole category grants them.
+		const none = scope.gcmSignals(consent, MAPPING, defs);
+		assert.equal(none.ad_storage, 'denied');
+	});
+
+	test(label + ': a Google advertising service in another category still grants the ad signals', () => {
+		const { scope } = load(file);
+		const defs = scope.withEmbedServices({
+			...DEFINED,
+			analytics: ['google-analytics', 'google-ads'],
+		});
+		const consent = scope.normalize({
+			categories: ['necessary', 'analytics'],
+			services: { analytics: ['google-ads'] },
+		});
+		const signals = scope.gcmSignals(consent, MAPPING, defs, AD_SERVICES);
+		assert.equal(signals.ad_storage, 'granted');
+	});
+
+	test(label + ': the whole marketing category grants the ad signals', () => {
+		const { scope } = load(file);
+		const defs = scope.withEmbedServices(DEFINED);
+		// What the category switch in the preferences window stores.
+		const consent = scope.normalize({
+			categories: ['necessary', 'marketing'],
+			services: {
+				marketing: ['facebook-pixel', 'google-maps', 'youtube', 'vimeo'],
+			},
+		});
+		const signals = scope.gcmSignals(consent, MAPPING, defs, AD_SERVICES);
+		for (const signal of AD_SIGNALS) {
+			assert.equal(signals[signal], 'granted', signal);
+		}
+		assert.deepEqual(
+			[...scope.wholeCategories(consent, defs)],
+			['necessary', 'marketing']
+		);
 	});
 
 	test(label + ': Accept all grants every signal and every category', () => {
@@ -136,7 +194,7 @@ for (const [label, file] of [
 				marketing: ['facebook-pixel', 'google-maps', 'youtube', 'vimeo'],
 			},
 		});
-		const signals = scope.gcmSignals(consent, MAPPING, defs);
+		const signals = scope.gcmSignals(consent, MAPPING, defs, AD_SERVICES);
 		for (const signal of Object.keys(MAPPING)) {
 			assert.equal(signals[signal], 'granted', signal);
 		}
@@ -156,7 +214,7 @@ for (const [label, file] of [
 			categories: ['necessary', 'functionality'],
 			services: { functionality: [] },
 		});
-		const signals = scope.gcmSignals(consent, MAPPING, defs);
+		const signals = scope.gcmSignals(consent, MAPPING, defs, AD_SERVICES);
 		assert.equal(signals.functionality_storage, 'granted');
 		assert.equal(signals.personalization_storage, 'granted');
 		assert.equal(signals.ad_storage, 'denied');
@@ -174,7 +232,7 @@ for (const [label, file] of [
 			services: { marketing: ['youtube', 'vimeo', 'google-maps'] },
 		});
 		assert.equal(
-			scope.gcmSignals(onlyEmbeds, MAPPING, defs).ad_storage,
+			scope.gcmSignals(onlyEmbeds, MAPPING, defs, AD_SERVICES).ad_storage,
 			'denied'
 		);
 		const all = scope.normalize({
@@ -184,13 +242,13 @@ for (const [label, file] of [
 				marketing: ['youtube', 'vimeo', 'google-maps'],
 			},
 		});
-		assert.equal(scope.gcmSignals(all, MAPPING, defs).ad_storage, 'granted');
+		assert.equal(scope.gcmSignals(all, MAPPING, defs, AD_SERVICES).ad_storage, 'granted');
 	});
 
 	test(label + ': no consent denies everything except security', () => {
 		const { scope } = load(file);
 		const defs = scope.withEmbedServices(DEFINED);
-		const signals = scope.gcmSignals(null, MAPPING, defs);
+		const signals = scope.gcmSignals(null, MAPPING, defs, AD_SERVICES);
 		assert.equal(signals.security_storage, 'granted');
 		assert.equal(signals.ad_storage, 'denied');
 		assert.equal(signals.analytics_storage, 'denied');
