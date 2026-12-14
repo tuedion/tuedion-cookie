@@ -17,17 +17,17 @@ final class Assets {
 		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueueAdminAssets' ) );
 	}
 
-	public static function enqueueAdminAssets( string $hookSuffix ): void {
+	public static function enqueueAdminAssets( string $hook_suffix ): void {
 		// Strictly scoped enqueue: only load on Tuedion Cookie admin screens
-		if ( ! str_contains( $hookSuffix, 'tuedion-cookie' ) ) {
+		if ( ! str_contains( $hook_suffix, 'tuedion-cookie' ) ) {
 			return;
 		}
 
-		$cssVer = file_exists( TUEDION_COOKIE_PATH . 'assets/admin/css/admin.css' )
+		$css_ver = file_exists( TUEDION_COOKIE_PATH . 'assets/admin/css/admin.css' )
 			? (string) filemtime( TUEDION_COOKIE_PATH . 'assets/admin/css/admin.css' )
 			: TUEDION_COOKIE_VERSION;
 
-		$jsVer = file_exists( TUEDION_COOKIE_PATH . 'assets/admin/js/admin.js' )
+		$js_ver = file_exists( TUEDION_COOKIE_PATH . 'assets/admin/js/admin.js' )
 			? (string) filemtime( TUEDION_COOKIE_PATH . 'assets/admin/js/admin.js' )
 			: TUEDION_COOKIE_VERSION;
 
@@ -35,14 +35,14 @@ final class Assets {
 			'tuedion-cookie-admin',
 			TUEDION_COOKIE_URL . 'assets/admin/css/admin.css',
 			array(),
-			$cssVer
+			$css_ver
 		);
 
 		wp_enqueue_script(
 			'tuedion-cookie-admin',
 			TUEDION_COOKIE_URL . 'assets/admin/js/admin.js',
 			array( 'jquery' ),
-			$jsVer,
+			$js_ver,
 			true
 		);
 
@@ -73,24 +73,24 @@ final class Assets {
 			)
 		);
 
-		if ( str_contains( $hookSuffix, 'tuedion-cookie-categories' ) ) {
-			$scannerJsPath = TUEDION_COOKIE_PATH . 'assets/admin/js/cookie-scanner.js';
-			$scannerVer    = file_exists( $scannerJsPath )
-				? (string) filemtime( $scannerJsPath )
+		if ( str_contains( $hook_suffix, 'tuedion-cookie-categories' ) ) {
+			$scanner_js_path = TUEDION_COOKIE_PATH . 'assets/admin/js/cookie-scanner.js';
+			$scanner_ver    = file_exists( $scanner_js_path )
+				? (string) filemtime( $scanner_js_path )
 				: TUEDION_COOKIE_VERSION;
 
 			wp_enqueue_script(
 				'tuedion-cookie-scanner',
 				TUEDION_COOKIE_URL . 'assets/admin/js/cookie-scanner.js',
 				array( 'tuedion-cookie-admin' ),
-				$scannerVer,
+				$scanner_ver,
 				true
 			);
 
 			$settings          = Repository::getSettings();
-			$configuredTargets = (array) ( $settings['scanner']['scan_targets'] ?? array( 'home', 'page', 'post' ) );
-			$availableTypes    = \Tuedion\CookieConsent\Diagnostics\Cookie_Scanner::getAvailablePostTypes();
-			$resolvedTargets   = \Tuedion\CookieConsent\Diagnostics\Cookie_Scanner::resolveTargetUrls( $configuredTargets, 'tdcc_audit=1' );
+			$configured_targets = (array) ( $settings['scanner']['scan_targets'] ?? array( 'home', 'page', 'post' ) );
+			$available_types    = \Tuedion\CookieConsent\Diagnostics\Cookie_Scanner::getAvailablePostTypes();
+			$resolved_targets   = \Tuedion\CookieConsent\Diagnostics\Cookie_Scanner::resolveTargetUrls( $configured_targets, 'tdcc_audit=1' );
 
 			wp_localize_script(
 				'tuedion-cookie-scanner',
@@ -98,9 +98,9 @@ final class Assets {
 				array(
 					'ajaxUrl'         => admin_url( 'admin-ajax.php' ),
 					'nonce'           => wp_create_nonce( 'tuedion_scanner_action' ),
-					'configuredKeys'  => $configuredTargets,
-					'availableTypes'  => $availableTypes,
-					'resolvedTargets' => $resolvedTargets,
+					'configuredKeys'  => $configured_targets,
+					'availableTypes'  => $available_types,
+					'resolvedTargets' => $resolved_targets,
 					'strings'         => array(
 						'scanningPages'     => esc_html__( 'Scanning pages...', 'tuedion-cookie' ),
 						'analyzingResults'  => esc_html__( 'Analyzing results...', 'tuedion-cookie' ),

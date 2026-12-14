@@ -24,19 +24,19 @@ final class Dashboard_Page {
 		$categories = $settings['categories'] ?? array();
 		$services   = $settings['services'] ?? array();
 
-		$statusLabels       = array(
+		$status_labels       = array(
 			Schema::STATUS_ENABLED  => __( 'Active (Publish)', 'tuedion-cookie' ),
 			Schema::STATUS_DRAFT    => __( 'Draft (Preview Only)', 'tuedion-cookie' ),
 			Schema::STATUS_DISABLED => __( 'Disabled', 'tuedion-cookie' ),
 		);
-		$currentStatusLabel = $statusLabels[ $status ] ?? ucfirst( $status );
+		$current_status_label = $status_labels[ $status ] ?? ucfirst( $status );
 		?>
 		<div class="wrap tdcc-admin-wrap">
 			<header class="tdcc-header">
 				<div class="tdcc-header-title">
 					<h1><?php echo esc_html__( 'Tuedion Cookie — Dashboard', 'tuedion-cookie' ); ?></h1>
 					<span class="tdcc-badge tdcc-badge-<?php echo esc_attr( $status ); ?>">
-						<?php echo esc_html( $currentStatusLabel ); ?>
+						<?php echo esc_html( $current_status_label ); ?>
 					</span>
 				</div>
 				<div class="tdcc-header-actions">
@@ -82,7 +82,7 @@ final class Dashboard_Page {
 			<main class="tdcc-dashboard-grid">
 				<div class="tdcc-card">
 					<h2><?php echo esc_html__( 'Consent Engine Status', 'tuedion-cookie' ); ?></h2>
-					<p class="tdcc-card-value"><?php echo esc_html( $currentStatusLabel ); ?></p>
+					<p class="tdcc-card-value"><?php echo esc_html( $current_status_label ); ?></p>
 					<p class="tdcc-card-desc">
 						<?php echo esc_html__( 'Controls whether the consent banner and script management are active on the public site.', 'tuedion-cookie' ); ?>
 					</p>

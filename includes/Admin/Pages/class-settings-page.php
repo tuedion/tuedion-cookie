@@ -43,7 +43,7 @@ final class Settings_Page {
 			ob_end_clean();
 		}
 
-		$exportJson = Translation_Manager::exportToJson();
+		$export_json = Translation_Manager::exportToJson();
 		$filename   = 'tuedion-cookie-translations-' . gmdate( 'Y-m-d' ) . '.json';
 
 		header( 'Content-Description: File Transfer' );
@@ -53,10 +53,10 @@ final class Settings_Page {
 		header( 'Expires: 0' );
 		header( 'Cache-Control: must-revalidate, post-check=0, pre-check=0, no-cache' );
 		header( 'Pragma: public' );
-		header( 'Content-Length: ' . strlen( $exportJson ) );
+		header( 'Content-Length: ' . strlen( $export_json ) );
 
         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Direct JSON stream for file download.
-		echo $exportJson;
+		echo $export_json;
 		exit;
 	}
 
@@ -74,15 +74,15 @@ final class Settings_Page {
 		}
 
 		$notice     = null;
-		$noticeType = 'success';
+		$notice_type = 'success';
 
 		// Handle JSON Import
 		if ( isset( $_POST['tuedion_cookie_import_translations'] ) && check_admin_referer( 'tuedion_cookie_import_nonce', 'tuedion_cookie_nonce' ) ) {
             // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated via JSON importer below.
-			$rawJson      = isset( $_POST['translation_json'] ) ? wp_unslash( $_POST['translation_json'] ) : '';
-			$importResult = Translation_Manager::importFromJson( $rawJson );
-			$notice       = $importResult['message'];
-			$noticeType   = $importResult['success'] ? 'success' : 'error';
+			$raw_json      = isset( $_POST['translation_json'] ) ? wp_unslash( $_POST['translation_json'] ) : '';
+			$import_result = Translation_Manager::importFromJson( $raw_json );
+			$notice       = $import_result['message'];
+			$notice_type   = $import_result['success'] ? 'success' : 'error';
 		}
 
 		// Handle Reset Custom Translations to Defaults
@@ -91,16 +91,16 @@ final class Settings_Page {
 			Compiler::clearCache();
 			\Tuedion\CookieConsent\Integrations\Cache_Compatibility::purgeAllCaches();
 			$notice     = esc_html__( 'Custom translation overrides removed. Built-in language packs restored.', 'tuedion-cookie' );
-			$noticeType = 'success';
+			$notice_type = 'success';
 		}
 
 		// Handle Settings Save
 		if ( isset( $_POST['tuedion_cookie_save'] ) && check_admin_referer( 'tuedion_cookie_save_settings', 'tuedion_cookie_nonce' ) ) {
 			$settings = Repository::getSettings();
 
-			$newStatus = sanitize_text_field( wp_unslash( (string) ( $_POST['status'] ?? '' ) ) );
-			if ( in_array( $newStatus, Schema::ALLOWED_STATUSES, true ) ) {
-				$settings['status'] = $newStatus;
+			$new_status = sanitize_text_field( wp_unslash( (string) ( $_POST['status'] ?? '' ) ) );
+			if ( in_array( $new_status, Schema::ALLOWED_STATUSES, true ) ) {
+				$settings['status'] = $new_status;
 			}
 
 			// Advanced options save
@@ -117,53 +117,53 @@ final class Settings_Page {
 			$settings['legal']['privacy_url']   = esc_url_raw( wp_unslash( $_POST['legal_privacy_url'] ?? '' ) );
 			$settings['legal']['terms_url']     = esc_url_raw( wp_unslash( $_POST['legal_terms_url'] ?? '' ) );
 
-			$submittedPrivacyTitles = array();
+			$submitted_privacy_titles = array();
 			if ( isset( $_POST['legal_privacy_titles'] ) && is_array( $_POST['legal_privacy_titles'] ) ) {
-				$cleanPrivacyTitles = (array) map_deep( wp_unslash( $_POST['legal_privacy_titles'] ), 'sanitize_text_field' );
-				foreach ( $cleanPrivacyTitles as $l => $t ) {
+				$clean_privacy_titles = (array) map_deep( wp_unslash( $_POST['legal_privacy_titles'] ), 'sanitize_text_field' );
+				foreach ( $clean_privacy_titles as $l => $t ) {
 					$clean = trim( (string) $t );
 					if ( $clean !== '' ) {
-						$submittedPrivacyTitles[ sanitize_key( (string) $l ) ] = $clean;
+						$submitted_privacy_titles[ sanitize_key( (string) $l ) ] = $clean;
 					}
 				}
 			}
-			$settings['legal']['privacy_titles'] = $submittedPrivacyTitles;
+			$settings['legal']['privacy_titles'] = $submitted_privacy_titles;
 
-			$submittedPrivacyUrls = array();
+			$submitted_privacy_urls = array();
 			if ( isset( $_POST['legal_privacy_urls'] ) && is_array( $_POST['legal_privacy_urls'] ) ) {
-				$cleanPrivacyUrls = (array) map_deep( wp_unslash( $_POST['legal_privacy_urls'] ), 'esc_url_raw' );
-				foreach ( $cleanPrivacyUrls as $l => $u ) {
+				$clean_privacy_urls = (array) map_deep( wp_unslash( $_POST['legal_privacy_urls'] ), 'esc_url_raw' );
+				foreach ( $clean_privacy_urls as $l => $u ) {
 					$clean = trim( (string) $u );
 					if ( $clean !== '' ) {
-						$submittedPrivacyUrls[ sanitize_key( (string) $l ) ] = $clean;
+						$submitted_privacy_urls[ sanitize_key( (string) $l ) ] = $clean;
 					}
 				}
 			}
-			$settings['legal']['privacy_urls'] = $submittedPrivacyUrls;
+			$settings['legal']['privacy_urls'] = $submitted_privacy_urls;
 
-			$submittedTermsTitles = array();
+			$submitted_terms_titles = array();
 			if ( isset( $_POST['legal_terms_titles'] ) && is_array( $_POST['legal_terms_titles'] ) ) {
-				$cleanTermsTitles = (array) map_deep( wp_unslash( $_POST['legal_terms_titles'] ), 'sanitize_text_field' );
-				foreach ( $cleanTermsTitles as $l => $t ) {
+				$clean_terms_titles = (array) map_deep( wp_unslash( $_POST['legal_terms_titles'] ), 'sanitize_text_field' );
+				foreach ( $clean_terms_titles as $l => $t ) {
 					$clean = trim( (string) $t );
 					if ( $clean !== '' ) {
-						$submittedTermsTitles[ sanitize_key( (string) $l ) ] = $clean;
+						$submitted_terms_titles[ sanitize_key( (string) $l ) ] = $clean;
 					}
 				}
 			}
-			$settings['legal']['terms_titles'] = $submittedTermsTitles;
+			$settings['legal']['terms_titles'] = $submitted_terms_titles;
 
-			$submittedTermsUrls = array();
+			$submitted_terms_urls = array();
 			if ( isset( $_POST['legal_terms_urls'] ) && is_array( $_POST['legal_terms_urls'] ) ) {
-				$cleanTermsUrls = (array) map_deep( wp_unslash( $_POST['legal_terms_urls'] ), 'esc_url_raw' );
-				foreach ( $cleanTermsUrls as $l => $u ) {
+				$clean_terms_urls = (array) map_deep( wp_unslash( $_POST['legal_terms_urls'] ), 'esc_url_raw' );
+				foreach ( $clean_terms_urls as $l => $u ) {
 					$clean = trim( (string) $u );
 					if ( $clean !== '' ) {
-						$submittedTermsUrls[ sanitize_key( (string) $l ) ] = $clean;
+						$submitted_terms_urls[ sanitize_key( (string) $l ) ] = $clean;
 					}
 				}
 			}
-			$settings['legal']['terms_urls'] = $submittedTermsUrls;
+			$settings['legal']['terms_urls'] = $submitted_terms_urls;
 
 			// Google Consent Mode v2 save
 			$settings['gcm']['enabled']            = ! empty( $_POST['gcm_enabled'] );
@@ -172,12 +172,12 @@ final class Settings_Page {
 			$settings['gcm']['url_passthrough']    = ! empty( $_POST['gcm_url_passthrough'] );
 
 			if ( isset( $_POST['gcm_mapping'] ) && is_array( $_POST['gcm_mapping'] ) ) {
-				$submittedMapping = array();
-				$cleanMapping     = (array) map_deep( wp_unslash( $_POST['gcm_mapping'] ), 'sanitize_key' );
-				foreach ( $cleanMapping as $sig => $cat ) {
-					$submittedMapping[ sanitize_key( (string) $sig ) ] = sanitize_key( (string) $cat );
+				$submitted_mapping = array();
+				$clean_mapping     = (array) map_deep( wp_unslash( $_POST['gcm_mapping'] ), 'sanitize_key' );
+				foreach ( $clean_mapping as $sig => $cat ) {
+					$submitted_mapping[ sanitize_key( (string) $sig ) ] = sanitize_key( (string) $cat );
 				}
-				$settings['gcm']['mapping'] = $submittedMapping;
+				$settings['gcm']['mapping'] = $submitted_mapping;
 			}
 
 			// Consent Logging save
@@ -186,19 +186,19 @@ final class Settings_Page {
 
 			// Scheduled Scanner save
 			$settings['scanner']['cron_enabled'] = ! empty( $_POST['scanner_cron_enabled'] );
-			$scannerSchedule                     = sanitize_key( wp_unslash( (string) ( $_POST['scanner_schedule'] ?? 'weekly' ) ) );
-			if ( in_array( $scannerSchedule, array( 'daily', 'weekly', 'monthly' ), true ) ) {
-				$settings['scanner']['schedule'] = $scannerSchedule;
+			$scanner_schedule                     = sanitize_key( wp_unslash( (string) ( $_POST['scanner_schedule'] ?? 'weekly' ) ) );
+			if ( in_array( $scanner_schedule, array( 'daily', 'weekly', 'monthly' ), true ) ) {
+				$settings['scanner']['schedule'] = $scanner_schedule;
 			}
 			$settings['scanner']['alert_email'] = sanitize_email( wp_unslash( (string) ( $_POST['scanner_alert_email'] ?? '' ) ) );
 
-			$submittedScanTargets = isset( $_POST['scanner_scan_targets'] ) && is_array( $_POST['scanner_scan_targets'] )
+			$submitted_scan_targets = isset( $_POST['scanner_scan_targets'] ) && is_array( $_POST['scanner_scan_targets'] )
 				? array_map( 'sanitize_key', (array) wp_unslash( $_POST['scanner_scan_targets'] ) )
 				: array( 'home', 'page', 'post' );
-			if ( ! in_array( 'home', $submittedScanTargets, true ) ) {
-				array_unshift( $submittedScanTargets, 'home' );
+			if ( ! in_array( 'home', $submitted_scan_targets, true ) ) {
+				array_unshift( $submitted_scan_targets, 'home' );
 			}
-			$settings['scanner']['scan_targets'] = array_values( array_unique( $submittedScanTargets ) );
+			$settings['scanner']['scan_targets'] = array_values( array_unique( $submitted_scan_targets ) );
 
 			Repository::updateSettings( $settings );
 			\Tuedion\CookieConsent\Settings\Compiler::clearCache();
@@ -209,48 +209,48 @@ final class Settings_Page {
 		$status   = $settings['status'] ?? Schema::STATUS_DRAFT;
 
 		$advanced         = $settings['advanced'] ?? Defaults::get()['advanced'];
-		$scriptBlocking   = ! empty( $advanced['script_blocking'] );
-		$iframeBlocking   = ! empty( $advanced['iframe_blocking'] );
-		$reloadOnRevoke   = ! empty( $advanced['reload_on_revoke'] );
-		$videoThumbnails  = ! empty( $advanced['video_thumbnails'] );
-		$cleanOnUninstall = ! empty( $advanced['clean_on_uninstall'] );
-		$debugMode        = ! empty( $advanced['debug_mode'] );
+		$script_blocking   = ! empty( $advanced['script_blocking'] );
+		$iframe_blocking   = ! empty( $advanced['iframe_blocking'] );
+		$reload_on_revoke   = ! empty( $advanced['reload_on_revoke'] );
+		$video_thumbnails  = ! empty( $advanced['video_thumbnails'] );
+		$clean_on_uninstall = ! empty( $advanced['clean_on_uninstall'] );
+		$debug_mode        = ! empty( $advanced['debug_mode'] );
 
 		$legal         = $settings['legal'] ?? Defaults::get()['legal'];
-		$privacyTitle  = $legal['privacy_title'] ?? '';
-		$termsTitle    = $legal['terms_title'] ?? '';
-		$privacyUrl    = $legal['privacy_url'] ?? '';
-		$termsUrl      = $legal['terms_url'] ?? '';
-		$privacyTitles = $legal['privacy_titles'] ?? array();
-		$termsTitles   = $legal['terms_titles'] ?? array();
-		$privacyUrls   = $legal['privacy_urls'] ?? array();
-		$termsUrls     = $legal['terms_urls'] ?? array();
-		$siteLanguages = \Tuedion\CookieConsent\Consent\Language_Resolver::getActiveSiteLanguages();
+		$privacy_title  = $legal['privacy_title'] ?? '';
+		$terms_title    = $legal['terms_title'] ?? '';
+		$privacy_url    = $legal['privacy_url'] ?? '';
+		$terms_url      = $legal['terms_url'] ?? '';
+		$privacy_titles = $legal['privacy_titles'] ?? array();
+		$terms_titles   = $legal['terms_titles'] ?? array();
+		$privacy_urls   = $legal['privacy_urls'] ?? array();
+		$terms_urls     = $legal['terms_urls'] ?? array();
+		$site_languages = \Tuedion\CookieConsent\Consent\Language_Resolver::getActiveSiteLanguages();
 
 		$gcm              = $settings['gcm'] ?? Defaults::get()['gcm'];
-		$gcmEnabled       = ! empty( $gcm['enabled'] );
-		$waitForUpdate    = (int) ( $gcm['wait_for_update'] ?? 500 );
-		$adsDataRedaction = ! empty( $gcm['ads_data_redaction'] );
-		$urlPassthrough   = ! empty( $gcm['url_passthrough'] );
-		$activeMapping    = Gcm_Mapping::getActiveMapping( $gcm );
+		$gcm_enabled       = ! empty( $gcm['enabled'] );
+		$wait_for_update    = (int) ( $gcm['wait_for_update'] ?? 500 );
+		$ads_data_redaction = ! empty( $gcm['ads_data_redaction'] );
+		$url_passthrough   = ! empty( $gcm['url_passthrough'] );
+		$active_mapping    = Gcm_Mapping::getActiveMapping( $gcm );
 
 		$logging        = $settings['logging'] ?? Defaults::get()['logging'];
-		$loggingEnabled = ! empty( $logging['enabled'] );
-		$retentionDays  = (int) ( $logging['retention_days'] ?? 90 );
+		$logging_enabled = ! empty( $logging['enabled'] );
+		$retention_days  = (int) ( $logging['retention_days'] ?? 90 );
 
-		$scannerConfig      = $settings['scanner'] ?? Defaults::get()['scanner'];
-		$scannerCronEnabled = ! empty( $scannerConfig['cron_enabled'] );
-		$scannerSchedule    = (string) ( $scannerConfig['schedule'] ?? 'weekly' );
-		$scannerAlertEmail  = (string) ( $scannerConfig['alert_email'] ?? '' );
-		$scannerScanTargets = (array) ( $scannerConfig['scan_targets'] ?? array( 'home', 'page', 'post' ) );
-		$availablePostTypes = \Tuedion\CookieConsent\Diagnostics\Cookie_Scanner::getAvailablePostTypes();
+		$scanner_config      = $settings['scanner'] ?? Defaults::get()['scanner'];
+		$scanner_cron_enabled = ! empty( $scanner_config['cron_enabled'] );
+		$scanner_schedule    = (string) ( $scanner_config['schedule'] ?? 'weekly' );
+		$scanner_alert_email  = (string) ( $scanner_config['alert_email'] ?? '' );
+		$scanner_scan_targets = (array) ( $scanner_config['scan_targets'] ?? array( 'home', 'page', 'post' ) );
+		$available_post_types = \Tuedion\CookieConsent\Diagnostics\Cookie_Scanner::getAvailablePostTypes();
 
 		$categories         = $settings['categories'] ?? array();
-		$siteKitDiagnostics = Site_Kit_Detector::getDiagnostics();
+		$site_kit_diagnostics = Site_Kit_Detector::getDiagnostics();
 
-		$activeLangs                = Translation_Manager::getActiveLanguages();
-		$detectedMultilingualEngine = Translation_Manager::getDetectedPluginName();
-		$exportNonce                = wp_create_nonce( 'tdcc_export_translations_nonce' );
+		$active_langs                = Translation_Manager::getActiveLanguages();
+		$detected_multilingual_engine = Translation_Manager::getDetectedPluginName();
+		$export_nonce                = wp_create_nonce( 'tdcc_export_translations_nonce' );
 		?>
 		<div class="wrap tdcc-admin-wrap">
 			<header class="tdcc-header">
@@ -258,14 +258,14 @@ final class Settings_Page {
 			</header>
 
 			<?php if ( $notice !== null ) : ?>
-				<div class="notice notice-<?php echo esc_attr( $noticeType ); ?> is-dismissible tdcc-notice">
+				<div class="notice notice-<?php echo esc_attr( $notice_type ); ?> is-dismissible tdcc-notice">
 					<p><?php echo esc_html( $notice ); ?></p>
 				</div>
 			<?php endif; ?>
 
-			<?php if ( ! empty( $siteKitDiagnostics['has_duplicate_risk'] ) ) : ?>
+			<?php if ( ! empty( $site_kit_diagnostics['has_duplicate_risk'] ) ) : ?>
 				<div class="notice notice-warning tdcc-notice">
-					<p><strong><?php echo esc_html__( 'Google Site Kit Warning:', 'tuedion-cookie' ); ?></strong> <?php echo esc_html( $siteKitDiagnostics['warning_message'] ); ?></p>
+					<p><strong><?php echo esc_html__( 'Google Site Kit Warning:', 'tuedion-cookie' ); ?></strong> <?php echo esc_html( $site_kit_diagnostics['warning_message'] ); ?></p>
 				</div>
 			<?php endif; ?>
 
@@ -333,7 +333,7 @@ final class Settings_Page {
 								<th scope="row"><?php echo esc_html__( 'Detected Translation Engine', 'tuedion-cookie' ); ?></th>
 								<td>
 									<span class="tdcc-badge" style="background:#e0e7ff;color:#3730a3;font-size:12px;">
-										<?php echo esc_html( $detectedMultilingualEngine ); ?>
+										<?php echo esc_html( $detected_multilingual_engine ); ?>
 									</span>
 								</td>
 							</tr>
@@ -341,7 +341,7 @@ final class Settings_Page {
 								<th scope="row"><?php echo esc_html__( 'Active Language Packs', 'tuedion-cookie' ); ?></th>
 								<td>
 									<div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:4px;">
-										<?php foreach ( $activeLangs as $code => $info ) : ?>
+										<?php foreach ( $active_langs as $code => $info ) : ?>
 											<span class="tdcc-badge" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; background:#f1f5f9; border:1px solid #cbd5e1; color:#0f172a;">
 												<strong><?php echo esc_html( strtoupper( $code ) ); ?></strong>
 												<span><?php echo esc_html( $info['native'] ?? $info['name'] ); ?></span>
@@ -365,7 +365,7 @@ final class Settings_Page {
 					</p>
 
 					<div style="margin-top: 1rem; display: flex; gap: 12px; align-items: center;">
-						<a href="<?php echo esc_url( admin_url( 'admin-post.php?action=tdcc_export_translations&_wpnonce=' . $exportNonce ) ); ?>" download="tuedion-cookie-translations-<?php echo esc_attr( gmdate( 'Y-m-d' ) ); ?>.json" class="button button-secondary">
+						<a href="<?php echo esc_url( admin_url( 'admin-post.php?action=tdcc_export_translations&_wpnonce=' . $export_nonce ) ); ?>" download="tuedion-cookie-translations-<?php echo esc_attr( gmdate( 'Y-m-d' ) ); ?>.json" class="button button-secondary">
 							<span class="dashicons dashicons-download" style="vertical-align: text-bottom; margin-right: 4px;"></span>
 							<?php echo esc_html__( 'Export Translations (JSON)', 'tuedion-cookie' ); ?>
 						</a>
@@ -386,7 +386,7 @@ final class Settings_Page {
 									<label for="tdcc-legal-privacy-title"><?php echo esc_html__( 'Default Privacy Policy Title', 'tuedion-cookie' ); ?></label>
 								</th>
 								<td>
-									<input type="text" name="legal_privacy_title" id="tdcc-legal-privacy-title" value="<?php echo esc_attr( $privacyTitle ); ?>" class="regular-text" placeholder="<?php echo esc_attr__( 'Privacy Policy', 'tuedion-cookie' ); ?>">
+									<input type="text" name="legal_privacy_title" id="tdcc-legal-privacy-title" value="<?php echo esc_attr( $privacy_title ); ?>" class="regular-text" placeholder="<?php echo esc_attr__( 'Privacy Policy', 'tuedion-cookie' ); ?>">
 								</td>
 							</tr>
 							<tr>
@@ -394,7 +394,7 @@ final class Settings_Page {
 									<label for="tdcc-legal-privacy-url"><?php echo esc_html__( 'Default Privacy Policy URL', 'tuedion-cookie' ); ?></label>
 								</th>
 								<td>
-									<input type="url" name="legal_privacy_url" id="tdcc-legal-privacy-url" value="<?php echo esc_url( $privacyUrl ); ?>" class="regular-text code" placeholder="<?php echo esc_url( get_privacy_policy_url() ?: home_url( '/privacy-policy/' ) ); ?>">
+									<input type="url" name="legal_privacy_url" id="tdcc-legal-privacy-url" value="<?php echo esc_url( $privacy_url ); ?>" class="regular-text code" placeholder="<?php echo esc_url( get_privacy_policy_url() ?: home_url( '/privacy-policy/' ) ); ?>">
 									<p class="description">
 										<?php echo esc_html__( 'Primary fallback URL. If left empty, WordPress\'s native privacy policy page is used automatically.', 'tuedion-cookie' ); ?>
 									</p>
@@ -405,7 +405,7 @@ final class Settings_Page {
 									<label for="tdcc-legal-terms-title"><?php echo esc_html__( 'Default Terms & Conditions Title', 'tuedion-cookie' ); ?></label>
 								</th>
 								<td>
-									<input type="text" name="legal_terms_title" id="tdcc-legal-terms-title" value="<?php echo esc_attr( $termsTitle ); ?>" class="regular-text" placeholder="<?php echo esc_attr__( 'Terms of Service', 'tuedion-cookie' ); ?>">
+									<input type="text" name="legal_terms_title" id="tdcc-legal-terms-title" value="<?php echo esc_attr( $terms_title ); ?>" class="regular-text" placeholder="<?php echo esc_attr__( 'Terms of Service', 'tuedion-cookie' ); ?>">
 								</td>
 							</tr>
 							<tr>
@@ -413,13 +413,13 @@ final class Settings_Page {
 									<label for="tdcc-legal-terms-url"><?php echo esc_html__( 'Default Terms & Conditions URL', 'tuedion-cookie' ); ?></label>
 								</th>
 								<td>
-									<input type="url" name="legal_terms_url" id="tdcc-legal-terms-url" value="<?php echo esc_url( $termsUrl ); ?>" class="regular-text code" placeholder="<?php echo esc_url( home_url( '/terms/' ) ); ?>">
+									<input type="url" name="legal_terms_url" id="tdcc-legal-terms-url" value="<?php echo esc_url( $terms_url ); ?>" class="regular-text code" placeholder="<?php echo esc_url( home_url( '/terms/' ) ); ?>">
 								</td>
 							</tr>
 						</tbody>
 					</table>
 
-					<?php if ( ! empty( $siteLanguages ) ) : ?>
+					<?php if ( ! empty( $site_languages ) ) : ?>
 						<h3 style="margin-top: 1.5rem; margin-bottom: 0.5rem;"><?php echo esc_html__( 'Language-Specific Titles & URL Overrides', 'tuedion-cookie' ); ?></h3>
 						<p class="description">
 							<?php echo esc_html__( 'Translate the link titles and specify dedicated policy URLs for each language. Note: If Polylang or WPML is active, translated policy pages are automatically detected when URLs are left blank.', 'tuedion-cookie' ); ?>
@@ -435,28 +435,28 @@ final class Settings_Page {
 								</tr>
 							</thead>
 							<tbody>
-								<?php foreach ( $siteLanguages as $langCode ) : ?>
+								<?php foreach ( $site_languages as $lang_code ) : ?>
 									<?php
-									$pTitle = $privacyTitles[ $langCode ] ?? '';
-									$pUrl   = $privacyUrls[ $langCode ] ?? '';
-									$tTitle = $termsTitles[ $langCode ] ?? '';
-									$tUrl   = $termsUrls[ $langCode ] ?? '';
+									$p_title = $privacy_titles[ $lang_code ] ?? '';
+									$p_url   = $privacy_urls[ $lang_code ] ?? '';
+									$t_title = $terms_titles[ $lang_code ] ?? '';
+									$t_url   = $terms_urls[ $lang_code ] ?? '';
 									?>
 									<tr>
 										<td>
-											<strong><?php echo esc_html( strtoupper( $langCode ) ); ?></strong>
+											<strong><?php echo esc_html( strtoupper( $lang_code ) ); ?></strong>
 										</td>
 										<td>
-											<input type="text" name="legal_privacy_titles[<?php echo esc_attr( $langCode ); ?>]" value="<?php echo esc_attr( $pTitle ); ?>" class="regular-text" placeholder="<?php echo esc_attr( \Tuedion\CookieConsent\Consent\Language_Resolver::getPrivacyPolicyTitle( $langCode ) ); ?>" style="width: 100%;">
+											<input type="text" name="legal_privacy_titles[<?php echo esc_attr( $lang_code ); ?>]" value="<?php echo esc_attr( $p_title ); ?>" class="regular-text" placeholder="<?php echo esc_attr( \Tuedion\CookieConsent\Consent\Language_Resolver::getPrivacyPolicyTitle( $lang_code ) ); ?>" style="width: 100%;">
 										</td>
 										<td>
-											<input type="url" name="legal_privacy_urls[<?php echo esc_attr( $langCode ); ?>]" value="<?php echo esc_url( $pUrl ); ?>" class="regular-text code" placeholder="<?php echo esc_url( \Tuedion\CookieConsent\Consent\Language_Resolver::getPrivacyPolicyUrl( $langCode ) ); ?>" style="width: 100%;">
+											<input type="url" name="legal_privacy_urls[<?php echo esc_attr( $lang_code ); ?>]" value="<?php echo esc_url( $p_url ); ?>" class="regular-text code" placeholder="<?php echo esc_url( \Tuedion\CookieConsent\Consent\Language_Resolver::getPrivacyPolicyUrl( $lang_code ) ); ?>" style="width: 100%;">
 										</td>
 										<td>
-											<input type="text" name="legal_terms_titles[<?php echo esc_attr( $langCode ); ?>]" value="<?php echo esc_attr( $tTitle ); ?>" class="regular-text" placeholder="<?php echo esc_attr( \Tuedion\CookieConsent\Consent\Language_Resolver::getTermsTitle( $langCode ) ); ?>" style="width: 100%;">
+											<input type="text" name="legal_terms_titles[<?php echo esc_attr( $lang_code ); ?>]" value="<?php echo esc_attr( $t_title ); ?>" class="regular-text" placeholder="<?php echo esc_attr( \Tuedion\CookieConsent\Consent\Language_Resolver::getTermsTitle( $lang_code ) ); ?>" style="width: 100%;">
 										</td>
 										<td>
-											<input type="url" name="legal_terms_urls[<?php echo esc_attr( $langCode ); ?>]" value="<?php echo esc_url( $tUrl ); ?>" class="regular-text code" placeholder="<?php echo esc_url( \Tuedion\CookieConsent\Consent\Language_Resolver::getTermsUrl( $langCode ) ); ?>" style="width: 100%;">
+											<input type="url" name="legal_terms_urls[<?php echo esc_attr( $lang_code ); ?>]" value="<?php echo esc_url( $t_url ); ?>" class="regular-text code" placeholder="<?php echo esc_url( \Tuedion\CookieConsent\Consent\Language_Resolver::getTermsUrl( $lang_code ) ); ?>" style="width: 100%;">
 										</td>
 									</tr>
 								<?php endforeach; ?>
@@ -576,7 +576,7 @@ final class Settings_Page {
 								<th scope="row"><?php echo esc_html__( 'Enable GCM v2', 'tuedion-cookie' ); ?></th>
 								<td>
 									<label for="tdcc-gcm-enabled">
-										<input type="checkbox" name="gcm_enabled" id="tdcc-gcm-enabled" value="1" <?php checked( $gcmEnabled ); ?>>
+										<input type="checkbox" name="gcm_enabled" id="tdcc-gcm-enabled" value="1" <?php checked( $gcm_enabled ); ?>>
 										<?php echo esc_html__( 'Inject early default consent state in <head> and dispatch dynamic updates on consent.', 'tuedion-cookie' ); ?>
 									</label>
 								</td>
@@ -586,7 +586,7 @@ final class Settings_Page {
 									<label for="tdcc-wait-for-update"><?php echo esc_html__( 'Wait for Update (ms)', 'tuedion-cookie' ); ?></label>
 								</th>
 								<td>
-									<input type="number" name="gcm_wait_for_update" id="tdcc-wait-for-update" value="<?php echo esc_attr( (string) $waitForUpdate ); ?>" min="100" max="5000" step="50" class="small-text">
+									<input type="number" name="gcm_wait_for_update" id="tdcc-wait-for-update" value="<?php echo esc_attr( (string) $wait_for_update ); ?>" min="100" max="5000" step="50" class="small-text">
 									<span class="description"><?php echo esc_html__( 'Time Google tags wait for consent state update before firing default ping (recommended: 500ms).', 'tuedion-cookie' ); ?></span>
 								</td>
 							</tr>
@@ -594,7 +594,7 @@ final class Settings_Page {
 								<th scope="row"><?php echo esc_html__( 'Ads Data Redaction', 'tuedion-cookie' ); ?></th>
 								<td>
 									<label for="tdcc-ads-redaction">
-										<input type="checkbox" name="gcm_ads_data_redaction" id="tdcc-ads-redaction" value="1" <?php checked( $adsDataRedaction ); ?>>
+										<input type="checkbox" name="gcm_ads_data_redaction" id="tdcc-ads-redaction" value="1" <?php checked( $ads_data_redaction ); ?>>
 										<?php echo esc_html__( 'Redact ad click identifiers (e.g. GCLID) when ad_storage is denied.', 'tuedion-cookie' ); ?>
 									</label>
 								</td>
@@ -603,7 +603,7 @@ final class Settings_Page {
 								<th scope="row"><?php echo esc_html__( 'URL Passthrough', 'tuedion-cookie' ); ?></th>
 								<td>
 									<label for="tdcc-url-passthrough">
-										<input type="checkbox" name="gcm_url_passthrough" id="tdcc-url-passthrough" value="1" <?php checked( $urlPassthrough ); ?>>
+										<input type="checkbox" name="gcm_url_passthrough" id="tdcc-url-passthrough" value="1" <?php checked( $url_passthrough ); ?>>
 										<?php echo esc_html__( 'Pass ad click identifiers through URL query parameters when cookies are denied.', 'tuedion-cookie' ); ?>
 									</label>
 								</td>
@@ -626,8 +626,8 @@ final class Settings_Page {
 						<tbody>
 							<?php foreach ( Gcm_Mapping::ALL_SIGNALS as $signal ) : ?>
 								<?php
-								$assignedCat = $activeMapping[ $signal ] ?? 'marketing';
-								$isSecurity  = ( $signal === Gcm_Mapping::SIGNAL_SECURITY_STORAGE );
+								$assigned_cat = $active_mapping[ $signal ] ?? 'marketing';
+								$is_security  = ( $signal === Gcm_Mapping::SIGNAL_SECURITY_STORAGE );
 								?>
 								<tr>
 									<td>
@@ -637,15 +637,15 @@ final class Settings_Page {
 										<?php endif; ?>
 									</td>
 									<td>
-										<?php if ( $isSecurity ) : ?>
+										<?php if ( $is_security ) : ?>
 											<code>necessary</code> <span class="description">(<?php echo esc_html__( 'Always Granted', 'tuedion-cookie' ); ?>)</span>
 											<input type="hidden" name="gcm_mapping[<?php echo esc_attr( $signal ); ?>]" value="necessary">
 										<?php else : ?>
 											<select name="gcm_mapping[<?php echo esc_attr( $signal ); ?>]">
 												<?php foreach ( $categories as $cat ) : ?>
-													<?php $catId = $cat['id']; ?>
-													<option value="<?php echo esc_attr( $catId ); ?>" <?php selected( $assignedCat, $catId ); ?>>
-														<?php echo esc_html( $cat['label'] ?? $catId ); ?> (<?php echo esc_html( $catId ); ?>)
+													<?php $cat_id = $cat['id']; ?>
+													<option value="<?php echo esc_attr( $cat_id ); ?>" <?php selected( $assigned_cat, $cat_id ); ?>>
+														<?php echo esc_html( $cat['label'] ?? $cat_id ); ?> (<?php echo esc_html( $cat_id ); ?>)
 													</option>
 												<?php endforeach; ?>
 											</select>
@@ -669,7 +669,7 @@ final class Settings_Page {
 								<th scope="row"><?php echo esc_html__( 'Enable Consent Logging', 'tuedion-cookie' ); ?></th>
 								<td>
 									<label for="tdcc-logging-enabled">
-										<input type="checkbox" name="logging_enabled" id="tdcc-logging-enabled" value="1" <?php checked( $loggingEnabled ); ?>>
+										<input type="checkbox" name="logging_enabled" id="tdcc-logging-enabled" value="1" <?php checked( $logging_enabled ); ?>>
 										<?php echo esc_html__( 'Log minimal, anonymized proof of consent (masked IP, revision, choices, timestamp).', 'tuedion-cookie' ); ?>
 									</label>
 									<p class="description">
@@ -682,7 +682,7 @@ final class Settings_Page {
 									<label for="tdcc-retention-days"><?php echo esc_html__( 'Data Retention (Days)', 'tuedion-cookie' ); ?></label>
 								</th>
 								<td>
-									<input type="number" name="logging_retention_days" id="tdcc-retention-days" value="<?php echo esc_attr( (string) $retentionDays ); ?>" min="7" max="730" step="1" class="small-text">
+									<input type="number" name="logging_retention_days" id="tdcc-retention-days" value="<?php echo esc_attr( (string) $retention_days ); ?>" min="7" max="730" step="1" class="small-text">
 									<span class="description"><?php echo esc_html__( 'Days before logs are automatically pruned by daily cleanup cron (recommended: 90 days).', 'tuedion-cookie' ); ?></span>
 								</td>
 							</tr>
@@ -711,7 +711,7 @@ final class Settings_Page {
 								<th scope="row"><?php echo esc_html__( 'Automated Scanning', 'tuedion-cookie' ); ?></th>
 								<td>
 									<label for="tdcc-scanner-cron-enabled">
-										<input type="checkbox" name="scanner_cron_enabled" id="tdcc-scanner-cron-enabled" value="1" <?php checked( $scannerCronEnabled ); ?>>
+										<input type="checkbox" name="scanner_cron_enabled" id="tdcc-scanner-cron-enabled" value="1" <?php checked( $scanner_cron_enabled ); ?>>
 										<?php echo esc_html__( 'Enable automated background site crawl via WP-Cron.', 'tuedion-cookie' ); ?>
 									</label>
 								</td>
@@ -722,9 +722,9 @@ final class Settings_Page {
 								</th>
 								<td>
 									<select name="scanner_schedule" id="tdcc-scanner-schedule">
-										<option value="daily" <?php selected( $scannerSchedule, 'daily' ); ?>><?php echo esc_html__( 'Daily', 'tuedion-cookie' ); ?></option>
-										<option value="weekly" <?php selected( $scannerSchedule, 'weekly' ); ?>><?php echo esc_html__( 'Weekly (Recommended)', 'tuedion-cookie' ); ?></option>
-										<option value="monthly" <?php selected( $scannerSchedule, 'monthly' ); ?>><?php echo esc_html__( 'Monthly', 'tuedion-cookie' ); ?></option>
+										<option value="daily" <?php selected( $scanner_schedule, 'daily' ); ?>><?php echo esc_html__( 'Daily', 'tuedion-cookie' ); ?></option>
+										<option value="weekly" <?php selected( $scanner_schedule, 'weekly' ); ?>><?php echo esc_html__( 'Weekly (Recommended)', 'tuedion-cookie' ); ?></option>
+										<option value="monthly" <?php selected( $scanner_schedule, 'monthly' ); ?>><?php echo esc_html__( 'Monthly', 'tuedion-cookie' ); ?></option>
 									</select>
 									<p class="description"><?php echo esc_html__( 'How often the background worker analyzes live HTML and active scripts for unclassified cookies.', 'tuedion-cookie' ); ?></p>
 								</td>
@@ -734,7 +734,7 @@ final class Settings_Page {
 									<label for="tdcc-scanner-alert-email"><?php echo esc_html__( 'Security Alert Email', 'tuedion-cookie' ); ?></label>
 								</th>
 								<td>
-									<input type="email" name="scanner_alert_email" id="tdcc-scanner-alert-email" value="<?php echo esc_attr( $scannerAlertEmail ); ?>" class="regular-text" placeholder="<?php echo esc_attr( (string) get_option( 'admin_email' ) ); ?>">
+									<input type="email" name="scanner_alert_email" id="tdcc-scanner-alert-email" value="<?php echo esc_attr( $scanner_alert_email ); ?>" class="regular-text" placeholder="<?php echo esc_attr( (string) get_option( 'admin_email' ) ); ?>">
 									<p class="description"><?php echo esc_html__( 'Receive instant email notification if newly introduced or unclassified cookies are discovered. Leave blank to use site admin email.', 'tuedion-cookie' ); ?></p>
 								</td>
 							</tr>
@@ -745,25 +745,25 @@ final class Settings_Page {
 								<td>
 									<div class="tdcc-scope-checkbox-list">
 										<?php
-										foreach ( $availablePostTypes as $ptKey => $ptInfo ) :
-											$isHome    = ( $ptKey === 'home' );
-											$isChecked = $isHome || in_array( $ptKey, $scannerScanTargets, true );
+										foreach ( $available_post_types as $pt_key => $pt_info ) :
+											$is_home    = ( $pt_key === 'home' );
+											$is_checked = $is_home || in_array( $pt_key, $scanner_scan_targets, true );
 											?>
-											<label class="tdcc-scope-item <?php echo $isHome ? 'is-required' : ''; ?>">
-												<?php if ( $isHome ) : ?>
+											<label class="tdcc-scope-item <?php echo $is_home ? 'is-required' : ''; ?>">
+												<?php if ( $is_home ) : ?>
 													<input type="checkbox" checked="checked" disabled="disabled">
 													<input type="hidden" name="scanner_scan_targets[]" value="home">
 												<?php else : ?>
-													<input type="checkbox" name="scanner_scan_targets[]" value="<?php echo esc_attr( $ptKey ); ?>" <?php checked( $isChecked ); ?>>
+													<input type="checkbox" name="scanner_scan_targets[]" value="<?php echo esc_attr( $pt_key ); ?>" <?php checked( $is_checked ); ?>>
 												<?php endif; ?>
-												<span class="dashicons <?php echo esc_attr( $ptInfo['icon'] ?? 'dashicons-admin-post' ); ?>"></span>
-												<strong><?php echo esc_html( $ptInfo['label'] ); ?></strong>
-												<?php if ( ! $isHome && isset( $ptInfo['count'] ) ) : ?>
+												<span class="dashicons <?php echo esc_attr( $pt_info['icon'] ?? 'dashicons-admin-post' ); ?>"></span>
+												<strong><?php echo esc_html( $pt_info['label'] ); ?></strong>
+												<?php if ( ! $is_home && isset( $pt_info['count'] ) ) : ?>
 													<?php
 													/* translators: %d: Number of published posts or items */
-													$itemCountText = sprintf( __( '%d items', 'tuedion-cookie' ), $ptInfo['count'] );
+													$item_count_text = sprintf( __( '%d items', 'tuedion-cookie' ), $pt_info['count'] );
 													?>
-													<span class="tdcc-count-badge"><?php echo esc_html( $itemCountText ); ?></span>
+													<span class="tdcc-count-badge"><?php echo esc_html( $item_count_text ); ?></span>
 												<?php endif; ?>
 											</label>
 										<?php endforeach; ?>
@@ -794,7 +794,7 @@ final class Settings_Page {
 								<th scope="row"><?php echo esc_html__( 'Script Enforcement', 'tuedion-cookie' ); ?></th>
 								<td>
 									<label for="tdcc-script-blocking">
-										<input type="checkbox" name="script_blocking" id="tdcc-script-blocking" value="1" <?php checked( $scriptBlocking ); ?>>
+										<input type="checkbox" name="script_blocking" id="tdcc-script-blocking" value="1" <?php checked( $script_blocking ); ?>>
 										<?php echo esc_html__( 'Enable Deny-Before-Consent script blocking (rewrites and pauses third-party scripts).', 'tuedion-cookie' ); ?>
 									</label>
 								</td>
@@ -803,7 +803,7 @@ final class Settings_Page {
 								<th scope="row"><?php echo esc_html__( 'Iframe / Video Blocking', 'tuedion-cookie' ); ?></th>
 								<td>
 									<label for="tdcc-iframe-blocking">
-										<input type="checkbox" name="iframe_blocking" id="tdcc-iframe-blocking" value="1" <?php checked( $iframeBlocking ); ?>>
+										<input type="checkbox" name="iframe_blocking" id="tdcc-iframe-blocking" value="1" <?php checked( $iframe_blocking ); ?>>
 										<?php echo esc_html__( 'Enable Iframe & Video embed blocking (replaces YouTube, Vimeo, Google Maps with consent placeholders).', 'tuedion-cookie' ); ?>
 									</label>
 								</td>
@@ -812,7 +812,7 @@ final class Settings_Page {
 								<th scope="row"><?php echo esc_html__( 'YouTube Thumbnails Before Consent', 'tuedion-cookie' ); ?></th>
 								<td>
 									<label for="tdcc-video-thumbnails">
-										<input type="checkbox" name="video_thumbnails" id="tdcc-video-thumbnails" value="1" <?php checked( $videoThumbnails ); ?>>
+										<input type="checkbox" name="video_thumbnails" id="tdcc-video-thumbnails" value="1" <?php checked( $video_thumbnails ); ?>>
 										<?php echo esc_html__( 'Show the YouTube video thumbnail in the consent placeholder.', 'tuedion-cookie' ); ?>
 									</label>
 									<p class="description">
@@ -824,7 +824,7 @@ final class Settings_Page {
 								<th scope="row"><?php echo esc_html__( 'Reload on Revoke', 'tuedion-cookie' ); ?></th>
 								<td>
 									<label for="tdcc-reload-on-revoke">
-										<input type="checkbox" name="reload_on_revoke" id="tdcc-reload-on-revoke" value="1" <?php checked( $reloadOnRevoke ); ?>>
+										<input type="checkbox" name="reload_on_revoke" id="tdcc-reload-on-revoke" value="1" <?php checked( $reload_on_revoke ); ?>>
 										<?php echo esc_html__( 'Reload page when visitor revokes consent (purges third-party tracking scripts from browser memory).', 'tuedion-cookie' ); ?>
 									</label>
 								</td>
@@ -833,7 +833,7 @@ final class Settings_Page {
 								<th scope="row"><?php echo esc_html__( 'Uninstall Cleanup', 'tuedion-cookie' ); ?></th>
 								<td>
 									<label for="tdcc-clean-uninstall">
-										<input type="checkbox" name="clean_on_uninstall" id="tdcc-clean-uninstall" value="1" <?php checked( $cleanOnUninstall ); ?>>
+										<input type="checkbox" name="clean_on_uninstall" id="tdcc-clean-uninstall" value="1" <?php checked( $clean_on_uninstall ); ?>>
 										<?php echo esc_html__( 'Completely remove all settings and database tables when plugin is uninstalled.', 'tuedion-cookie' ); ?>
 									</label>
 									<p class="description">
@@ -845,7 +845,7 @@ final class Settings_Page {
 								<th scope="row"><?php echo esc_html__( 'Diagnostics / Debug', 'tuedion-cookie' ); ?></th>
 								<td>
 									<label for="tdcc-debug-mode">
-										<input type="checkbox" name="debug_mode" id="tdcc-debug-mode" value="1" <?php checked( $debugMode ); ?>>
+										<input type="checkbox" name="debug_mode" id="tdcc-debug-mode" value="1" <?php checked( $debug_mode ); ?>>
 										<?php echo esc_html__( 'Enable console debugging for consent lifecycle and GCM v2 events.', 'tuedion-cookie' ); ?>
 									</label>
 								</td>

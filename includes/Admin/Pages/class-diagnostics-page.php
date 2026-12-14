@@ -58,12 +58,12 @@ final class Diagnostics_Page {
 			}
 		}
 
-		$configReport    = Config_Inspector::inspect();
-		$cacheReport     = Cache_Inspector::inspect();
-		$scriptInventory = Script_Inventory::getInventory();
-		$consentState    = Consent_State_Inspector::inspect();
-		$siteKit         = Site_Kit_Detector::getDiagnostics();
-		$exportNonce     = wp_create_nonce( 'tdcc_export_support_report_nonce' );
+		$config_report    = Config_Inspector::inspect();
+		$cache_report     = Cache_Inspector::inspect();
+		$script_inventory = Script_Inventory::getInventory();
+		$consent_state    = Consent_State_Inspector::inspect();
+		$site_kit         = Site_Kit_Detector::getDiagnostics();
+		$export_nonce     = wp_create_nonce( 'tdcc_export_support_report_nonce' );
 		?>
 		<div class="wrap tdcc-admin-wrap">
 			<header class="tdcc-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
@@ -74,7 +74,7 @@ final class Diagnostics_Page {
 					</p>
 				</div>
 				<div class="tdcc-header-actions" style="display:flex; gap:10px;">
-					<a href="<?php echo esc_url( admin_url( 'admin-post.php?action=tdcc_export_support_report&_wpnonce=' . $exportNonce ) ); ?>" download="tuedion-support-report-<?php echo esc_attr( gmdate( 'Y-m-d' ) ); ?>.json" class="button button-primary">
+					<a href="<?php echo esc_url( admin_url( 'admin-post.php?action=tdcc_export_support_report&_wpnonce=' . $export_nonce ) ); ?>" download="tuedion-support-report-<?php echo esc_attr( gmdate( 'Y-m-d' ) ); ?>.json" class="button button-primary">
 						<span class="dashicons dashicons-download" style="margin-top:4px;"></span> <?php echo esc_html__( 'Download Support Report (JSON)', 'tuedion-cookie' ); ?>
 					</a>
 				</div>
@@ -96,7 +96,7 @@ final class Diagnostics_Page {
 					<div class="tdcc-card" style="margin:0; padding:1.25rem;">
 						<div style="font-size:12px; color:#64748b; font-weight:600; text-transform:uppercase;"><?php echo esc_html__( 'Configuration Status', 'tuedion-cookie' ); ?></div>
 						<div style="font-size:18px; font-weight:700; margin-top:6px;">
-							<?php if ( $configReport['is_valid'] ) : ?>
+							<?php if ( $config_report['is_valid'] ) : ?>
 								<span style="color:#16a34a;">&#10004; <?php echo esc_html__( 'Healthy & Valid', 'tuedion-cookie' ); ?></span>
 							<?php else : ?>
 								<span style="color:#dc2626;">&#9888; <?php echo esc_html__( 'Configuration Warnings', 'tuedion-cookie' ); ?></span>
@@ -106,20 +106,20 @@ final class Diagnostics_Page {
 					<div class="tdcc-card" style="margin:0; padding:1.25rem;">
 						<div style="font-size:12px; color:#64748b; font-weight:600; text-transform:uppercase;"><?php echo esc_html__( 'Consent Revision', 'tuedion-cookie' ); ?></div>
 						<div style="font-size:20px; font-weight:700; margin-top:4px;">
-							v<?php echo esc_html( (string) $configReport['summary']['revision'] ); ?>
+							v<?php echo esc_html( (string) $config_report['summary']['revision'] ); ?>
 						</div>
 					</div>
 					<div class="tdcc-card" style="margin:0; padding:1.25rem;">
 						<div style="font-size:12px; color:#64748b; font-weight:600; text-transform:uppercase;"><?php echo esc_html__( 'Scanned Scripts', 'tuedion-cookie' ); ?></div>
 						<div style="font-size:20px; font-weight:700; margin-top:4px;">
-							<?php echo esc_html( (string) $scriptInventory['total'] ); ?> <span style="font-size:13px; font-weight:400; color:#64748b;">(<?php echo count( $scriptInventory['managed'] ); ?> <?php echo esc_html__( 'managed', 'tuedion-cookie' ); ?>)</span>
+							<?php echo esc_html( (string) $script_inventory['total'] ); ?> <span style="font-size:13px; font-weight:400; color:#64748b;">(<?php echo count( $script_inventory['managed'] ); ?> <?php echo esc_html__( 'managed', 'tuedion-cookie' ); ?>)</span>
 						</div>
 					</div>
 					<div class="tdcc-card" style="margin:0; padding:1.25rem;">
 						<div style="font-size:12px; color:#64748b; font-weight:600; text-transform:uppercase;"><?php echo esc_html__( 'Active Caching Engine', 'tuedion-cookie' ); ?></div>
 						<div style="font-size:16px; font-weight:700; margin-top:6px;">
-							<?php if ( ! empty( $cacheReport['active_caching_plugins'] ) ) : ?>
-								<span style="color:#16a34a;"><?php echo esc_html( $cacheReport['active_caching_plugins'][0]['name'] ); ?></span>
+							<?php if ( ! empty( $cache_report['active_caching_plugins'] ) ) : ?>
+								<span style="color:#16a34a;"><?php echo esc_html( $cache_report['active_caching_plugins'][0]['name'] ); ?></span>
 							<?php else : ?>
 								<span style="color:#64748b;"><?php echo esc_html__( 'Standard / None', 'tuedion-cookie' ); ?></span>
 							<?php endif; ?>
@@ -135,7 +135,7 @@ final class Diagnostics_Page {
 							<tr>
 								<th style="width:240px;"><?php echo esc_html__( 'Cookie Set Status', 'tuedion-cookie' ); ?></th>
 								<td>
-									<?php if ( $consentState['has_cookie'] ) : ?>
+									<?php if ( $consent_state['has_cookie'] ) : ?>
 										<span class="tdcc-badge" style="background:#dcfce7; color:#166534;"><?php echo esc_html__( 'Cookie Present (cc_cookie)', 'tuedion-cookie' ); ?></span>
 									<?php else : ?>
 										<span class="tdcc-badge" style="background:#fef3c7; color:#92400e;"><?php echo esc_html__( 'No Cookie Set (Fresh Visitor / Pre-Consent)', 'tuedion-cookie' ); ?></span>
@@ -144,24 +144,24 @@ final class Diagnostics_Page {
 							</tr>
 							<tr>
 								<th><?php echo esc_html__( 'Consent UUID', 'tuedion-cookie' ); ?></th>
-								<td><code><?php echo esc_html( $consentState['consent_uuid'] ?: '—' ); ?></code></td>
+								<td><code><?php echo esc_html( $consent_state['consent_uuid'] ?: '—' ); ?></code></td>
 							</tr>
 							<tr>
 								<th><?php echo esc_html__( 'Accepted Categories', 'tuedion-cookie' ); ?></th>
-								<td><strong><?php echo esc_html( ! empty( $consentState['accepted_categories'] ) ? implode( ', ', $consentState['accepted_categories'] ) : 'None (Only Necessary)' ); ?></strong></td>
+								<td><strong><?php echo esc_html( ! empty( $consent_state['accepted_categories'] ) ? implode( ', ', $consent_state['accepted_categories'] ) : 'None (Only Necessary)' ); ?></strong></td>
 							</tr>
 							<tr>
 								<th><?php echo esc_html__( 'Policy Revision Match', 'tuedion-cookie' ); ?></th>
 								<td>
-									<?php if ( $consentState['has_cookie'] ) : ?>
-										<?php if ( $consentState['is_revision_current'] ) : ?>
+									<?php if ( $consent_state['has_cookie'] ) : ?>
+										<?php if ( $consent_state['is_revision_current'] ) : ?>
 											<span style="color:#16a34a;">&#10004; 
 											<?php
 												echo esc_html(
 													sprintf(
 													/* translators: %s: policy revision number */
 														__( 'Current (v%s)', 'tuedion-cookie' ),
-														(string) $consentState['revision']
+														(string) $consent_state['revision']
 													)
 												);
 											?>
@@ -173,8 +173,8 @@ final class Diagnostics_Page {
 													sprintf(
 													/* translators: 1: stored revision number, 2: current config revision number */
 														__( 'Outdated Revision (v%1$s vs current v%2$s) — Banner will re-prompt', 'tuedion-cookie' ),
-														(string) $consentState['revision'],
-														(string) $configReport['summary']['revision']
+														(string) $consent_state['revision'],
+														(string) $config_report['summary']['revision']
 													)
 												);
 											?>
@@ -204,23 +204,23 @@ final class Diagnostics_Page {
 						?>
 					</p>
 
-					<?php if ( ! empty( $configReport['issues'] ) ) : ?>
+					<?php if ( ! empty( $config_report['issues'] ) ) : ?>
 						<div class="notice notice-warning tdcc-notice" style="margin: 1rem 0;">
-							<?php foreach ( $configReport['issues'] as $issue ) : ?>
+							<?php foreach ( $config_report['issues'] as $issue ) : ?>
 								<p><strong><?php echo esc_html__( 'Warning:', 'tuedion-cookie' ); ?></strong> <?php echo esc_html( $issue ); ?></p>
 							<?php endforeach; ?>
 						</div>
 					<?php endif; ?>
 
 					<div style="margin-top:1rem;">
-						<textarea readonly rows="20" class="large-text code" style="font-family:monospace; font-size:12px; line-height:1.5; background:#0f172a; color:#f8fafc; padding:1rem; border-radius:6px;"><?php echo esc_textarea( $configReport['formatted_json'] ); ?></textarea>
+						<textarea readonly rows="20" class="large-text code" style="font-family:monospace; font-size:12px; line-height:1.5; background:#0f172a; color:#f8fafc; padding:1rem; border-radius:6px;"><?php echo esc_textarea( $config_report['formatted_json'] ); ?></textarea>
 					</div>
 				</div>
 			</div>
 
 			<!-- TAB 3: SCRIPT INVENTORY & UNMANAGED TRACKERS -->
 			<div id="pane-scripts" class="tdcc-tab-pane">
-				<?php if ( ! empty( $scriptInventory['unmanaged'] ) ) : ?>
+				<?php if ( ! empty( $script_inventory['unmanaged'] ) ) : ?>
 					<div class="notice notice-warning tdcc-notice" style="border-left-color: #eab308; margin-bottom: 1.5rem;">
 						<h3 style="color:#854d0e; margin-top:0.5rem;"><?php echo esc_html__( 'Unmanaged External Trackers Detected!', 'tuedion-cookie' ); ?></h3>
 						<p>
@@ -235,7 +235,7 @@ final class Diagnostics_Page {
 								</tr>
 							</thead>
 							<tbody>
-								<?php foreach ( $scriptInventory['unmanaged'] as $unm ) : ?>
+								<?php foreach ( $script_inventory['unmanaged'] as $unm ) : ?>
 									<tr>
 										<td><code><?php echo esc_html( $unm['handle'] ); ?></code></td>
 										<td><code><?php echo esc_html( $unm['src'] ); ?></code></td>
@@ -248,7 +248,7 @@ final class Diagnostics_Page {
 				<?php endif; ?>
 
 				<div class="tdcc-card">
-					<h2><?php echo esc_html__( 'Enqueued Scripts Inventory', 'tuedion-cookie' ); ?> (<?php echo esc_html( (string) $scriptInventory['total'] ); ?>)</h2>
+					<h2><?php echo esc_html__( 'Enqueued Scripts Inventory', 'tuedion-cookie' ); ?> (<?php echo esc_html( (string) $script_inventory['total'] ); ?>)</h2>
 					<p class="description">
 						<?php echo esc_html__( 'Audit of all scripts registered in the WordPress execution pipeline and their consent enforcement status.', 'tuedion-cookie' ); ?>
 					</p>
@@ -264,7 +264,7 @@ final class Diagnostics_Page {
 						</thead>
 						<tbody>
 							<!-- Managed Scripts -->
-							<?php foreach ( $scriptInventory['managed'] as $item ) : ?>
+							<?php foreach ( $script_inventory['managed'] as $item ) : ?>
 								<tr>
 									<td><code><?php echo esc_html( $item['handle'] ); ?></code></td>
 									<td><span class="tdcc-badge" style="background:#dcfce7; color:#166534;"><?php echo esc_html__( 'Managed by Recipe', 'tuedion-cookie' ); ?> (<?php echo esc_html( $item['recipe'] ); ?>)</span></td>
@@ -274,7 +274,7 @@ final class Diagnostics_Page {
 							<?php endforeach; ?>
 
 							<!-- Core Scripts -->
-							<?php foreach ( $scriptInventory['core'] as $item ) : ?>
+							<?php foreach ( $script_inventory['core'] as $item ) : ?>
 								<tr>
 									<td><code><?php echo esc_html( $item['handle'] ); ?></code></td>
 									<td><span class="tdcc-badge" style="background:#f1f5f9; color:#475569;"><?php echo esc_html__( 'Core / Library (Exempt)', 'tuedion-cookie' ); ?></span></td>
@@ -284,7 +284,7 @@ final class Diagnostics_Page {
 							<?php endforeach; ?>
 
 							<!-- Functional Scripts -->
-							<?php foreach ( $scriptInventory['functional'] as $item ) : ?>
+							<?php foreach ( $script_inventory['functional'] as $item ) : ?>
 								<tr>
 									<td><code><?php echo esc_html( $item['handle'] ); ?></code></td>
 									<td><span class="tdcc-badge" style="background:#e0f2fe; color:#0369a1;"><?php echo esc_html__( 'Theme / Plugin UI', 'tuedion-cookie' ); ?></span></td>
@@ -305,13 +305,13 @@ final class Diagnostics_Page {
 						<?php echo esc_html__( 'Verification of pre-consent default signals, tag ordering in document head, and duplicate tag prevention.', 'tuedion-cookie' ); ?>
 					</p>
 
-					<?php if ( $siteKit['has_duplicate_risk'] ) : ?>
+					<?php if ( $site_kit['has_duplicate_risk'] ) : ?>
 						<div class="notice notice-warning tdcc-notice" style="margin: 1rem 0;">
-							<p><strong><?php echo esc_html__( 'Duplicate Site Kit Risk:', 'tuedion-cookie' ); ?></strong> <?php echo esc_html( $siteKit['warning_message'] ); ?></p>
+							<p><strong><?php echo esc_html__( 'Duplicate Site Kit Risk:', 'tuedion-cookie' ); ?></strong> <?php echo esc_html( $site_kit['warning_message'] ); ?></p>
 						</div>
 					<?php endif; ?>
 
-					<?php $gcmMapping = Gcm_Mapping::getActiveMapping(); ?>
+					<?php $gcm_mapping = Gcm_Mapping::getActiveMapping(); ?>
 					<table class="widefat striped" style="margin-top:1rem; max-width:700px;">
 						<thead>
 							<tr>
@@ -323,15 +323,15 @@ final class Diagnostics_Page {
 						<tbody>
 							<?php foreach ( Gcm_Mapping::ALL_SIGNALS as $sig ) : ?>
 								<?php
-								$cat       = $gcmMapping[ $sig ] ?? 'marketing';
-								$isGranted = ( $sig === 'security_storage' || $cat === 'necessary' );
+								$cat       = $gcm_mapping[ $sig ] ?? 'marketing';
+								$is_granted = ( $sig === 'security_storage' || $cat === 'necessary' );
 								?>
 								<tr>
 									<td><code><?php echo esc_html( $sig ); ?></code></td>
 									<td><strong><?php echo esc_html( $cat ); ?></strong></td>
 									<td>
-										<span class="tdcc-badge" style="<?php echo $isGranted ? 'background:#dcfce7;color:#166534;' : 'background:#fee2e2;color:#991b1b;'; ?>">
-											<?php echo esc_html( $isGranted ? 'GRANTED' : 'DENIED' ); ?>
+										<span class="tdcc-badge" style="<?php echo $is_granted ? 'background:#dcfce7;color:#166534;' : 'background:#fee2e2;color:#991b1b;'; ?>">
+											<?php echo esc_html( $is_granted ? 'GRANTED' : 'DENIED' ); ?>
 										</span>
 									</td>
 								</tr>
@@ -357,7 +357,7 @@ final class Diagnostics_Page {
 					</p>
 
 					<div style="margin: 1rem 0;">
-						<?php foreach ( $cacheReport['hints'] as $hint ) : ?>
+						<?php foreach ( $cache_report['hints'] as $hint ) : ?>
 							<div style="padding: 10px 14px; background:#f8fafc; border-left:4px solid #0284c7; margin-bottom:8px; font-size:13px;">
 								<?php echo esc_html( $hint ); ?>
 							</div>
@@ -369,7 +369,7 @@ final class Diagnostics_Page {
 						<?php echo esc_html__( 'These strings are injected into delay/defer/combine exclusion filters across all active optimizers:', 'tuedion-cookie' ); ?>
 					</p>
 					<ul>
-						<?php foreach ( $cacheReport['exclusions_summary'] as $pattern ) : ?>
+						<?php foreach ( $cache_report['exclusions_summary'] as $pattern ) : ?>
 							<li><code><?php echo esc_html( $pattern ); ?></code></li>
 						<?php endforeach; ?>
 					</ul>

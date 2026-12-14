@@ -44,7 +44,7 @@ final class Consent_Logs_Page {
 		}
 
 		$notice     = null;
-		$noticeType = 'success';
+		$notice_type = 'success';
 
 		// Handle Manual Purge
 		if ( isset( $_POST['tdcc_purge_all_logs'] ) && check_admin_referer( 'tdcc_purge_logs_action', 'tdcc_purge_nonce' ) ) {
@@ -54,34 +54,34 @@ final class Consent_Logs_Page {
 
 		// Filtering & Pagination
 		$page     = max( 1, isset( $_GET['paged'] ) ? absint( wp_unslash( $_GET['paged'] ) ) : 1 );
-		$perPage  = 25;
+		$per_page  = 25;
 		$search   = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
 		$action   = isset( $_GET['action_filter'] ) ? sanitize_key( wp_unslash( $_GET['action_filter'] ) ) : '';
 		$revision = isset( $_GET['rev_filter'] ) && $_GET['rev_filter'] !== '' ? absint( wp_unslash( $_GET['rev_filter'] ) ) : null;
 
-		$queryResult = Consent_Logger::queryLogs(
+		$query_result = Consent_Logger::queryLogs(
 			array(
 				'page'     => $page,
-				'per_page' => $perPage,
+				'per_page' => $per_page,
 				'search'   => $search,
 				'action'   => $action,
 				'revision' => $revision,
 			)
 		);
 
-		$items      = $queryResult['items'];
-		$total      = $queryResult['total'];
-		$totalPages = (int) ceil( $total / $perPage );
+		$items      = $query_result['items'];
+		$total      = $query_result['total'];
+		$total_pages = (int) ceil( $total / $per_page );
 
 		$stats            = Log_Cleaner::getLogStats();
-		$isLoggingEnabled = Consent_Logger::isLoggingEnabled();
-		$exportNonce      = wp_create_nonce( 'tdcc_export_logs_csv_nonce' );
+		$is_logging_enabled = Consent_Logger::isLoggingEnabled();
+		$export_nonce      = wp_create_nonce( 'tdcc_export_logs_csv_nonce' );
 		?>
 		<div class="wrap tdcc-admin-wrap">
 			<header class="tdcc-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
 				<h1><?php echo esc_html__( 'Tuedion Cookie — Consent Audit Logs', 'tuedion-cookie' ); ?></h1>
 				<div class="tdcc-header-actions" style="display:flex; gap:10px;">
-					<a href="<?php echo esc_url( admin_url( 'admin-post.php?action=tdcc_export_logs_csv&_wpnonce=' . $exportNonce ) ); ?>" download="tuedion-consent-logs-<?php echo esc_attr( gmdate( 'Y-m-d' ) ); ?>.csv" class="button button-secondary">
+					<a href="<?php echo esc_url( admin_url( 'admin-post.php?action=tdcc_export_logs_csv&_wpnonce=' . $export_nonce ) ); ?>" download="tuedion-consent-logs-<?php echo esc_attr( gmdate( 'Y-m-d' ) ); ?>.csv" class="button button-secondary">
 						<span class="dashicons dashicons-download" style="vertical-align: text-bottom; margin-right: 4px;"></span>
 						<?php echo esc_html__( 'Export to CSV', 'tuedion-cookie' ); ?>
 					</a>
@@ -89,12 +89,12 @@ final class Consent_Logs_Page {
 			</header>
 
 			<?php if ( $notice !== null ) : ?>
-				<div class="notice notice-<?php echo esc_attr( $noticeType ); ?> is-dismissible tdcc-notice">
+				<div class="notice notice-<?php echo esc_attr( $notice_type ); ?> is-dismissible tdcc-notice">
 					<p><?php echo esc_html( $notice ); ?></p>
 				</div>
 			<?php endif; ?>
 
-			<?php if ( ! $isLoggingEnabled ) : ?>
+			<?php if ( ! $is_logging_enabled ) : ?>
 				<div class="notice notice-info tdcc-notice">
 					<p>
 						<strong><?php echo esc_html__( 'Consent Logging is Currently OFF:', 'tuedion-cookie' ); ?></strong>
@@ -109,7 +109,7 @@ final class Consent_Logs_Page {
 				<div class="tdcc-card" style="margin:0; padding:1.25rem;">
 					<div style="font-size:12px; color:#64748b; font-weight:600; text-transform:uppercase;"><?php echo esc_html__( 'Logging Status', 'tuedion-cookie' ); ?></div>
 					<div style="font-size:20px; font-weight:700; margin-top:4px;">
-						<?php if ( $isLoggingEnabled ) : ?>
+						<?php if ( $is_logging_enabled ) : ?>
 							<span style="color:#16a34a;"><?php echo esc_html__( 'Active (Minimal/Cleanable)', 'tuedion-cookie' ); ?></span>
 						<?php else : ?>
 							<span style="color:#dc2626;"><?php echo esc_html__( 'Disabled (Zero DB Writes)', 'tuedion-cookie' ); ?></span>
@@ -177,8 +177,8 @@ final class Consent_Logs_Page {
 						<?php else : ?>
 							<?php foreach ( $items as $row ) : ?>
 								<?php
-								$categoriesList = json_decode( (string) $row['categories'], true );
-								$categoriesStr  = is_array( $categoriesList ) ? implode( ', ', $categoriesList ) : (string) $row['categories'];
+								$categories_list = json_decode( (string) $row['categories'], true );
+								$categories_str  = is_array( $categories_list ) ? implode( ', ', $categories_list ) : (string) $row['categories'];
 								?>
 								<tr>
 									<td><code>#<?php echo esc_html( (string) $row['id'] ); ?></code></td>
@@ -188,7 +188,7 @@ final class Consent_Logs_Page {
 											<?php echo esc_html( (string) $row['action'] ); ?>
 										</span>
 									</td>
-									<td><strong><?php echo esc_html( $categoriesStr ); ?></strong></td>
+									<td><strong><?php echo esc_html( $categories_str ); ?></strong></td>
 									<td><code>v<?php echo esc_html( (string) $row['revision'] ); ?></code></td>
 									<td><code><?php echo esc_html( (string) $row['anonymized_ip'] ); ?></code></td>
 									<td><?php echo esc_html( (string) $row['created_at'] ); ?></td>
@@ -200,7 +200,7 @@ final class Consent_Logs_Page {
 			</div>
 
 			<!-- Pagination -->
-			<?php if ( $totalPages > 1 ) : ?>
+			<?php if ( $total_pages > 1 ) : ?>
 				<div class="tablenav" style="margin-top:1rem;">
 					<div class="tablenav-pages">
 						<?php /* translators: %s: Formatted number of records */ ?>
@@ -213,7 +213,7 @@ final class Consent_Logs_Page {
 									'format'    => '',
 									'prev_text' => '&laquo;',
 									'next_text' => '&raquo;',
-									'total'     => $totalPages,
+									'total'     => $total_pages,
 									'current'   => $page,
 								)
 							)
@@ -261,10 +261,10 @@ final class Consent_Logs_Page {
 		}
 
 		global $wpdb;
-		$tableName = esc_sql( \Tuedion\CookieConsent\Logs\Consent_Log_Table::getTableName() );
+		$table_name = esc_sql( \Tuedion\CookieConsent\Logs\Consent_Log_Table::getTableName() );
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name cannot be prepared in SQL.
-		$rows     = $wpdb->get_results( "SELECT * FROM {$tableName} ORDER BY id DESC LIMIT 50000", ARRAY_A );
+		$rows     = $wpdb->get_results( "SELECT * FROM {$table_name} ORDER BY id DESC LIMIT 50000", ARRAY_A );
 		$filename = 'tuedion-consent-logs-' . gmdate( 'Y-m-d' ) . '.csv';
 
 		header( 'Content-Description: File Transfer' );

@@ -52,10 +52,10 @@ final class Wizard_Page {
 		Repository::updateSettings( $settings );
 		Compiler::clearCache();
 
-		$redirectUrl = admin_url( 'admin.php?page=tuedion-cookie&wizard_completed=1' );
+		$redirect_url = admin_url( 'admin.php?page=tuedion-cookie&wizard_completed=1' );
 
 		if ( ! headers_sent() ) {
-			wp_safe_redirect( $redirectUrl );
+			wp_safe_redirect( $redirect_url );
 			exit;
 		}
 	}

@@ -22,21 +22,21 @@ final class Experience_Page {
 		}
 
 		$notice     = null;
-		$noticeType = 'success';
+		$notice_type = 'success';
 
-		$allowedTabs = array( 'tab-banner', 'tab-preferences', 'tab-theme', 'tab-trigger', 'tab-revision' );
-		$activeTab   = sanitize_key( (string) ( $_POST['active_tab'] ?? $_GET['tab'] ?? 'tab-banner' ) );
-		if ( ! in_array( $activeTab, $allowedTabs, true ) ) {
-			$activeTab = 'tab-banner';
+		$allowed_tabs = array( 'tab-banner', 'tab-preferences', 'tab-theme', 'tab-trigger', 'tab-revision' );
+		$active_tab   = sanitize_key( (string) ( $_POST['active_tab'] ?? $_GET['tab'] ?? 'tab-banner' ) );
+		if ( ! in_array( $active_tab, $allowed_tabs, true ) ) {
+			$active_tab = 'tab-banner';
 		}
 
 		// Handle Form Submission (Save Draft or Publish)
 		if ( isset( $_POST['tuedion_experience_save'] ) && check_admin_referer( 'tuedion_experience_action', 'tuedion_experience_nonce' ) ) {
 			$settings = Repository::getSettings();
 
-			$actionType         = sanitize_key( (string) ( $_POST['action_type_btn'] ?? $_POST['action_type'] ?? 'draft' ) );
-			$isPublish          = ( $actionType === 'publish' );
-			$settings['status'] = $isPublish ? Schema::STATUS_ENABLED : Schema::STATUS_DRAFT;
+			$action_type         = sanitize_key( (string) ( $_POST['action_type_btn'] ?? $_POST['action_type'] ?? 'draft' ) );
+			$is_publish          = ( $action_type === 'publish' );
+			$settings['status'] = $is_publish ? Schema::STATUS_ENABLED : Schema::STATUS_DRAFT;
 
 			// Revision bump
 			if ( ! empty( $_POST['bump_revision'] ) ) {
@@ -55,35 +55,35 @@ final class Experience_Page {
 			$settings['preferences']['position'] = sanitize_text_field( wp_unslash( (string) ( $_POST['pref_position'] ?? 'right' ) ) );
 
 			// Theme options (robust hex text vs color picker sync)
-			$rawTheme = array(
+			$raw_theme = array(
 				'preset' => sanitize_text_field( wp_unslash( (string) ( $_POST['theme_preset'] ?? 'light' ) ) ),
 			);
-			foreach ( Theme_Manager::COLOR_TOKENS as $token => $defaultHex ) {
-				$rawHex   = isset( $_POST[ $token . '_hex' ] ) ? sanitize_text_field( wp_unslash( $_POST[ $token . '_hex' ] ) ) : '';
-				$rawCol   = isset( $_POST[ $token ] ) ? sanitize_text_field( wp_unslash( $_POST[ $token ] ) ) : '';
-				$hexVal   = trim( $rawHex );
-				$colorVal = trim( $rawCol );
+			foreach ( Theme_Manager::COLOR_TOKENS as $token => $default_hex ) {
+				$raw_hex   = isset( $_POST[ $token . '_hex' ] ) ? sanitize_text_field( wp_unslash( $_POST[ $token . '_hex' ] ) ) : '';
+				$raw_col   = isset( $_POST[ $token ] ) ? sanitize_text_field( wp_unslash( $_POST[ $token ] ) ) : '';
+				$hex_val   = trim( $raw_hex );
+				$color_val = trim( $raw_col );
 
-				if ( $hexVal !== '' && $hexVal[0] !== '#' ) {
-					$hexVal = '#' . $hexVal;
+				if ( $hex_val !== '' && $hex_val[0] !== '#' ) {
+					$hex_val = '#' . $hex_val;
 				}
-				if ( $colorVal !== '' && $colorVal[0] !== '#' ) {
-					$colorVal = '#' . $colorVal;
+				if ( $color_val !== '' && $color_val[0] !== '#' ) {
+					$color_val = '#' . $color_val;
 				}
 
-				$validHex   = sanitize_hex_color( $hexVal );
-				$validColor = sanitize_hex_color( $colorVal );
+				$valid_hex   = sanitize_hex_color( $hex_val );
+				$valid_color = sanitize_hex_color( $color_val );
 
-				if ( ! empty( $validHex ) ) {
-					$chosen = $validHex;
-				} elseif ( ! empty( $validColor ) ) {
-					$chosen = $validColor;
+				if ( ! empty( $valid_hex ) ) {
+					$chosen = $valid_hex;
+				} elseif ( ! empty( $valid_color ) ) {
+					$chosen = $valid_color;
 				} else {
-					$chosen = $defaultHex;
+					$chosen = $default_hex;
 				}
-				$rawTheme[ $token ] = $chosen;
+				$raw_theme[ $token ] = $chosen;
 			}
-			$settings['theme'] = Theme_Manager::resolve( $rawTheme );
+			$settings['theme'] = Theme_Manager::resolve( $raw_theme );
 
 			// Trigger options
 			$settings['trigger']['enabled']           = ! empty( $_POST['trigger_enabled'] );
@@ -118,12 +118,12 @@ final class Experience_Page {
 				Repository::updateSettings( $validation['sanitized'] );
 				Compiler::clearCache();
 
-				$notice = $isPublish
+				$notice = $is_publish
 					? esc_html__( 'Configuration published successfully and is now active on frontend.', 'tuedion-cookie' )
 					: esc_html__( 'Draft configuration saved. You can preview changes below.', 'tuedion-cookie' );
 			} else {
 				$notice     = implode( '<br>', $validation['errors'] );
-				$noticeType = 'error';
+				$notice_type = 'error';
 			}
 		}
 
@@ -153,39 +153,39 @@ final class Experience_Page {
 			</header>
 
 			<?php if ( $notice !== null ) : ?>
-				<div class="notice notice-<?php echo esc_attr( $noticeType ); ?> is-dismissible tdcc-notice">
+				<div class="notice notice-<?php echo esc_attr( $notice_type ); ?> is-dismissible tdcc-notice">
 					<p><?php echo wp_kses_post( $notice ); ?></p>
 				</div>
 			<?php endif; ?>
 
 			<form method="post" action="" id="tdcc-experience-form" class="tdcc-split-layout">
 				<?php wp_nonce_field( 'tuedion_experience_action', 'tuedion_experience_nonce' ); ?>
-				<input type="hidden" name="active_tab" id="tdcc-active-tab" value="<?php echo esc_attr( $activeTab ); ?>">
+				<input type="hidden" name="active_tab" id="tdcc-active-tab" value="<?php echo esc_attr( $active_tab ); ?>">
 				<input type="hidden" name="action_type" id="tdcc-action-type" value="draft">
 				<input type="hidden" name="tuedion_experience_save" value="1">
 
 				<!-- Left Column: Form & Configuration Tabs (55%) -->
 				<div class="tdcc-editor-column">
 					<nav class="tdcc-tabs" role="tablist">
-						<button type="button" class="tdcc-tab <?php echo ( $activeTab === 'tab-banner' ) ? 'is-active' : ''; ?>" data-target="tab-banner" role="tab">
+						<button type="button" class="tdcc-tab <?php echo ( $active_tab === 'tab-banner' ) ? 'is-active' : ''; ?>" data-target="tab-banner" role="tab">
 							<?php echo esc_html__( 'Banner Editor', 'tuedion-cookie' ); ?>
 						</button>
-						<button type="button" class="tdcc-tab <?php echo ( $activeTab === 'tab-preferences' ) ? 'is-active' : ''; ?>" data-target="tab-preferences" role="tab">
+						<button type="button" class="tdcc-tab <?php echo ( $active_tab === 'tab-preferences' ) ? 'is-active' : ''; ?>" data-target="tab-preferences" role="tab">
 							<?php echo esc_html__( 'Preferences Modal', 'tuedion-cookie' ); ?>
 						</button>
-						<button type="button" class="tdcc-tab <?php echo ( $activeTab === 'tab-theme' ) ? 'is-active' : ''; ?>" data-target="tab-theme" role="tab">
+						<button type="button" class="tdcc-tab <?php echo ( $active_tab === 'tab-theme' ) ? 'is-active' : ''; ?>" data-target="tab-theme" role="tab">
 							<?php echo esc_html__( 'Theme & Styling', 'tuedion-cookie' ); ?>
 						</button>
-						<button type="button" class="tdcc-tab <?php echo ( $activeTab === 'tab-trigger' ) ? 'is-active' : ''; ?>" data-target="tab-trigger" role="tab">
+						<button type="button" class="tdcc-tab <?php echo ( $active_tab === 'tab-trigger' ) ? 'is-active' : ''; ?>" data-target="tab-trigger" role="tab">
 							<?php echo esc_html__( 'Privacy Trigger', 'tuedion-cookie' ); ?>
 						</button>
-						<button type="button" class="tdcc-tab <?php echo ( $activeTab === 'tab-revision' ) ? 'is-active' : ''; ?>" data-target="tab-revision" role="tab">
+						<button type="button" class="tdcc-tab <?php echo ( $active_tab === 'tab-revision' ) ? 'is-active' : ''; ?>" data-target="tab-revision" role="tab">
 							<?php echo esc_html__( 'Revision & Policy', 'tuedion-cookie' ); ?>
 						</button>
 					</nav>
 
 					<!-- Tab 1: Banner Editor -->
-					<div id="tab-banner" class="tdcc-tab-pane <?php echo ( $activeTab === 'tab-banner' ) ? 'is-active' : ''; ?> tdcc-card" role="tabpanel">
+					<div id="tab-banner" class="tdcc-tab-pane <?php echo ( $active_tab === 'tab-banner' ) ? 'is-active' : ''; ?> tdcc-card" role="tabpanel">
 						<h2><?php echo esc_html__( 'Consent Banner Appearance', 'tuedion-cookie' ); ?></h2>
 						<table class="form-table" role="presentation">
 							<tbody>
@@ -240,7 +240,7 @@ final class Experience_Page {
 					</div>
 
 					<!-- Tab 2: Preferences Modal -->
-					<div id="tab-preferences" class="tdcc-tab-pane <?php echo ( $activeTab === 'tab-preferences' ) ? 'is-active' : ''; ?> tdcc-card" role="tabpanel">
+					<div id="tab-preferences" class="tdcc-tab-pane <?php echo ( $active_tab === 'tab-preferences' ) ? 'is-active' : ''; ?> tdcc-card" role="tabpanel">
 						<h2><?php echo esc_html__( 'Preferences Modal Configuration', 'tuedion-cookie' ); ?></h2>
 						<table class="form-table" role="presentation">
 							<tbody>
@@ -268,7 +268,7 @@ final class Experience_Page {
 					</div>
 
 					<!-- Tab 3: Theme & Styling -->
-					<div id="tab-theme" class="tdcc-tab-pane <?php echo ( $activeTab === 'tab-theme' ) ? 'is-active' : ''; ?> tdcc-card" role="tabpanel">
+					<div id="tab-theme" class="tdcc-tab-pane <?php echo ( $active_tab === 'tab-theme' ) ? 'is-active' : ''; ?> tdcc-card" role="tabpanel">
 						<h2><?php echo esc_html__( 'Design Presets & Complete Color Customization', 'tuedion-cookie' ); ?></h2>
 						<p class="description">
 							<?php echo esc_html__( 'Select a curated design preset or customize each color surface individually. Choosing a preset immediately populates all color fields below.', 'tuedion-cookie' ); ?>
@@ -279,9 +279,9 @@ final class Experience_Page {
 								<?php echo esc_html__( 'Active Theme Preset:', 'tuedion-cookie' ); ?>
 							</label>
 							<select name="theme_preset" id="theme_preset" class="regular-text tdcc-live-field" style="font-weight: 600;">
-								<?php foreach ( Theme_Manager::getPresets() as $presetKey => $presetData ) : ?>
-									<option value="<?php echo esc_attr( $presetKey ); ?>" <?php selected( $theme['preset'] ?? '', $presetKey ); ?>>
-										<?php echo esc_html( $presetData['name'] ); ?>
+								<?php foreach ( Theme_Manager::getPresets() as $preset_key => $preset_data ) : ?>
+									<option value="<?php echo esc_attr( $preset_key ); ?>" <?php selected( $theme['preset'] ?? '', $preset_key ); ?>>
+										<?php echo esc_html( $preset_data['name'] ); ?>
 									</option>
 								<?php endforeach; ?>
 							</select>
@@ -408,7 +408,7 @@ final class Experience_Page {
 					</div>
 
 					<!-- Tab 4: Persistent Privacy Trigger -->
-					<div id="tab-trigger" class="tdcc-tab-pane <?php echo ( $activeTab === 'tab-trigger' ) ? 'is-active' : ''; ?> tdcc-card" role="tabpanel">
+					<div id="tab-trigger" class="tdcc-tab-pane <?php echo ( $active_tab === 'tab-trigger' ) ? 'is-active' : ''; ?> tdcc-card" role="tabpanel">
 						<h2><?php echo esc_html__( 'Persistent Privacy Trigger Button', 'tuedion-cookie' ); ?></h2>
 						<p class="description">
 							<?php echo esc_html__( 'Consent is reversible. This button stays accessible after visitors make a choice, allowing them to re-open preferences at any time.', 'tuedion-cookie' ); ?>
@@ -507,7 +507,7 @@ final class Experience_Page {
 					</div>
 
 					<!-- Tab 5: Revision & Policy -->
-					<div id="tab-revision" class="tdcc-tab-pane <?php echo ( $activeTab === 'tab-revision' ) ? 'is-active' : ''; ?> tdcc-card" role="tabpanel">
+					<div id="tab-revision" class="tdcc-tab-pane <?php echo ( $active_tab === 'tab-revision' ) ? 'is-active' : ''; ?> tdcc-card" role="tabpanel">
 						<h2><?php echo esc_html__( 'Consent Revision & Governance', 'tuedion-cookie' ); ?></h2>
 						<div class="tdcc-warning-box">
 							<strong><?php echo esc_html__( 'Current Published Revision:', 'tuedion-cookie' ); ?> <?php echo esc_html( (string) $revision ); ?></strong>
@@ -613,9 +613,9 @@ final class Experience_Page {
 							<div class="tdcc-toolbar-group tdcc-toolbar-preset-group" aria-label="Theme Preset">
 								<span class="dashicons dashicons-art" title="<?php echo esc_attr__( 'Theme Preset', 'tuedion-cookie' ); ?>"></span>
 								<select id="tdcc-preview-preset-select" class="tdcc-preview-preset-select" title="<?php echo esc_attr__( 'Switch Preset Live', 'tuedion-cookie' ); ?>">
-									<?php foreach ( Theme_Manager::getPresets() as $presetKey => $presetData ) : ?>
-										<option value="<?php echo esc_attr( $presetKey ); ?>" <?php selected( $theme['preset'] ?? '', $presetKey ); ?>>
-											<?php echo esc_html( $presetData['name'] ); ?>
+									<?php foreach ( Theme_Manager::getPresets() as $preset_key => $preset_data ) : ?>
+										<option value="<?php echo esc_attr( $preset_key ); ?>" <?php selected( $theme['preset'] ?? '', $preset_key ); ?>>
+											<?php echo esc_html( $preset_data['name'] ); ?>
 										</option>
 									<?php endforeach; ?>
 								</select>

@@ -32,22 +32,22 @@ final class Categories_Page {
 			wp_send_json_error( array( 'message' => esc_html__( 'Unauthorized permission.', 'tuedion-cookie' ) ), 403 );
 		}
 
-		$presetKey = sanitize_key( (string) ( $_POST['preset_key'] ?? '' ) );
-		if ( $presetKey === '' ) {
+		$preset_key = sanitize_key( (string) ( $_POST['preset_key'] ?? '' ) );
+		if ( $preset_key === '' ) {
 			wp_send_json_error( array( 'message' => esc_html__( 'Invalid service preset identifier.', 'tuedion-cookie' ) ) );
 		}
 
-		$allRecipes = Recipe_Registry::getAll();
-		$recipe     = $allRecipes[ $presetKey ] ?? null;
+		$all_recipes = Recipe_Registry::getAll();
+		$recipe     = $all_recipes[ $preset_key ] ?? null;
 
 		// If not in standard recipes, check detected services from Cookie_Scanner
 		if ( $recipe === null ) {
-			$scanResults      = Cookie_Scanner::getResults();
-			$detectedServices = (array) ( $scanResults['detected_services'] ?? array() );
-			if ( isset( $detectedServices[ $presetKey ] ) ) {
-				$ds     = $detectedServices[ $presetKey ];
+			$scan_results      = Cookie_Scanner::getResults();
+			$detectedServices = (array) ( $scan_results['detected_services'] ?? array() );
+			if ( isset( $detectedServices[ $preset_key ] ) ) {
+				$ds     = $detectedServices[ $preset_key ];
 				$recipe = array(
-					'name'        => $ds['name'] ?? $presetKey,
+					'name'        => $ds['name'] ?? $preset_key,
 					'category'    => $ds['category'] ?? 'marketing',
 					'auto_clear'  => $ds['auto_clear'] ?? array(),
 					'description' => $ds['description'] ?? '',
@@ -60,41 +60,41 @@ final class Categories_Page {
 		}
 
 		$settings         = Repository::getSettings();
-		$existingServices = $settings['services'] ?? array();
+		$existing_services = $settings['services'] ?? array();
 
-		foreach ( $existingServices as $es ) {
-			if ( ( $es['id'] ?? '' ) === $presetKey ) {
+		foreach ( $existing_services as $es ) {
+			if ( ( $es['id'] ?? '' ) === $preset_key ) {
 				wp_send_json_success(
 					array(
 						'already_exists' => true,
 						/* translators: %s: Service name */
-						'message'        => sprintf( esc_html__( 'Service "%s" is already configured.', 'tuedion-cookie' ), $recipe['name'] ?? $presetKey ),
+						'message'        => sprintf( esc_html__( 'Service "%s" is already configured.', 'tuedion-cookie' ), $recipe['name'] ?? $preset_key ),
 						'service'        => $es,
-						'preset_key'     => $presetKey,
+						'preset_key'     => $preset_key,
 					)
 				);
 				return;
 			}
 		}
 
-		$cleanCookies = array();
+		$clean_cookies = array();
 		foreach ( (array) ( $recipe['auto_clear'] ?? array() ) as $pat ) {
-			$cleanPat = str_replace( array( '/^', '/', '\\' ), '', (string) $pat );
-			if ( $cleanPat !== '' ) {
-				$cleanCookies[] = $cleanPat;
+			$clean_pat = str_replace( array( '/^', '/', '\\' ), '', (string) $pat );
+			if ( $clean_pat !== '' ) {
+				$clean_cookies[] = $clean_pat;
 			}
 		}
 
-		$newService = array(
-			'id'          => $presetKey,
-			'label'       => $recipe['name'] ?? $presetKey,
+		$new_service = array(
+			'id'          => $preset_key,
+			'label'       => $recipe['name'] ?? $preset_key,
 			'category'    => $recipe['category'] ?? 'marketing',
-			'cookies'     => $cleanCookies,
+			'cookies'     => $clean_cookies,
 			'description' => $recipe['description'] ?? '',
 		);
 
-		$existingServices[]   = $newService;
-		$settings['services'] = $existingServices;
+		$existing_services[]   = $new_service;
+		$settings['services'] = $existing_services;
 
 		$val = Validator::validate( $settings );
 		if ( $val['valid'] ) {
@@ -104,11 +104,11 @@ final class Categories_Page {
 		}
 		Compiler::clearCache();
 
-		$deleteUrl = wp_nonce_url(
+		$delete_url = wp_nonce_url(
 			add_query_arg(
 				array(
 					'action' => 'delete_svc',
-					'svc_id' => $presetKey,
+					'svc_id' => $preset_key,
 				),
 				admin_url( 'admin.php?page=tuedion-cookie-categories' )
 			),
@@ -116,15 +116,15 @@ final class Categories_Page {
 		);
 
 		/* translators: %s: Service name */
-		$addedMsg = sprintf( esc_html__( 'Service "%s" added to your cookie preferences.', 'tuedion-cookie' ), $newService['label'] );
+		$added_msg = sprintf( esc_html__( 'Service "%s" added to your cookie preferences.', 'tuedion-cookie' ), $new_service['label'] );
 
 		wp_send_json_success(
 			array(
-				'message'        => $addedMsg,
-				'service'        => $newService,
-				'preset_key'     => $presetKey,
-				'delete_url'     => $deleteUrl,
-				'total_services' => count( $existingServices ),
+				'message'        => $added_msg,
+				'service'        => $new_service,
+				'preset_key'     => $preset_key,
+				'delete_url'     => $delete_url,
+				'total_services' => count( $existing_services ),
 			)
 		);
 	}
@@ -139,29 +139,29 @@ final class Categories_Page {
 			wp_send_json_error( array( 'message' => esc_html__( 'Unauthorized permission.', 'tuedion-cookie' ) ), 403 );
 		}
 
-		$svcId = sanitize_key( (string) ( $_POST['service_id'] ?? '' ) );
-		if ( $svcId === '' ) {
+		$svc_id = sanitize_key( (string) ( $_POST['service_id'] ?? '' ) );
+		if ( $svc_id === '' ) {
 			wp_send_json_error( array( 'message' => esc_html__( 'Invalid service identifier.', 'tuedion-cookie' ) ) );
 		}
 
 		$settings         = Repository::getSettings();
 		$services         = $settings['services'] ?? array();
-		$foundCat         = null;
-		$filteredServices = array();
+		$found_cat         = null;
+		$filtered_services = array();
 
 		foreach ( $services as $s ) {
-			if ( ( $s['id'] ?? '' ) === $svcId ) {
-				$foundCat = $s['category'] ?? null;
+			if ( ( $s['id'] ?? '' ) === $svc_id ) {
+				$found_cat = $s['category'] ?? null;
 			} else {
-				$filteredServices[] = $s;
+				$filtered_services[] = $s;
 			}
 		}
 
-		if ( $foundCat === null ) {
+		if ( $found_cat === null ) {
 			wp_send_json_error( array( 'message' => esc_html__( 'Service not found in configuration.', 'tuedion-cookie' ) ) );
 		}
 
-		$settings['services'] = array_values( $filteredServices );
+		$settings['services'] = array_values( $filtered_services );
 		Repository::updateSettings( $settings );
 		\Tuedion\CookieConsent\I18n\Translation_Manager::purgeCustomCookieTables();
 		Compiler::clearCache();
@@ -170,8 +170,8 @@ final class Categories_Page {
 		wp_send_json_success(
 			array(
 				'message'        => esc_html__( 'Service removed from cookie preferences.', 'tuedion-cookie' ),
-				'service_id'     => $svcId,
-				'category'       => $foundCat,
+				'service_id'     => $svc_id,
+				'category'       => $found_cat,
 				'total_services' => count( $settings['services'] ),
 			)
 		);
@@ -183,27 +183,27 @@ final class Categories_Page {
 		}
 
 		$notice     = null;
-		$noticeType = 'success';
+		$notice_type = 'success';
 
 		// 1. Handle Add / Edit Category
 		if ( isset( $_POST['tuedion_save_category'] ) && check_admin_referer( 'tuedion_category_action', 'tuedion_category_nonce' ) ) {
-			$catId      = sanitize_key( wp_unslash( (string) ( $_POST['cat_id'] ?? '' ) ) );
-			$catLabel   = sanitize_text_field( wp_unslash( (string) ( $_POST['cat_label'] ?? '' ) ) );
-			$catDesc    = wp_kses_post( wp_unslash( (string) ( $_POST['cat_description'] ?? '' ) ) );
-			$isReadOnly = ! empty( $_POST['cat_read_only'] ) || $catId === 'necessary';
-			$isEnabled  = $isReadOnly || ! empty( $_POST['cat_enabled'] );
+			$cat_id      = sanitize_key( wp_unslash( (string) ( $_POST['cat_id'] ?? '' ) ) );
+			$cat_label   = sanitize_text_field( wp_unslash( (string) ( $_POST['cat_label'] ?? '' ) ) );
+			$cat_desc    = wp_kses_post( wp_unslash( (string) ( $_POST['cat_description'] ?? '' ) ) );
+			$is_read_only = ! empty( $_POST['cat_read_only'] ) || $cat_id === 'necessary';
+			$is_enabled  = $is_read_only || ! empty( $_POST['cat_enabled'] );
 
-			if ( ! empty( $catId ) && ! empty( $catLabel ) ) {
+			if ( ! empty( $cat_id ) && ! empty( $cat_label ) ) {
 				$settings   = Repository::getSettings();
 				$categories = $settings['categories'] ?? array();
 				$found      = false;
 
 				foreach ( $categories as &$cat ) {
-					if ( $cat['id'] === $catId ) {
-						$cat['label']       = $catLabel;
-						$cat['description'] = $catDesc;
-						$cat['readOnly']    = $isReadOnly;
-						$cat['enabled']     = $isEnabled;
+					if ( $cat['id'] === $cat_id ) {
+						$cat['label']       = $cat_label;
+						$cat['description'] = $cat_desc;
+						$cat['readOnly']    = $is_read_only;
+						$cat['enabled']     = $is_enabled;
 						$found              = true;
 						break;
 					}
@@ -212,11 +212,11 @@ final class Categories_Page {
 
 				if ( ! $found ) {
 					$categories[] = array(
-						'id'          => $catId,
-						'label'       => $catLabel,
-						'description' => $catDesc,
-						'readOnly'    => $isReadOnly,
-						'enabled'     => $isEnabled,
+						'id'          => $cat_id,
+						'label'       => $cat_label,
+						'description' => $cat_desc,
+						'readOnly'    => $is_read_only,
+						'enabled'     => $is_enabled,
 						'autoClear'   => array(),
 					);
 				}
@@ -229,7 +229,7 @@ final class Categories_Page {
 					$notice = esc_html__( 'Category saved successfully.', 'tuedion-cookie' );
 				} else {
 					$notice     = implode( ' ', $val['errors'] );
-					$noticeType = 'error';
+					$notice_type = 'error';
 				}
 			}
 		}
@@ -237,16 +237,16 @@ final class Categories_Page {
 		// 2. Handle Delete Category
 		if ( isset( $_GET['action'], $_GET['cat_id'] ) && $_GET['action'] === 'delete_cat' ) {
 			check_admin_referer( 'tuedion_delete_category' );
-			$delId = sanitize_key( $_GET['cat_id'] );
+			$del_id = sanitize_key( $_GET['cat_id'] );
 
-			if ( $delId === 'necessary' ) {
+			if ( $del_id === 'necessary' ) {
 				$notice     = esc_html__( 'The "necessary" category is strictly required by consent regulations and cannot be deleted.', 'tuedion-cookie' );
-				$noticeType = 'error';
+				$notice_type = 'error';
 			} else {
 				$settings               = Repository::getSettings();
-				$settings['categories'] = array_values( array_filter( $settings['categories'], fn( $c ) => $c['id'] !== $delId ) );
+				$settings['categories'] = array_values( array_filter( $settings['categories'], fn( $c ) => $c['id'] !== $del_id ) );
 				// Remove orphaned services
-				$settings['services'] = array_values( array_filter( $settings['services'], fn( $s ) => ( $s['category'] ?? '' ) !== $delId ) );
+				$settings['services'] = array_values( array_filter( $settings['services'], fn( $s ) => ( $s['category'] ?? '' ) !== $del_id ) );
 
 				$val = Validator::validate( $settings );
 				if ( $val['valid'] ) {
@@ -268,28 +268,28 @@ final class Categories_Page {
 				Repository::updateSettings( $val['sanitized'] );
 				Compiler::clearCache();
 				$notice     = esc_html__( 'Categories have been reset to their default values.', 'tuedion-cookie' );
-				$noticeType = 'success';
+				$notice_type = 'success';
 			}
 		}
 
 		// 3. Handle Add / Edit Service
 		if ( isset( $_POST['tuedion_save_service'] ) && check_admin_referer( 'tuedion_service_action', 'tuedion_service_nonce' ) ) {
-			$svcId       = sanitize_key( wp_unslash( (string) ( $_POST['svc_id'] ?? '' ) ) );
-			$svcLabel    = sanitize_text_field( wp_unslash( (string) ( $_POST['svc_label'] ?? '' ) ) );
-			$svcCategory = sanitize_key( wp_unslash( (string) ( $_POST['svc_category'] ?? '' ) ) );
-			$rawCookies  = sanitize_text_field( wp_unslash( (string) ( $_POST['svc_cookies'] ?? '' ) ) );
-			$cookiesList = array_values( array_filter( array_map( 'trim', explode( ',', $rawCookies ) ) ) );
+			$svc_id       = sanitize_key( wp_unslash( (string) ( $_POST['svc_id'] ?? '' ) ) );
+			$svc_label    = sanitize_text_field( wp_unslash( (string) ( $_POST['svc_label'] ?? '' ) ) );
+			$svc_category = sanitize_key( wp_unslash( (string) ( $_POST['svc_category'] ?? '' ) ) );
+			$raw_cookies  = sanitize_text_field( wp_unslash( (string) ( $_POST['svc_cookies'] ?? '' ) ) );
+			$cookies_list = array_values( array_filter( array_map( 'trim', explode( ',', $raw_cookies ) ) ) );
 
-			if ( ! empty( $svcId ) && ! empty( $svcLabel ) && ! empty( $svcCategory ) ) {
+			if ( ! empty( $svc_id ) && ! empty( $svc_label ) && ! empty( $svc_category ) ) {
 				$settings = Repository::getSettings();
 				$services = $settings['services'] ?? array();
 				$found    = false;
 
 				foreach ( $services as &$svc ) {
-					if ( $svc['id'] === $svcId ) {
-						$svc['label']    = $svcLabel;
-						$svc['category'] = $svcCategory;
-						$svc['cookies']  = $cookiesList;
+					if ( $svc['id'] === $svc_id ) {
+						$svc['label']    = $svc_label;
+						$svc['category'] = $svc_category;
+						$svc['cookies']  = $cookies_list;
 						$found           = true;
 						break;
 					}
@@ -298,10 +298,10 @@ final class Categories_Page {
 
 				if ( ! $found ) {
 					$services[] = array(
-						'id'       => $svcId,
-						'label'    => $svcLabel,
-						'category' => $svcCategory,
-						'cookies'  => $cookiesList,
+						'id'       => $svc_id,
+						'label'    => $svc_label,
+						'category' => $svc_category,
+						'cookies'  => $cookies_list,
 					);
 				}
 
@@ -313,7 +313,7 @@ final class Categories_Page {
 					$notice = esc_html__( 'Service saved successfully.', 'tuedion-cookie' );
 				} else {
 					$notice     = implode( ' ', $val['errors'] );
-					$noticeType = 'error';
+					$notice_type = 'error';
 				}
 			}
 		}
@@ -321,9 +321,9 @@ final class Categories_Page {
 		// 4. Handle Delete Service
 		if ( isset( $_GET['action'], $_GET['svc_id'] ) && $_GET['action'] === 'delete_svc' ) {
 			check_admin_referer( 'tuedion_delete_service' );
-			$delSvcId             = sanitize_key( $_GET['svc_id'] );
+			$del_svc_id             = sanitize_key( $_GET['svc_id'] );
 			$settings             = Repository::getSettings();
-			$settings['services'] = array_values( array_filter( $settings['services'], fn( $s ) => $s['id'] !== $delSvcId ) );
+			$settings['services'] = array_values( array_filter( $settings['services'], fn( $s ) => $s['id'] !== $del_svc_id ) );
 			Repository::updateSettings( $settings );
 			\Tuedion\CookieConsent\I18n\Translation_Manager::purgeCustomCookieTables();
 			Compiler::clearCache();
@@ -333,64 +333,64 @@ final class Categories_Page {
 
 		// 5. Handle Run Site Scan
 		if ( isset( $_POST['tuedion_run_scanner'] ) && check_admin_referer( 'tuedion_scanner_action', 'tuedion_scanner_nonce' ) ) {
-			$scanResult  = Cookie_Scanner::scan( true );
-			$svcCount    = (int) ( $scanResult['stats']['detected_services_count'] ?? 0 );
-			$cookieCount = (int) ( $scanResult['stats']['detected_cookies_count'] ?? 0 );
+			$scan_result  = Cookie_Scanner::scan( true );
+			$svc_count    = (int) ( $scan_result['stats']['detected_services_count'] ?? 0 );
+			$cookie_count = (int) ( $scan_result['stats']['detected_cookies_count'] ?? 0 );
 			$notice      = sprintf(
 				/* translators: 1: Number of services, 2: Number of cookies */
 				esc_html__( 'Website scan completed! Detected %1$d active services and %2$d cookies on your site.', 'tuedion-cookie' ),
-				$svcCount,
-				$cookieCount
+				$svc_count,
+				$cookie_count
 			);
-			$noticeType = 'success';
+			$notice_type = 'success';
 		}
 
 		// 6. Handle Auto-Sync Detected Services to Configuration
 		if ( isset( $_POST['tuedion_sync_detected_services'] ) && check_admin_referer( 'tuedion_sync_action', 'tuedion_sync_nonce' ) ) {
-			$syncedCount = Cookie_Scanner::syncDetectedServicesToSettings();
+			$synced_count = Cookie_Scanner::syncDetectedServicesToSettings();
 			$notice      = sprintf(
 				/* translators: %d: Number of synchronized services */
 				esc_html__( '%d detected services have been synchronized to your active cookie preferences!', 'tuedion-cookie' ),
-				$syncedCount
+				$synced_count
 			);
-			$noticeType = 'success';
+			$notice_type = 'success';
 		}
 
 		// 7. Handle 1-Click Add Preset/Detected Service
 		if ( isset( $_POST['tuedion_add_preset_service'] ) && check_admin_referer( 'tuedion_add_preset_action', 'tuedion_add_preset_nonce' ) ) {
-			$presetKey  = sanitize_key( wp_unslash( (string) ( $_POST['preset_key'] ?? '' ) ) );
-			$allRecipes = Recipe_Registry::getAll();
-			if ( isset( $allRecipes[ $presetKey ] ) ) {
-				$recipe           = $allRecipes[ $presetKey ];
+			$preset_key  = sanitize_key( wp_unslash( (string) ( $_POST['preset_key'] ?? '' ) ) );
+			$all_recipes = Recipe_Registry::getAll();
+			if ( isset( $all_recipes[ $preset_key ] ) ) {
+				$recipe           = $all_recipes[ $preset_key ];
 				$settings         = Repository::getSettings();
-				$existingServices = $settings['services'] ?? array();
-				$alreadyExists    = false;
-				foreach ( $existingServices as $es ) {
-					if ( ( $es['id'] ?? '' ) === $presetKey ) {
-						$alreadyExists = true;
+				$existing_services = $settings['services'] ?? array();
+				$already_exists    = false;
+				foreach ( $existing_services as $es ) {
+					if ( ( $es['id'] ?? '' ) === $preset_key ) {
+						$already_exists = true;
 						break;
 					}
 				}
-				if ( ! $alreadyExists ) {
-					$cleanCookies = array();
+				if ( ! $already_exists ) {
+					$clean_cookies = array();
 					foreach ( (array) ( $recipe['auto_clear'] ?? array() ) as $pat ) {
-						$cleanPat = str_replace( array( '/^', '/', '\\' ), '', (string) $pat );
-						if ( $cleanPat !== '' ) {
-							$cleanCookies[] = $cleanPat;
+						$clean_pat = str_replace( array( '/^', '/', '\\' ), '', (string) $pat );
+						if ( $clean_pat !== '' ) {
+							$clean_cookies[] = $clean_pat;
 						}
 					}
-					$existingServices[]   = array(
-						'id'       => $presetKey,
-						'label'    => $recipe['name'] ?? $presetKey,
+					$existing_services[]   = array(
+						'id'       => $preset_key,
+						'label'    => $recipe['name'] ?? $preset_key,
 						'category' => $recipe['category'] ?? 'marketing',
-						'cookies'  => $cleanCookies,
+						'cookies'  => $clean_cookies,
 					);
-					$settings['services'] = $existingServices;
+					$settings['services'] = $existing_services;
 					Repository::updateSettings( $settings );
 					Compiler::clearCache();
 					/* translators: %s: Service name */
 					$notice     = sprintf( esc_html__( 'Service "%s" added to your cookie preferences.', 'tuedion-cookie' ), $recipe['name'] );
-					$noticeType = 'success';
+					$notice_type = 'success';
 				}
 			}
 		}
@@ -405,7 +405,7 @@ final class Categories_Page {
 			</header>
 
 			<?php if ( $notice !== null ) : ?>
-				<div class="notice notice-<?php echo esc_attr( $noticeType ); ?> is-dismissible tdcc-notice">
+				<div class="notice notice-<?php echo esc_attr( $notice_type ); ?> is-dismissible tdcc-notice">
 					<p><?php echo esc_html( $notice ); ?></p>
 				</div>
 			<?php endif; ?>
@@ -434,23 +434,23 @@ final class Categories_Page {
 					<tbody>
 						<?php
 						foreach ( $categories as $cat ) :
-							$svcCount   = count( array_filter( $services, fn( $s ) => ( $s['category'] ?? '' ) === $cat['id'] ) );
-							$isReadOnly = ! empty( $cat['readOnly'] );
+							$svc_count   = count( array_filter( $services, fn( $s ) => ( $s['category'] ?? '' ) === $cat['id'] ) );
+							$is_read_only = ! empty( $cat['readOnly'] );
 							?>
 							<tr data-cat-id="<?php echo esc_attr( $cat['id'] ); ?>">
 								<td><code><?php echo esc_html( $cat['id'] ); ?></code></td>
 								<td><strong><?php echo esc_html( $cat['label'] ); ?></strong></td>
 								<td><?php echo wp_kses_post( $cat['description'] ); ?></td>
 								<td>
-									<?php if ( $isReadOnly ) : ?>
+									<?php if ( $is_read_only ) : ?>
 										<span class="tdcc-badge tdcc-badge-enabled"><?php echo esc_html__( 'Strictly Necessary', 'tuedion-cookie' ); ?></span>
 									<?php else : ?>
 										<span class="tdcc-badge tdcc-badge-draft"><?php echo esc_html__( 'Optional', 'tuedion-cookie' ); ?></span>
 									<?php endif; ?>
 								</td>
-								<td class="tdcc-cat-service-count" data-cat-count="<?php echo esc_attr( $cat['id'] ); ?>"><?php echo esc_html( (string) $svcCount ); ?></td>
+								<td class="tdcc-cat-service-count" data-cat-count="<?php echo esc_attr( $cat['id'] ); ?>"><?php echo esc_html( (string) $svc_count ); ?></td>
 								<td>
-									<?php if ( ! $isReadOnly ) : ?>
+									<?php if ( ! $is_read_only ) : ?>
 										<a href="
 										<?php
 										echo esc_url(
@@ -593,10 +593,10 @@ final class Categories_Page {
 
 			<!-- Ecosystem Adapters & Service Directory Section -->
 			<?php
-			$wcActive    = \Tuedion\CookieConsent\Integrations\Adapters\WooCommerce_Adapter::isActive();
-			$elemActive  = \Tuedion\CookieConsent\Integrations\Adapters\Elementor_Adapter::isActive();
-			$formPlugins = \Tuedion\CookieConsent\Integrations\Adapters\Forms_Adapter::getActiveFormPlugins();
-			$allRecipes  = \Tuedion\CookieConsent\Integrations\Recipe_Registry::getAll();
+			$wc_active    = \Tuedion\CookieConsent\Integrations\Adapters\WooCommerce_Adapter::isActive();
+			$elem_active  = \Tuedion\CookieConsent\Integrations\Adapters\Elementor_Adapter::isActive();
+			$form_plugins = \Tuedion\CookieConsent\Integrations\Adapters\Forms_Adapter::getActiveFormPlugins();
+			$all_recipes  = \Tuedion\CookieConsent\Integrations\Recipe_Registry::getAll();
 			?>
 			<div class="tdcc-card">
 				<h2><?php echo esc_html__( 'Ecosystem Adapters & Integration Catalogue', 'tuedion-cookie' ); ?></h2>
@@ -609,7 +609,7 @@ final class Categories_Page {
 					<div class="tdcc-adapter-card">
 						<div class="tdcc-adapter-header">
 							<strong><?php echo esc_html__( 'WooCommerce', 'tuedion-cookie' ); ?></strong>
-							<?php if ( $wcActive ) : ?>
+							<?php if ( $wc_active ) : ?>
 								<span class="tdcc-badge tdcc-badge-enabled"><?php echo esc_html__( 'Active & Protected', 'tuedion-cookie' ); ?></span>
 							<?php else : ?>
 								<span class="tdcc-badge tdcc-badge-neutral"><?php echo esc_html__( 'Not Installed', 'tuedion-cookie' ); ?></span>
@@ -623,7 +623,7 @@ final class Categories_Page {
 					<div class="tdcc-adapter-card">
 						<div class="tdcc-adapter-header">
 							<strong><?php echo esc_html__( 'Elementor', 'tuedion-cookie' ); ?></strong>
-							<?php if ( $elemActive ) : ?>
+							<?php if ( $elem_active ) : ?>
 								<span class="tdcc-badge tdcc-badge-enabled"><?php echo esc_html__( 'Active & Protected', 'tuedion-cookie' ); ?></span>
 							<?php else : ?>
 								<span class="tdcc-badge tdcc-badge-neutral"><?php echo esc_html__( 'Not Installed', 'tuedion-cookie' ); ?></span>
@@ -637,7 +637,7 @@ final class Categories_Page {
 					<div class="tdcc-adapter-card">
 						<div class="tdcc-adapter-header">
 							<strong><?php echo esc_html__( 'Form Plugins (CF7 / WPForms / GF)', 'tuedion-cookie' ); ?></strong>
-							<?php if ( in_array( true, $formPlugins, true ) ) : ?>
+							<?php if ( in_array( true, $form_plugins, true ) ) : ?>
 								<span class="tdcc-badge tdcc-badge-enabled"><?php echo esc_html__( 'Active & Guarded', 'tuedion-cookie' ); ?></span>
 							<?php else : ?>
 								<span class="tdcc-badge tdcc-badge-neutral"><?php echo esc_html__( 'Standard Core Forms', 'tuedion-cookie' ); ?></span>
@@ -661,58 +661,58 @@ final class Categories_Page {
 
 				<!-- Scanner v3 Professional Console -->
 				<?php
-				$scanResults           = Cookie_Scanner::getResults();
-				$detectedServices      = (array) ( $scanResults['detected_services'] ?? array() );
-				$detectedCookies       = (array) ( $scanResults['detected_cookies'] ?? array() );
-				$scanStats             = (array) ( $scanResults['stats'] ?? array() );
-				$lastScanDate          = (string) ( $scanResults['last_scan_date'] ?? '' );
-				$lastScanHuman         = (string) ( $scanResults['last_scan_human'] ?? '' );
-				$lastScanMode          = (string) ( $scanResults['mode'] ?? 'quick' );
-				$configuredServiceIds  = array_column( $services, 'id' );
-				$detectedCount         = count( $detectedServices );
-				$scannerConfig         = (array) ( $settings['scanner'] ?? Defaults::get()['scanner'] );
-				$cronEnabled           = ! empty( $scannerConfig['cron_enabled'] );
-				$cronSchedule          = (string) ( $scannerConfig['schedule'] ?? 'weekly' );
-				$scheduleLabels        = array(
+				$scan_results           = Cookie_Scanner::getResults();
+				$detectedServices      = (array) ( $scan_results['detected_services'] ?? array() );
+				$detectedCookies       = (array) ( $scan_results['detected_cookies'] ?? array() );
+				$scan_stats             = (array) ( $scan_results['stats'] ?? array() );
+				$last_scan_date          = (string) ( $scan_results['last_scan_date'] ?? '' );
+				$last_scan_human         = (string) ( $scan_results['last_scan_human'] ?? '' );
+				$last_scan_mode          = (string) ( $scan_results['mode'] ?? 'quick' );
+				$configured_service_ids  = array_column( $services, 'id' );
+				$detected_count         = count( $detectedServices );
+				$scanner_config         = (array) ( $settings['scanner'] ?? Defaults::get()['scanner'] );
+				$cron_enabled           = ! empty( $scanner_config['cron_enabled'] );
+				$cron_schedule          = (string) ( $scanner_config['schedule'] ?? 'weekly' );
+				$schedule_labels        = array(
 					'daily'   => __( 'Daily', 'tuedion-cookie' ),
 					'weekly'  => __( 'Weekly', 'tuedion-cookie' ),
 					'monthly' => __( 'Monthly', 'tuedion-cookie' ),
 				);
-				$cronScheduleLabel     = $scheduleLabels[ $cronSchedule ] ?? __( 'Weekly', 'tuedion-cookie' );
-				$availablePostTypes    = Cookie_Scanner::getAvailablePostTypes();
-				$configuredScanTargets = (array) ( $scannerConfig['scan_targets'] ?? array( 'home', 'page', 'post' ) );
+				$cron_schedule_label     = $schedule_labels[ $cron_schedule ] ?? __( 'Weekly', 'tuedion-cookie' );
+				$available_post_types    = Cookie_Scanner::getAvailablePostTypes();
+				$configured_scan_targets = (array) ( $scanner_config['scan_targets'] ?? array( 'home', 'page', 'post' ) );
 
 				// Scanner v3 Intelligence Layer Data
-				$unknownDetector  = new \Tuedion\CookieConsent\Scanner\Detection\Unknown_Resource_Detector();
-				$unknownResources = $unknownDetector->getAll();
-				$unknownCount     = count( $unknownResources );
+				$unknown_detector  = new \Tuedion\CookieConsent\Scanner\Detection\Unknown_Resource_Detector();
+				$unknownResources = $unknown_detector->getAll();
+				$unknown_count     = count( $unknownResources );
 
-				$scanHistory = \Tuedion\CookieConsent\Scanner\Scan_Repository::getHistory( 10 );
-				$latestScan  = \Tuedion\CookieConsent\Scanner\Scan_Repository::getLatestScan();
-				$latestDiff  = $latestScan ? $latestScan->diff : ( $scanResults['diff'] ?? array() );
+				$scan_history = \Tuedion\CookieConsent\Scanner\Scan_Repository::getHistory( 10 );
+				$latest_scan  = \Tuedion\CookieConsent\Scanner\Scan_Repository::getLatestScan();
+				$latest_diff  = $latest_scan ? $latest_scan->diff : ( $scan_results['diff'] ?? array() );
 
-				$changeWatcher        = new \Tuedion\CookieConsent\Scanner\Smart\Change_Watcher();
-				$hasStructuralChanges = $changeWatcher->hasChanges();
-				$pendingChange        = $changeWatcher->getPendingChange();
+				$change_watcher        = new \Tuedion\CookieConsent\Scanner\Smart\Change_Watcher();
+				$has_structural_changes = $change_watcher->hasChanges();
+				$pending_change        = $change_watcher->getPendingChange();
 				?>
 
-				<?php if ( $hasStructuralChanges && $pendingChange ) : ?>
+				<?php if ( $has_structural_changes && $pending_change ) : ?>
 					<div class="tdcc-notice-banner tdcc-notice-warning" id="tdcc-drift-banner">
 						<div class="tdcc-notice-content">
 							<span class="dashicons dashicons-warning tdcc-notice-icon"></span>
 							<div>
 								<strong><?php echo esc_html__( 'Structural Site Changes Detected:', 'tuedion-cookie' ); ?></strong>
 								<?php
-								$cType = (string) ( $pendingChange['type'] ?? '' );
-								if ( $cType === 'plugin_activated' ) {
+								$c_type = (string) ( $pending_change['type'] ?? '' );
+								if ( $c_type === 'plugin_activated' ) {
 									/* translators: %s: Plugin file */
-									echo esc_html( sprintf( __( 'A WordPress plugin (%s) was recently activated.', 'tuedion-cookie' ), $pendingChange['context']['plugin'] ?? '' ) );
-								} elseif ( $cType === 'plugin_deactivated' ) {
+									echo esc_html( sprintf( __( 'A WordPress plugin (%s) was recently activated.', 'tuedion-cookie' ), $pending_change['context']['plugin'] ?? '' ) );
+								} elseif ( $c_type === 'plugin_deactivated' ) {
 									/* translators: %s: Plugin file */
-									echo esc_html( sprintf( __( 'A WordPress plugin (%s) was recently deactivated.', 'tuedion-cookie' ), $pendingChange['context']['plugin'] ?? '' ) );
-								} elseif ( $cType === 'theme_switched' ) {
+									echo esc_html( sprintf( __( 'A WordPress plugin (%s) was recently deactivated.', 'tuedion-cookie' ), $pending_change['context']['plugin'] ?? '' ) );
+								} elseif ( $c_type === 'theme_switched' ) {
 									/* translators: %s: Theme name */
-									echo esc_html( sprintf( __( 'The active theme was switched to "%s".', 'tuedion-cookie' ), $pendingChange['context']['theme'] ?? '' ) );
+									echo esc_html( sprintf( __( 'The active theme was switched to "%s".', 'tuedion-cookie' ), $pending_change['context']['theme'] ?? '' ) );
 								} else {
 									echo esc_html__( 'Plugins or theme configurations have recently changed.', 'tuedion-cookie' );
 								}
@@ -735,22 +735,22 @@ final class Categories_Page {
 									<?php echo esc_html__( 'Website Tracker & Service Scanner v3', 'tuedion-cookie' ); ?>
 								</h3>
 								<p>
-									<?php if ( ! empty( $lastScanDate ) ) : ?>
+									<?php if ( ! empty( $last_scan_date ) ) : ?>
 										<?php
 										/* translators: 1: Scan date, 2: Human readable relative time, 3: Scan mode */
-										echo esc_html( sprintf( __( 'Last scan: %1$s (%2$s) via %3$s Scan', 'tuedion-cookie' ), $lastScanDate, $lastScanHuman, ucfirst( $lastScanMode ) ) );
+										echo esc_html( sprintf( __( 'Last scan: %1$s (%2$s) via %3$s Scan', 'tuedion-cookie' ), $last_scan_date, $last_scan_human, ucfirst( $last_scan_mode ) ) );
 										?>
 									<?php else : ?>
 										<?php echo esc_html__( 'No scan executed yet. Run a site scan to detect active services and cookies.', 'tuedion-cookie' ); ?>
 									<?php endif; ?>
 								</p>
 								<div class="tdcc-scanner-badges">
-									<?php if ( $cronEnabled ) : ?>
+									<?php if ( $cron_enabled ) : ?>
 										<span class="tdcc-badge tdcc-badge-inline tdcc-badge-cron-on">
 											<span class="dashicons dashicons-backup"></span>
 											<?php
 											/* translators: %s: Cron schedule frequency label */
-											echo esc_html( sprintf( __( 'WP-Cron Auto-Scan: Active (%s)', 'tuedion-cookie' ), $cronScheduleLabel ) );
+											echo esc_html( sprintf( __( 'WP-Cron Auto-Scan: Active (%s)', 'tuedion-cookie' ), $cron_schedule_label ) );
 											?>
 										</span>
 									<?php else : ?>
@@ -762,9 +762,9 @@ final class Categories_Page {
 									<span class="tdcc-badge tdcc-badge-inline tdcc-badge-database">
 										<span class="dashicons dashicons-database"></span>
 										<?php
-										$dbMeta = \Tuedion\CookieConsent\Database\Cookie_Database::getMetadata();
+										$db_meta = \Tuedion\CookieConsent\Database\Cookie_Database::getMetadata();
 										/* translators: 1: Record count, 2: Version date */
-										echo esc_html( sprintf( __( 'Open Cookie DB: %1$d patterns (%2$s)', 'tuedion-cookie' ), $dbMeta['records_count'] ?? 0, $dbMeta['version'] ?? 'bundled' ) );
+										echo esc_html( sprintf( __( 'Open Cookie DB: %1$d patterns (%2$s)', 'tuedion-cookie' ), $db_meta['records_count'] ?? 0, $db_meta['version'] ?? 'bundled' ) );
 										?>
 									</span>
 									<a href="<?php echo esc_url( admin_url( 'admin.php?page=tuedion-cookie-settings#tdcc-scanner-settings' ) ); ?>" class="tdcc-scanner-badge-link">
@@ -791,7 +791,7 @@ final class Categories_Page {
 								<?php echo esc_html__( 'Clear Scan Results', 'tuedion-cookie' ); ?>
 							</button>
 
-							<?php if ( $detectedCount > 0 ) : ?>
+							<?php if ( $detected_count > 0 ) : ?>
 								<form method="post" action="" class="tdcc-sync-detected-form">
 									<?php wp_nonce_field( 'tuedion_sync_action', 'tuedion_sync_nonce' ); ?>
 									<button type="submit" name="tuedion_sync_detected_services" class="button button-secondary" id="tdcc-sync-detected-btn" title="<?php echo esc_attr__( 'Automatically add all detected services to your visitor cookie preferences', 'tuedion-cookie' ); ?>">
@@ -892,20 +892,20 @@ final class Categories_Page {
 								</div>
 								<div class="tdcc-scope-chips" id="tdcc-scanner-scope-items">
 									<?php
-									foreach ( $availablePostTypes as $ptKey => $ptInfo ) :
-										$isHome    = ( $ptKey === 'home' );
-										$isChecked = $isHome || in_array( $ptKey, $configuredScanTargets, true );
+									foreach ( $available_post_types as $pt_key => $pt_info ) :
+										$is_home    = ( $pt_key === 'home' );
+										$is_checked = $is_home || in_array( $pt_key, $configured_scan_targets, true );
 										?>
-										<label class="tdcc-scope-chip <?php echo $isChecked ? 'is-checked' : ''; ?> <?php echo $isHome ? 'is-required' : ''; ?>">
-											<input type="checkbox" name="scan_scope[]" value="<?php echo esc_attr( $ptKey ); ?>" <?php checked( $isChecked ); ?> <?php disabled( $isHome ); ?>>
-											<span class="tdcc-chip-icon dashicons <?php echo esc_attr( $ptInfo['icon'] ?? 'dashicons-admin-post' ); ?>"></span>
-											<span class="tdcc-chip-label"><?php echo esc_html( $ptInfo['label'] ); ?></span>
-											<?php if ( ! $isHome && isset( $ptInfo['count'] ) ) : ?>
+										<label class="tdcc-scope-chip <?php echo $is_checked ? 'is-checked' : ''; ?> <?php echo $is_home ? 'is-required' : ''; ?>">
+											<input type="checkbox" name="scan_scope[]" value="<?php echo esc_attr( $pt_key ); ?>" <?php checked( $is_checked ); ?> <?php disabled( $is_home ); ?>>
+											<span class="tdcc-chip-icon dashicons <?php echo esc_attr( $pt_info['icon'] ?? 'dashicons-admin-post' ); ?>"></span>
+											<span class="tdcc-chip-label"><?php echo esc_html( $pt_info['label'] ); ?></span>
+											<?php if ( ! $is_home && isset( $pt_info['count'] ) ) : ?>
 												<?php
 												/* translators: %d: Number of published posts */
-												$publishedCountTitle = sprintf( __( '%d published', 'tuedion-cookie' ), $ptInfo['count'] );
+												$published_count_title = sprintf( __( '%d published', 'tuedion-cookie' ), $pt_info['count'] );
 												?>
-												<span class="tdcc-chip-count" title="<?php echo esc_attr( $publishedCountTitle ); ?>"><?php echo esc_html( (string) $ptInfo['count'] ); ?></span>
+												<span class="tdcc-chip-count" title="<?php echo esc_attr( $published_count_title ); ?>"><?php echo esc_html( (string) $pt_info['count'] ); ?></span>
 											<?php endif; ?>
 										</label>
 									<?php endforeach; ?>
@@ -1002,7 +1002,7 @@ final class Categories_Page {
 					<div class="tdcc-scanner-metrics">
 						<div class="tdcc-scanner-stat">
 							<div class="tdcc-scanner-stat-num is-active" id="tdcc-metric-services">
-								<?php echo esc_html( (string) $detectedCount ); ?>
+								<?php echo esc_html( (string) $detected_count ); ?>
 							</div>
 							<div class="tdcc-scanner-stat-label">
 								<?php echo esc_html__( 'Active Services on Site', 'tuedion-cookie' ); ?>
@@ -1019,8 +1019,8 @@ final class Categories_Page {
 						</div>
 
 						<div class="tdcc-scanner-stat">
-							<div class="tdcc-scanner-stat-num <?php echo $unknownCount > 0 ? 'is-warning' : 'is-neutral'; ?>" id="tdcc-metric-unknowns">
-								<?php echo esc_html( (string) $unknownCount ); ?>
+							<div class="tdcc-scanner-stat-num <?php echo $unknown_count > 0 ? 'is-warning' : 'is-neutral'; ?>" id="tdcc-metric-unknowns">
+								<?php echo esc_html( (string) $unknown_count ); ?>
 							</div>
 							<div class="tdcc-scanner-stat-label">
 								<?php echo esc_html__( 'Unknown Resources', 'tuedion-cookie' ); ?>
@@ -1029,7 +1029,7 @@ final class Categories_Page {
 
 						<div class="tdcc-scanner-stat">
 							<div class="tdcc-scanner-stat-num is-catalogue">
-								<?php echo esc_html( (string) count( $allRecipes ) ); ?>
+								<?php echo esc_html( (string) count( $all_recipes ) ); ?>
 							</div>
 							<div class="tdcc-scanner-stat-label">
 								<?php echo esc_html__( 'Global Recipes Catalogue', 'tuedion-cookie' ); ?>
@@ -1044,7 +1044,7 @@ final class Categories_Page {
 						<button type="button" class="tdcc-nav-pill is-active" data-target="pane-detected">
 							<span class="dashicons dashicons-yes"></span>
 							<?php echo esc_html__( 'Detected Services', 'tuedion-cookie' ); ?>
-							<span class="count"><?php echo esc_html( (string) $detectedCount ); ?></span>
+							<span class="count"><?php echo esc_html( (string) $detected_count ); ?></span>
 						</button>
 
 						<button type="button" class="tdcc-nav-pill" data-target="pane-cookies">
@@ -1053,22 +1053,22 @@ final class Categories_Page {
 							<span class="count"><?php echo esc_html( (string) count( $detectedCookies ) ); ?></span>
 						</button>
 
-						<button type="button" class="tdcc-nav-pill <?php echo $unknownCount > 0 ? 'has-badge-alert' : ''; ?>" data-target="pane-unknowns">
+						<button type="button" class="tdcc-nav-pill <?php echo $unknown_count > 0 ? 'has-badge-alert' : ''; ?>" data-target="pane-unknowns">
 							<span class="dashicons dashicons-flag"></span>
 							<?php echo esc_html__( 'Unknown Resources', 'tuedion-cookie' ); ?>
-							<span class="count"><?php echo esc_html( (string) $unknownCount ); ?></span>
+							<span class="count"><?php echo esc_html( (string) $unknown_count ); ?></span>
 						</button>
 
 						<button type="button" class="tdcc-nav-pill" data-target="pane-history">
 							<span class="dashicons dashicons-backup"></span>
 							<?php echo esc_html__( 'Scan History & Diffs', 'tuedion-cookie' ); ?>
-							<span class="count"><?php echo esc_html( (string) count( $scanHistory ) ); ?></span>
+							<span class="count"><?php echo esc_html( (string) count( $scan_history ) ); ?></span>
 						</button>
 
 						<button type="button" class="tdcc-nav-pill" data-target="pane-catalogue">
 							<span class="dashicons dashicons-category"></span>
 							<?php echo esc_html__( 'All Supported Presets', 'tuedion-cookie' ); ?>
-							<span class="count"><?php echo esc_html( (string) count( $allRecipes ) ); ?></span>
+							<span class="count"><?php echo esc_html( (string) count( $all_recipes ) ); ?></span>
 						</button>
 					</div>
 
@@ -1101,22 +1101,22 @@ final class Categories_Page {
 							</thead>
 							<tbody>
 								<?php
-								foreach ( $detectedServices as $dsId => $ds ) :
-									$isConfigured = in_array( $dsId, $configuredServiceIds, true );
+								foreach ( $detectedServices as $ds_id => $ds ) :
+									$is_configured = in_array( $ds_id, $configured_service_ids, true );
 									?>
-									<tr data-preset-row="<?php echo esc_attr( $dsId ); ?>">
+									<tr data-preset-row="<?php echo esc_attr( $ds_id ); ?>">
 										<td>
-											<strong><?php echo esc_html( $ds['name'] ?? $dsId ); ?></strong>
-											<br><code class="tdcc-code-id"><?php echo esc_html( $dsId ); ?></code>
+											<strong><?php echo esc_html( $ds['name'] ?? $ds_id ); ?></strong>
+											<br><code class="tdcc-code-id"><?php echo esc_html( $ds_id ); ?></code>
 											<span class="tdcc-badge tdcc-badge-type">
 												<?php echo esc_html( strtoupper( $ds['type'] ?? 'SCRIPT' ) ); ?>
 											</span>
 											<?php if ( ! empty( $ds['confidence_label'] ) ) : ?>
 												<?php
 												/* translators: %d: Confidence score percentage */
-												$confidenceTitle = sprintf( __( 'Confidence score: %d%%', 'tuedion-cookie' ), $ds['confidence_score'] ?? 100 );
+												$confidence_title = sprintf( __( 'Confidence score: %d%%', 'tuedion-cookie' ), $ds['confidence_score'] ?? 100 );
 												?>
-												<span class="tdcc-confidence-badge <?php echo esc_attr( $ds['badge_class'] ?? 'tdcc-badge-confirmed' ); ?>" title="<?php echo esc_attr( $confidenceTitle ); ?>">
+												<span class="tdcc-confidence-badge <?php echo esc_attr( $ds['badge_class'] ?? 'tdcc-badge-confirmed' ); ?>" title="<?php echo esc_attr( $confidence_title ); ?>">
 													<?php echo esc_html( $ds['confidence_label'] ); ?> (<?php echo esc_html( (string) ( $ds['confidence_score'] ?? 100 ) ); ?>%)
 												</span>
 											<?php endif; ?>
@@ -1136,11 +1136,11 @@ final class Categories_Page {
 											<?php else : ?>
 												<?php
 												$sources = (array) ( $ds['sources'] ?? array( $ds['source'] ?? '' ) );
-												foreach ( $sources as $srcLine ) :
+												foreach ( $sources as $src_line ) :
 													?>
 													<div class="tdcc-source-line">
 														<span class="dashicons dashicons-yes"></span>
-														<span><?php echo wp_kses_post( $srcLine ); ?></span>
+														<span><?php echo wp_kses_post( $src_line ); ?></span>
 													</div>
 												<?php endforeach; ?>
 											<?php endif; ?>
@@ -1155,17 +1155,17 @@ final class Categories_Page {
 												<code><?php echo esc_html( implode( ', ', $autoClear ) ); ?></code>
 											<?php endif; ?>
 										</td>
-										<td class="tdcc-action-cell" data-preset-cell="<?php echo esc_attr( $dsId ); ?>">
-											<?php if ( $isConfigured ) : ?>
+										<td class="tdcc-action-cell" data-preset-cell="<?php echo esc_attr( $ds_id ); ?>">
+											<?php if ( $is_configured ) : ?>
 												<span class="tdcc-badge tdcc-badge-enabled tdcc-status-in-prefs">
 													<span class="dashicons dashicons-yes"></span>
 													<?php echo esc_html__( 'Configured in Preferences', 'tuedion-cookie' ); ?>
 												</span>
 											<?php else : ?>
-												<form method="post" action="" class="tdcc-add-preset-form" data-preset="<?php echo esc_attr( $dsId ); ?>">
+												<form method="post" action="" class="tdcc-add-preset-form" data-preset="<?php echo esc_attr( $ds_id ); ?>">
 													<?php wp_nonce_field( 'tuedion_add_preset_action', 'tuedion_add_preset_nonce' ); ?>
-													<input type="hidden" name="preset_key" value="<?php echo esc_attr( $dsId ); ?>">
-													<button type="submit" name="tuedion_add_preset_service" class="button button-small button-secondary tdcc-add-preset-btn" data-preset="<?php echo esc_attr( $dsId ); ?>" data-context="detected">
+													<input type="hidden" name="preset_key" value="<?php echo esc_attr( $ds_id ); ?>">
+													<button type="submit" name="tuedion_add_preset_service" class="button button-small button-secondary tdcc-add-preset-btn" data-preset="<?php echo esc_attr( $ds_id ); ?>" data-context="detected">
 														<?php echo esc_html__( '+ Add to Preferences', 'tuedion-cookie' ); ?>
 													</button>
 												</form>
@@ -1263,14 +1263,14 @@ final class Categories_Page {
 							<tbody>
 								<?php
 								foreach ( $unknownResources as $u ) :
-									$uId     = (string) $u['id'];
-									$uStatus = (string) ( $u['status'] ?? 'pending' );
-									$uType   = (string) ( $u['type'] ?? 'script' );
+									$u_id     = (string) $u['id'];
+									$u_status = (string) ( $u['status'] ?? 'pending' );
+									$u_type   = (string) ( $u['type'] ?? 'script' );
 									?>
-									<tr data-unknown-row="<?php echo esc_attr( $uId ); ?>">
+									<tr data-unknown-row="<?php echo esc_attr( $u_id ); ?>">
 										<td>
-											<span class="tdcc-badge tdcc-badge-type tdcc-badge-<?php echo esc_attr( $uType ); ?>">
-												<?php echo esc_html( strtoupper( $uType ) ); ?>
+											<span class="tdcc-badge tdcc-badge-type tdcc-badge-<?php echo esc_attr( $u_type ); ?>">
+												<?php echo esc_html( strtoupper( $u_type ) ); ?>
 											</span>
 										</td>
 										<td>
@@ -1288,9 +1288,9 @@ final class Categories_Page {
 											<?php endif; ?>
 										</td>
 										<td>
-											<?php if ( $uStatus === 'ignored' ) : ?>
+											<?php if ( $u_status === 'ignored' ) : ?>
 												<span class="tdcc-badge tdcc-badge-not-detected"><?php echo esc_html__( 'Ignored', 'tuedion-cookie' ); ?></span>
-											<?php elseif ( $uStatus === 'classified' ) : ?>
+											<?php elseif ( $u_status === 'classified' ) : ?>
 												<span class="tdcc-badge tdcc-badge-enabled"><?php echo esc_html__( 'Classified', 'tuedion-cookie' ); ?></span>
 											<?php else : ?>
 												<span class="tdcc-badge tdcc-badge-type"><?php echo esc_html__( 'Pending Review', 'tuedion-cookie' ); ?></span>
@@ -1298,19 +1298,19 @@ final class Categories_Page {
 										</td>
 										<td class="tdcc-action-cell">
 											<div class="tdcc-action-btn-group">
-												<button type="button" class="button button-small button-secondary tdcc-categorize-unknown-btn" data-id="<?php echo esc_attr( $uId ); ?>" data-domain="<?php echo esc_attr( $u['domain'] ?? '' ); ?>">
+												<button type="button" class="button button-small button-secondary tdcc-categorize-unknown-btn" data-id="<?php echo esc_attr( $u_id ); ?>" data-domain="<?php echo esc_attr( $u['domain'] ?? '' ); ?>">
 													<?php echo esc_html__( '+ Add Service', 'tuedion-cookie' ); ?>
 												</button>
-												<?php if ( $uStatus === 'ignored' ) : ?>
-													<button type="button" class="button button-small button-link tdcc-unignore-unknown-btn" data-id="<?php echo esc_attr( $uId ); ?>">
+												<?php if ( $u_status === 'ignored' ) : ?>
+													<button type="button" class="button button-small button-link tdcc-unignore-unknown-btn" data-id="<?php echo esc_attr( $u_id ); ?>">
 														<?php echo esc_html__( 'Restore', 'tuedion-cookie' ); ?>
 													</button>
 												<?php else : ?>
-													<button type="button" class="button button-small button-link tdcc-ignore-unknown-btn" data-id="<?php echo esc_attr( $uId ); ?>">
+													<button type="button" class="button button-small button-link tdcc-ignore-unknown-btn" data-id="<?php echo esc_attr( $u_id ); ?>">
 														<?php echo esc_html__( 'Ignore', 'tuedion-cookie' ); ?>
 													</button>
 												<?php endif; ?>
-												<button type="button" class="button button-small button-link-delete tdcc-delete-unknown-btn" data-id="<?php echo esc_attr( $uId ); ?>" title="<?php echo esc_attr__( 'Delete Record', 'tuedion-cookie' ); ?>">
+												<button type="button" class="button button-small button-link-delete tdcc-delete-unknown-btn" data-id="<?php echo esc_attr( $u_id ); ?>" title="<?php echo esc_attr__( 'Delete Record', 'tuedion-cookie' ); ?>">
 													<span class="dashicons dashicons-trash"></span>
 												</button>
 											</div>
@@ -1324,7 +1324,7 @@ final class Categories_Page {
 
 				<!-- Pane 4: Scan History & Diffs -->
 				<div id="pane-history" class="tdcc-catalogue-pane">
-					<?php if ( empty( $scanHistory ) ) : ?>
+					<?php if ( empty( $scan_history ) ) : ?>
 						<div class="tdcc-scanner-empty">
 							<span class="dashicons dashicons-backup"></span>
 							<h4><?php echo esc_html__( 'No Scan History Recorded Yet', 'tuedion-cookie' ); ?></h4>
@@ -1343,7 +1343,7 @@ final class Categories_Page {
 								</tr>
 							</thead>
 							<tbody>
-								<?php foreach ( $scanHistory as $h ) : ?>
+								<?php foreach ( $scan_history as $h ) : ?>
 									<tr>
 										<td>
 											<code class="tdcc-code-id"><?php echo esc_html( (string) ( $h['id'] ?? 'scan_run' ) ); ?></code>
@@ -1403,17 +1403,17 @@ final class Categories_Page {
 						</thead>
 						<tbody>
 							<?php
-							foreach ( $allRecipes as $recKey => $rec ) :
-								$isDetectedOnSite = isset( $detectedServices[ $recKey ] );
-								$isConfigured     = in_array( $recKey, $configuredServiceIds, true );
+							foreach ( $all_recipes as $rec_key => $rec ) :
+								$is_detected_on_site = isset( $detectedServices[ $rec_key ] );
+								$is_configured     = in_array( $rec_key, $configured_service_ids, true );
 								?>
-								<tr data-preset-row="<?php echo esc_attr( $recKey ); ?>">
+								<tr data-preset-row="<?php echo esc_attr( $rec_key ); ?>">
 									<td>
-										<strong><?php echo esc_html( $rec['name'] ?? $recKey ); ?></strong>
-										<br><code class="tdcc-code-id"><?php echo esc_html( $recKey ); ?></code>
+										<strong><?php echo esc_html( $rec['name'] ?? $rec_key ); ?></strong>
+										<br><code class="tdcc-code-id"><?php echo esc_html( $rec_key ); ?></code>
 									</td>
 									<td>
-										<?php if ( $isDetectedOnSite ) : ?>
+										<?php if ( $is_detected_on_site ) : ?>
 											<span class="tdcc-badge tdcc-badge-enabled">
 												<?php echo esc_html__( 'Active on Site', 'tuedion-cookie' ); ?>
 											</span>
@@ -1444,17 +1444,17 @@ final class Categories_Page {
 									<td class="tdcc-desc-cell">
 										<?php echo esc_html( $rec['description'] ?? '' ); ?>
 									</td>
-									<td class="tdcc-action-cell" data-preset-cell="<?php echo esc_attr( $recKey ); ?>">
-										<?php if ( $isConfigured ) : ?>
+									<td class="tdcc-action-cell" data-preset-cell="<?php echo esc_attr( $rec_key ); ?>">
+										<?php if ( $is_configured ) : ?>
 											<span class="tdcc-badge-in-prefs tdcc-status-in-prefs">
 												<span class="dashicons dashicons-yes"></span>
 												<?php echo esc_html__( 'In Preferences', 'tuedion-cookie' ); ?>
 											</span>
 										<?php else : ?>
-											<form method="post" action="" class="tdcc-add-preset-form" data-preset="<?php echo esc_attr( $recKey ); ?>">
+											<form method="post" action="" class="tdcc-add-preset-form" data-preset="<?php echo esc_attr( $rec_key ); ?>">
 												<?php wp_nonce_field( 'tuedion_add_preset_action', 'tuedion_add_preset_nonce' ); ?>
-												<input type="hidden" name="preset_key" value="<?php echo esc_attr( $recKey ); ?>">
-												<button type="submit" name="tuedion_add_preset_service" class="button button-small button-secondary tdcc-add-preset-btn" data-preset="<?php echo esc_attr( $recKey ); ?>" data-context="catalogue">
+												<input type="hidden" name="preset_key" value="<?php echo esc_attr( $rec_key ); ?>">
+												<button type="submit" name="tuedion_add_preset_service" class="button button-small button-secondary tdcc-add-preset-btn" data-preset="<?php echo esc_attr( $rec_key ); ?>" data-context="catalogue">
 													<?php echo esc_html__( '+ Add Service', 'tuedion-cookie' ); ?>
 												</button>
 											</form>
