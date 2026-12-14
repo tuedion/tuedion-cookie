@@ -18,9 +18,9 @@ final class Dashboard_Page {
 			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'tuedion-cookie' ) );
 		}
 
-		$settings   = Repository::getSettings();
-		$status     = Repository::getStatus();
-		$revision   = Repository::getRevision();
+		$settings   = Repository::get_settings();
+		$status     = Repository::get_status();
+		$revision   = Repository::get_revision();
 		$categories = $settings['categories'] ?? array();
 		$services   = $settings['services'] ?? array();
 
@@ -191,7 +191,7 @@ final class Dashboard_Page {
 							<td>
 								<?php
 								/* translators: %s: Current site language code */
-								echo esc_html( sprintf( __( 'Current locale: %s (WPML, Polylang and Core hooks active)', 'tuedion-cookie' ), \Tuedion\CookieConsent\Consent\Language_Resolver::getCurrentLanguage() ) );
+								echo esc_html( sprintf( __( 'Current locale: %s (WPML, Polylang and Core hooks active)', 'tuedion-cookie' ), \Tuedion\CookieConsent\Consent\Language_Resolver::get_current_language() ) );
 								?>
 							</td>
 						</tr>

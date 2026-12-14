@@ -173,7 +173,7 @@ final class Validator {
 				$valid_categories[] = array(
 					'id'          => $cat_id,
 					'label'       => sanitize_text_field( (string) ( $cat['label'] ?? $cat_id ) ),
-					'description' => self::sanitizeHtml( (string) ( $cat['description'] ?? '' ) ),
+					'description' => self::sanitize_html( (string) ( $cat['description'] ?? '' ) ),
 					'readOnly'    => $is_read_only,
 					'enabled'     => $is_read_only ? true : ! empty( $cat['enabled'] ),
 					'autoClear'   => $auto_clear,
@@ -242,7 +242,7 @@ final class Validator {
 					'id'          => $svc_id,
 					'label'       => sanitize_text_field( (string) ( $svc['label'] ?? $svc_id ) ),
 					'category'    => $cat_id,
-					'description' => self::sanitizeHtml( (string) ( $svc['description'] ?? '' ) ),
+					'description' => self::sanitize_html( (string) ( $svc['description'] ?? '' ) ),
 					'cookies'     => is_array( $svc['cookies'] ?? null ) ? array_map( 'sanitize_text_field', $svc['cookies'] ) : array(),
 				);
 			}
@@ -406,7 +406,7 @@ final class Validator {
 	/**
 	 * Sanitize rich HTML text using strict allowlist (no script/style/event handlers).
 	 */
-	public static function sanitizeHtml( string $html ): string {
+	public static function sanitize_html( string $html ): string {
 		$allowed_tags = array(
 			'a'      => array(
 				'href'   => true,

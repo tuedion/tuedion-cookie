@@ -24,13 +24,13 @@ final class Recipe_Registry {
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
-	public static function getAll(): array {
-		$services = Service_Registry::getAll();
+	public static function get_all(): array {
+		$services = Service_Registry::get_all();
 		$recipes  = array();
 
 		foreach ( $services as $id => $service ) {
-			$data             = $service->toArray();
-			$data['category'] = self::resolveServiceCategory( $id, $service->category );
+			$data             = $service->to_array();
+			$data['category'] = self::resolve_service_category( $id, $service->category );
 			$recipes[ $id ]   = $data;
 		}
 
@@ -49,8 +49,8 @@ final class Recipe_Registry {
 			return null;
 		}
 
-		$data             = $service->toArray();
-		$data['category'] = self::resolveServiceCategory( $service->id, $service->category );
+		$data             = $service->to_array();
+		$data['category'] = self::resolve_service_category( $service->id, $service->category );
 
 		return $data;
 	}
@@ -72,8 +72,8 @@ final class Recipe_Registry {
 	 * @param string $default_category
 	 * @return string
 	 */
-	public static function resolveServiceCategory( string $service_id, string $default_category ): string {
-		$settings            = Repository::getSettings();
+	public static function resolve_service_category( string $service_id, string $default_category ): string {
+		$settings            = Repository::get_settings();
 		$configured_services = $settings['services'] ?? array();
 
 		if ( is_array( $configured_services ) ) {
@@ -96,15 +96,15 @@ final class Recipe_Registry {
 	 * @param string $src
 	 * @return array<string, mixed>|null
 	 */
-	public static function findRecipeForScript( string $handle, string $src = '' ): ?array {
-		$match = Service_Matcher::matchScript( $handle, $src );
+	public static function find_recipe_for_script( string $handle, string $src = '' ): ?array {
+		$match = Service_Matcher::match_script( $handle, $src );
 		if ( $match === null ) {
 			return null;
 		}
 
 		$service            = $match['service'];
-		$recipe             = $service->toArray();
-		$recipe['category'] = self::resolveServiceCategory( $service->id, $service->category );
+		$recipe             = $service->to_array();
+		$recipe['category'] = self::resolve_service_category( $service->id, $service->category );
 
 		return $recipe;
 	}
@@ -115,15 +115,15 @@ final class Recipe_Registry {
 	 * @param string $src
 	 * @return array<string, mixed>|null
 	 */
-	public static function findRecipeForIframe( string $src ): ?array {
-		$match = Service_Matcher::matchIframe( $src );
+	public static function find_recipe_for_iframe( string $src ): ?array {
+		$match = Service_Matcher::match_iframe( $src );
 		if ( $match === null ) {
 			return null;
 		}
 
 		$service            = $match['service'];
-		$recipe             = $service->toArray();
-		$recipe['category'] = self::resolveServiceCategory( $service->id, $service->category );
+		$recipe             = $service->to_array();
+		$recipe['category'] = self::resolve_service_category( $service->id, $service->category );
 
 		return $recipe;
 	}
@@ -134,8 +134,8 @@ final class Recipe_Registry {
 	 * @param string $category_id
 	 * @return list<array{name: string}>
 	 */
-	public static function getAutoClearForCategory( string $category_id ): array {
-		$recipes  = self::getAll();
+	public static function get_auto_clear_for_category( string $category_id ): array {
+		$recipes  = self::get_all();
 		$patterns = array();
 
 		foreach ( $recipes as $id => $recipe ) {

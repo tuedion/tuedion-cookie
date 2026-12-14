@@ -17,13 +17,13 @@ final class Cookie_Database_Updater {
 	public const REMOTE_DATA_URL = 'https://raw.githubusercontent.com/jkwakman/Open-Cookie-Database/master/open-cookie-database.json';
 
 	public static function register(): void {
-		add_action( 'wp_ajax_tdcc_update_cookie_database', array( self::class, 'handleAjaxUpdate' ) );
+		add_action( 'wp_ajax_tdcc_update_cookie_database', array( self::class, 'handle_ajax_update' ) );
 	}
 
 	/**
 	 * AJAX handler for manual database definition update.
 	 */
-	public static function handleAjaxUpdate(): void {
+	public static function handle_ajax_update(): void {
 		if ( isset( $_SERVER['REQUEST_METHOD'] ) && $_SERVER['REQUEST_METHOD'] !== 'POST' ) {
 			wp_send_json_error( array( 'message' => __( 'Method not allowed.', 'tuedion-cookie' ) ), 405 );
 		}
@@ -34,7 +34,7 @@ final class Cookie_Database_Updater {
 			wp_send_json_error( array( 'message' => __( 'Unauthorized permission.', 'tuedion-cookie' ) ), 403 );
 		}
 
-		$result = self::downloadAndApply();
+		$result = self::download_and_apply();
 		if ( $result['success'] ) {
 			wp_send_json_success( $result );
 		} else {
@@ -47,8 +47,8 @@ final class Cookie_Database_Updater {
 	 *
 	 * @return array{success: bool, message: string, records_count?: int, version?: string}
 	 */
-	public static function downloadAndApply(): array {
-		$storage_dir = Cookie_Database::getCustomStorageDir();
+	public static function download_and_apply(): array {
+		$storage_dir = Cookie_Database::get_custom_storage_dir();
 		$target_file = $storage_dir . '/open-cookie-database.json';
 		$meta_file   = $storage_dir . '/metadata.json';
 
@@ -131,7 +131,7 @@ final class Cookie_Database_Updater {
 						|| ! empty( $item['wildcard'] )
 						|| str_contains( $c_name, '*' );
 
-					$category = Cookie_Database_Loader::normalizeCategory( (string) ( $item['category'] ?? 'analytics' ) );
+					$category = Cookie_Database_Loader::normalize_category( (string) ( $item['category'] ?? 'analytics' ) );
 					$provider = sanitize_text_field( (string) ( $item['dataController'] ?? $item['provider'] ?? $vendor_name ) );
 
 					$valid_items[] = array(
@@ -162,7 +162,7 @@ final class Cookie_Database_Updater {
 					|| ! empty( $val['wildcard'] )
 					|| str_contains( $c_name, '*' );
 
-				$category = Cookie_Database_Loader::normalizeCategory( (string) ( $val['category'] ?? 'analytics' ) );
+				$category = Cookie_Database_Loader::normalize_category( (string) ( $val['category'] ?? 'analytics' ) );
 				$provider = sanitize_text_field( (string) ( $val['dataController'] ?? $val['provider'] ?? 'Unknown Provider' ) );
 
 				$valid_items[] = array(
@@ -243,7 +243,7 @@ final class Cookie_Database_Updater {
 		}
 
 		// Write only to uploads/tuedion-cookie (resolved at runtime), never to the plugin folder.
-		$filesystem = self::getFilesystem();
+		$filesystem = self::get_filesystem();
 		if ( $filesystem === null || ! wp_mkdir_p( $storage_dir ) ) {
 			return array(
 				'success' => false,
@@ -251,7 +251,7 @@ final class Cookie_Database_Updater {
 			);
 		}
 
-		self::protectDirectory( $filesystem, $storage_dir );
+		self::protect_directory( $filesystem, $storage_dir );
 
 		$encoded_json = wp_json_encode( $valid_items, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
 		if ( $encoded_json === false ) {
@@ -281,7 +281,7 @@ final class Cookie_Database_Updater {
 
 		$filesystem->put_contents( $meta_file, (string) wp_json_encode( $meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ), FS_CHMOD_FILE );
 
-		Cookie_Database::clearCache();
+		Cookie_Database::clear_cache();
 
 		return array(
 			'success'       => true,
@@ -300,7 +300,7 @@ final class Cookie_Database_Updater {
 	 * Initialize the WordPress filesystem API. Returns null when it cannot connect
 	 * (for example when the host needs FTP credentials).
 	 */
-	private static function getFilesystem(): ?\WP_Filesystem_Base {
+	private static function get_filesystem(): ?\WP_Filesystem_Base {
 		global $wp_filesystem;
 
 		if ( ! function_exists( 'WP_Filesystem' ) ) {
@@ -317,7 +317,7 @@ final class Cookie_Database_Updater {
 	/**
 	 * Add index.php and .htaccess guards to the storage directory when they are missing.
 	 */
-	private static function protectDirectory( \WP_Filesystem_Base $filesystem, string $dir ): void {
+	private static function protect_directory( \WP_Filesystem_Base $filesystem, string $dir ): void {
 		$index_file = $dir . '/index.php';
 		if ( ! $filesystem->exists( $index_file ) ) {
 			$filesystem->put_contents( $index_file, "<?php\n// Silence is golden.\n", FS_CHMOD_FILE );

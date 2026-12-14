@@ -76,7 +76,7 @@ final class Script_Inventory {
 	 *     unmanaged: list<array<string, mixed>>
 	 * }
 	 */
-	public static function getInventory(): array {
+	public static function get_inventory(): array {
 		global $wp_scripts;
 
 		$managed    = array();
@@ -104,7 +104,7 @@ final class Script_Inventory {
 			}
 
 			// 2. Recipe match check
-			$recipe = Recipe_Registry::findRecipeForScript( $handle_str, $src );
+			$recipe = Recipe_Registry::find_recipe_for_script( $handle_str, $src );
 			if ( $recipe !== null ) {
 				$managed[] = array(
 					'handle'   => $handle_str,
@@ -159,7 +159,7 @@ final class Script_Inventory {
 	 *
 	 * @return list<array<string, mixed>>
 	 */
-	public static function getUnmanagedTrackers(): array {
-		return self::getInventory()['unmanaged'];
+	public static function get_unmanaged_trackers(): array {
+		return self::get_inventory()['unmanaged'];
 	}
 }

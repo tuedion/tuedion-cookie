@@ -32,7 +32,7 @@ final class Experience_Page {
 
 		// Handle Form Submission (Save Draft or Publish)
 		if ( isset( $_POST['tuedion_experience_save'] ) && check_admin_referer( 'tuedion_experience_action', 'tuedion_experience_nonce' ) ) {
-			$settings = Repository::getSettings();
+			$settings = Repository::get_settings();
 
 			$action_type        = sanitize_key( (string) ( $_POST['action_type_btn'] ?? $_POST['action_type'] ?? 'draft' ) );
 			$is_publish         = ( $action_type === 'publish' );
@@ -115,8 +115,8 @@ final class Experience_Page {
 			// Validate and Save
 			$validation = Validator::validate( $settings );
 			if ( $validation['valid'] ) {
-				Repository::updateSettings( $validation['sanitized'] );
-				Compiler::clearCache();
+				Repository::update_settings( $validation['sanitized'] );
+				Compiler::clear_cache();
 
 				$notice = $is_publish
 					? esc_html__( 'Configuration published successfully and is now active on frontend.', 'tuedion-cookie' )
@@ -127,7 +127,7 @@ final class Experience_Page {
 			}
 		}
 
-		$settings = Repository::getSettings();
+		$settings = Repository::get_settings();
 		$status   = $settings['status'] ?? Schema::STATUS_DRAFT;
 		$revision = (int) ( $settings['revision'] ?? 1 );
 		$theme    = Theme_Manager::resolve( $settings['theme'] ?? array() );
@@ -279,7 +279,7 @@ final class Experience_Page {
 								<?php echo esc_html__( 'Active Theme Preset:', 'tuedion-cookie' ); ?>
 							</label>
 							<select name="theme_preset" id="theme_preset" class="regular-text tdcc-live-field" style="font-weight: 600;">
-								<?php foreach ( Theme_Manager::getPresets() as $preset_key => $preset_data ) : ?>
+								<?php foreach ( Theme_Manager::get_presets() as $preset_key => $preset_data ) : ?>
 									<option value="<?php echo esc_attr( $preset_key ); ?>" <?php selected( $theme['preset'] ?? '', $preset_key ); ?>>
 										<?php echo esc_html( $preset_data['name'] ); ?>
 									</option>
@@ -613,7 +613,7 @@ final class Experience_Page {
 							<div class="tdcc-toolbar-group tdcc-toolbar-preset-group" aria-label="Theme Preset">
 								<span class="dashicons dashicons-art" title="<?php echo esc_attr__( 'Theme Preset', 'tuedion-cookie' ); ?>"></span>
 								<select id="tdcc-preview-preset-select" class="tdcc-preview-preset-select" title="<?php echo esc_attr__( 'Switch Preset Live', 'tuedion-cookie' ); ?>">
-									<?php foreach ( Theme_Manager::getPresets() as $preset_key => $preset_data ) : ?>
+									<?php foreach ( Theme_Manager::get_presets() as $preset_key => $preset_data ) : ?>
 										<option value="<?php echo esc_attr( $preset_key ); ?>" <?php selected( $theme['preset'] ?? '', $preset_key ); ?>>
 											<?php echo esc_html( $preset_data['name'] ); ?>
 										</option>

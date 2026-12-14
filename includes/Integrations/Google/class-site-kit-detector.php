@@ -16,7 +16,7 @@ final class Site_Kit_Detector {
 	/**
 	 * Check if Google Site Kit is installed and active.
 	 */
-	public static function isSiteKitActive(): bool {
+	public static function is_site_kit_active(): bool {
 		if ( defined( 'GOOGLESITEKIT_VERSION' ) ) {
 			return true;
 		}
@@ -31,8 +31,8 @@ final class Site_Kit_Detector {
 	/**
 	 * Check if Site Kit's native Consent Mode feature is enabled.
 	 */
-	public static function isSiteKitConsentModeEnabled(): bool {
-		if ( ! self::isSiteKitActive() ) {
+	public static function is_site_kit_consent_mode_enabled(): bool {
+		if ( ! self::is_site_kit_active() ) {
 			return false;
 		}
 
@@ -55,10 +55,10 @@ final class Site_Kit_Detector {
 	 *
 	 * @return array{active: bool, version: string, consent_mode_enabled: bool, has_duplicate_risk: bool, warning_message: string}
 	 */
-	public static function getDiagnostics(): array {
-		$active       = self::isSiteKitActive();
+	public static function get_diagnostics(): array {
+		$active       = self::is_site_kit_active();
 		$version      = defined( 'GOOGLESITEKIT_VERSION' ) ? (string) GOOGLESITEKIT_VERSION : 'Not Active';
-		$site_kit_gcm = self::isSiteKitConsentModeEnabled();
+		$site_kit_gcm = self::is_site_kit_consent_mode_enabled();
 
 		$has_duplicate_risk = $active && $site_kit_gcm;
 		$warning_message    = '';

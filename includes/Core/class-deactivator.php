@@ -27,21 +27,21 @@ final class Deactivator {
 			);
 			foreach ( $blog_ids as $b_id ) {
 				switch_to_blog( (int) $b_id );
-				self::deactivateSingleSite();
+				self::deactivate_single_site();
 				restore_current_blog();
 			}
 		} else {
-			self::deactivateSingleSite();
+			self::deactivate_single_site();
 		}
 	}
 
-	private static function deactivateSingleSite(): void {
+	private static function deactivate_single_site(): void {
 		// Unschedule daily retention cleanup cron and automated scanner cron
 		wp_clear_scheduled_hook( \Tuedion\CookieConsent\Logs\Log_Cleaner::CRON_HOOK );
 		wp_clear_scheduled_hook( \Tuedion\CookieConsent\Diagnostics\Cookie_Scanner::CRON_HOOK );
 
 		// Flush volatile caches and temporary transients
-		\Tuedion\CookieConsent\Settings\Compiler::clearCache();
+		\Tuedion\CookieConsent\Settings\Compiler::clear_cache();
 		delete_transient( 'tuedion_cookie_system_report' );
 		delete_transient( 'tdcc_scanner_results' );
 

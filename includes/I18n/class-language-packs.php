@@ -65,7 +65,7 @@ final class Language_Packs {
 	/**
 	 * Check if a language code is directly supported by built-in packs.
 	 */
-	public static function isSupported( string $lang_code ): bool {
+	public static function is_supported( string $lang_code ): bool {
 		return array_key_exists( strtolower( $lang_code ), self::SUPPORTED_LANGUAGES );
 	}
 
@@ -76,9 +76,9 @@ final class Language_Packs {
 	 * @param list<array<string, mixed>> $categories
 	 * @return array<string, mixed>
 	 */
-	public static function getPack( string $lang_code, array $categories = array() ): array {
+	public static function get_pack( string $lang_code, array $categories = array() ): array {
 		$code  = strtolower( $lang_code );
-		$packs = self::getAll( $categories );
+		$packs = self::get_all( $categories );
 
 		return $packs[ $code ] ?? $packs['en'];
 	}
@@ -89,7 +89,7 @@ final class Language_Packs {
 	 * @param list<array<string, mixed>> $categories
 	 * @return array<string, array<string, mixed>>
 	 */
-	public static function getAll( array $categories = array() ): array {
+	public static function get_all( array $categories = array() ): array {
 		$packs = array(
 			// 1. ENGLISH (EN)
 			'en' => array(
@@ -99,7 +99,7 @@ final class Language_Packs {
 					'acceptAllBtn'       => 'Accept All',
 					'acceptNecessaryBtn' => 'Reject Non-Essential',
 					'showPreferencesBtn' => 'Manage Preferences',
-					'footer'             => self::buildFooter( 'en' ),
+					'footer'             => self::build_footer( 'en' ),
 				),
 				'preferencesModal' => array(
 					'title'               => 'Privacy Preference Center',
@@ -108,7 +108,7 @@ final class Language_Packs {
 					'savePreferencesBtn'  => 'Save Preferences',
 					'closeIconLabel'      => 'Close Modal',
 					'serviceCounterLabel' => 'Service|Services',
-					'sections'            => self::buildSections( 'en', $categories ),
+					'sections'            => self::build_sections( 'en', $categories ),
 				),
 			),
 
@@ -120,7 +120,7 @@ final class Language_Packs {
 					'acceptAllBtn'       => 'Tümünü Kabul Et',
 					'acceptNecessaryBtn' => 'Yalnızca Zorunlular',
 					'showPreferencesBtn' => 'Tercihleri Yönet',
-					'footer'             => self::buildFooter( 'tr' ),
+					'footer'             => self::build_footer( 'tr' ),
 				),
 				'preferencesModal' => array(
 					'title'               => 'Gizlilik ve Çerez Tercih Merkezi',
@@ -129,7 +129,7 @@ final class Language_Packs {
 					'savePreferencesBtn'  => 'Tercihleri Kaydet',
 					'closeIconLabel'      => 'Pencereyi Kapat',
 					'serviceCounterLabel' => 'Servis|Servisler',
-					'sections'            => self::buildSections( 'tr', $categories ),
+					'sections'            => self::build_sections( 'tr', $categories ),
 				),
 			),
 
@@ -141,7 +141,7 @@ final class Language_Packs {
 					'acceptAllBtn'       => 'Alle akzeptieren',
 					'acceptNecessaryBtn' => 'Nur essenzielle akzeptieren',
 					'showPreferencesBtn' => 'Einstellungen verwalten',
-					'footer'             => self::buildFooter( 'de' ),
+					'footer'             => self::build_footer( 'de' ),
 				),
 				'preferencesModal' => array(
 					'title'               => 'Datenschutz-Präferenzzentrum',
@@ -150,7 +150,7 @@ final class Language_Packs {
 					'savePreferencesBtn'  => 'Einstellungen speichern',
 					'closeIconLabel'      => 'Fenster schließen',
 					'serviceCounterLabel' => 'Dienst|Dienste',
-					'sections'            => self::buildSections( 'de', $categories ),
+					'sections'            => self::build_sections( 'de', $categories ),
 				),
 			),
 
@@ -162,7 +162,7 @@ final class Language_Packs {
 					'acceptAllBtn'       => 'Tout accepter',
 					'acceptNecessaryBtn' => 'Refuser les non essentiels',
 					'showPreferencesBtn' => 'Gérer les préférences',
-					'footer'             => self::buildFooter( 'fr' ),
+					'footer'             => self::build_footer( 'fr' ),
 				),
 				'preferencesModal' => array(
 					'title'               => 'Centre de préférences de confidentialité',
@@ -171,7 +171,7 @@ final class Language_Packs {
 					'savePreferencesBtn'  => 'Enregistrer les choix',
 					'closeIconLabel'      => 'Fermer la fenêtre',
 					'serviceCounterLabel' => 'Service|Services',
-					'sections'            => self::buildSections( 'fr', $categories ),
+					'sections'            => self::build_sections( 'fr', $categories ),
 				),
 			),
 
@@ -183,7 +183,7 @@ final class Language_Packs {
 					'acceptAllBtn'       => 'Aceptar todo',
 					'acceptNecessaryBtn' => 'Rechazar no esenciales',
 					'showPreferencesBtn' => 'Gestionar preferencias',
-					'footer'             => self::buildFooter( 'es' ),
+					'footer'             => self::build_footer( 'es' ),
 				),
 				'preferencesModal' => array(
 					'title'               => 'Centro de preferencias de privacidad',
@@ -192,7 +192,7 @@ final class Language_Packs {
 					'savePreferencesBtn'  => 'Guardar preferencias',
 					'closeIconLabel'      => 'Cerrar ventana',
 					'serviceCounterLabel' => 'Servicio|Servicios',
-					'sections'            => self::buildSections( 'es', $categories ),
+					'sections'            => self::build_sections( 'es', $categories ),
 				),
 			),
 
@@ -204,7 +204,7 @@ final class Language_Packs {
 					'acceptAllBtn'       => 'Accetta tutti',
 					'acceptNecessaryBtn' => 'Rifiuta non necessari',
 					'showPreferencesBtn' => 'Gestisci preferenze',
-					'footer'             => self::buildFooter( 'it' ),
+					'footer'             => self::build_footer( 'it' ),
 				),
 				'preferencesModal' => array(
 					'title'               => 'Centro preferenze sulla privacy',
@@ -213,7 +213,7 @@ final class Language_Packs {
 					'savePreferencesBtn'  => 'Salva preferenze',
 					'closeIconLabel'      => 'Chiudi finestra',
 					'serviceCounterLabel' => 'Servizio|Servizi',
-					'sections'            => self::buildSections( 'it', $categories ),
+					'sections'            => self::build_sections( 'it', $categories ),
 				),
 			),
 
@@ -225,7 +225,7 @@ final class Language_Packs {
 					'acceptAllBtn'       => 'Alles accepteren',
 					'acceptNecessaryBtn' => 'Alleen noodzakelijk',
 					'showPreferencesBtn' => 'Voorkeuren beheren',
-					'footer'             => self::buildFooter( 'nl' ),
+					'footer'             => self::build_footer( 'nl' ),
 				),
 				'preferencesModal' => array(
 					'title'               => 'Privacyvoorkeurencentrum',
@@ -234,7 +234,7 @@ final class Language_Packs {
 					'savePreferencesBtn'  => 'Voorkeuren opslaan',
 					'closeIconLabel'      => 'Venster sluiten',
 					'serviceCounterLabel' => 'Dienst|Diensten',
-					'sections'            => self::buildSections( 'nl', $categories ),
+					'sections'            => self::build_sections( 'nl', $categories ),
 				),
 			),
 
@@ -246,7 +246,7 @@ final class Language_Packs {
 					'acceptAllBtn'       => 'قبول الكل',
 					'acceptNecessaryBtn' => 'رفض غير الضروري',
 					'showPreferencesBtn' => 'إدارة التفضيلات',
-					'footer'             => self::buildFooter( 'ar' ),
+					'footer'             => self::build_footer( 'ar' ),
 				),
 				'preferencesModal' => array(
 					'title'               => 'مركز تفضيلات الخصوصية',
@@ -255,7 +255,7 @@ final class Language_Packs {
 					'savePreferencesBtn'  => 'حفظ التفضيلات',
 					'closeIconLabel'      => 'إغلاق النافذة',
 					'serviceCounterLabel' => 'خدمة|خدمات',
-					'sections'            => self::buildSections( 'ar', $categories ),
+					'sections'            => self::build_sections( 'ar', $categories ),
 				),
 			),
 
@@ -267,7 +267,7 @@ final class Language_Packs {
 					'acceptAllBtn'       => 'Принять все',
 					'acceptNecessaryBtn' => 'Отклонить необязательные',
 					'showPreferencesBtn' => 'Настроить предпочтения',
-					'footer'             => self::buildFooter( 'ru' ),
+					'footer'             => self::build_footer( 'ru' ),
 				),
 				'preferencesModal' => array(
 					'title'               => 'Центр настроек конфиденциальности',
@@ -276,7 +276,7 @@ final class Language_Packs {
 					'savePreferencesBtn'  => 'Сохранить настройки',
 					'closeIconLabel'      => 'Закрыть окно',
 					'serviceCounterLabel' => 'Сервис|Сервисы',
-					'sections'            => self::buildSections( 'ru', $categories ),
+					'sections'            => self::build_sections( 'ru', $categories ),
 				),
 			),
 		);
@@ -297,7 +297,7 @@ final class Language_Packs {
 	 * @param list<array<string, mixed>> $categories
 	 * @return list<array<string, mixed>>
 	 */
-	private static function buildSections( string $lang, array $categories ): array {
+	private static function build_sections( string $lang, array $categories ): array {
 		$overview_map = array(
 			'en' => array(
 				'title'       => 'Cookie & Privacy Overview',
@@ -467,12 +467,12 @@ final class Language_Packs {
 	/**
 	 * Build localized Privacy Policy & Terms of Service HTML links for modal footers.
 	 */
-	public static function buildFooter( string $lang ): string {
-		$privacy_url = \Tuedion\CookieConsent\Consent\Language_Resolver::getPrivacyPolicyUrl( $lang );
-		$terms_url   = \Tuedion\CookieConsent\Consent\Language_Resolver::getTermsUrl( $lang );
+	public static function build_footer( string $lang ): string {
+		$privacy_url = \Tuedion\CookieConsent\Consent\Language_Resolver::get_privacy_policy_url( $lang );
+		$terms_url   = \Tuedion\CookieConsent\Consent\Language_Resolver::get_terms_url( $lang );
 
-		$priv_label  = \Tuedion\CookieConsent\Consent\Language_Resolver::getPrivacyPolicyTitle( $lang );
-		$terms_label = \Tuedion\CookieConsent\Consent\Language_Resolver::getTermsTitle( $lang );
+		$priv_label  = \Tuedion\CookieConsent\Consent\Language_Resolver::get_privacy_policy_title( $lang );
+		$terms_label = \Tuedion\CookieConsent\Consent\Language_Resolver::get_terms_title( $lang );
 
 		$links = array();
 		if ( ! empty( $privacy_url ) && $privacy_url !== '#' ) {

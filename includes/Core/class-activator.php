@@ -43,7 +43,7 @@ final class Activator {
 	 *
 	 * @param mixed $new_site
 	 */
-	public static function onNewSiteCreated( mixed $new_site ): void {
+	public static function on_new_site_created( mixed $new_site ): void {
 		if ( ! is_object( $new_site ) || ! isset( $new_site->blog_id ) ) {
 			return;
 		}
@@ -57,7 +57,7 @@ final class Activator {
 	 * Redirect to setup wizard immediately after standard single-plugin activation.
 	 * Guarded against redirect loops, multisite network activation, bulk activation, AJAX, and CLI.
 	 */
-	public static function handleActivationRedirect(): void {
+	public static function handle_activation_redirect(): void {
 		if ( ! get_transient( self::REDIRECT_TRANSIENT ) ) {
 			return;
 		}

@@ -18,7 +18,7 @@ final class Consent_Log_Table {
 	/**
 	 * Get prefixed table name.
 	 */
-	public static function getTableName(): string {
+	public static function get_table_name(): string {
 		global $wpdb;
 		return $wpdb->prefix . self::TABLE_NAME;
 	}
@@ -29,7 +29,7 @@ final class Consent_Log_Table {
 	public static function install(): void {
 		global $wpdb;
 
-		$table_name      = self::getTableName();
+		$table_name      = self::get_table_name();
 		$charset_collate = $wpdb->get_charset_collate();
 
 		$sql = "CREATE TABLE {$table_name} (
@@ -58,7 +58,7 @@ final class Consent_Log_Table {
 	 */
 	public static function drop(): void {
 		global $wpdb;
-		$table_name = esc_sql( self::getTableName() );
+		$table_name = esc_sql( self::get_table_name() );
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name escaped and cannot be prepared in SQL.
 		$wpdb->query( "DROP TABLE IF EXISTS {$table_name}" );
 	}

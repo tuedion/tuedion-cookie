@@ -77,43 +77,43 @@ final class Cache_Compatibility {
 
 	public static function register(): void {
 		// 1. WP Rocket — Exclude from Delay JS (interaction delay), but allow Defer JS
-		add_filter( 'rocket_delay_js_exclusions', array( self::class, 'filterArrayExclusions' ) );
-		add_filter( 'rocket_exclude_js', array( self::class, 'filterArrayExclusions' ) );
-		add_filter( 'rocket_lazyload_iframe', array( self::class, 'excludeIframeFromLazyload' ), 10, 2 );
+		add_filter( 'rocket_delay_js_exclusions', array( self::class, 'filter_array_exclusions' ) );
+		add_filter( 'rocket_exclude_js', array( self::class, 'filter_array_exclusions' ) );
+		add_filter( 'rocket_lazyload_iframe', array( self::class, 'exclude_iframe_from_lazyload' ), 10, 2 );
 
 		// 2. LiteSpeed Cache — Exclude from Delay JS, allow Defer JS
-		add_filter( 'litespeed_optm_js_excludes', array( self::class, 'filterArrayExclusions' ) );
-		add_filter( 'litespeed_optm_delay_js_excludes', array( self::class, 'filterArrayExclusions' ) );
+		add_filter( 'litespeed_optm_js_excludes', array( self::class, 'filter_array_exclusions' ) );
+		add_filter( 'litespeed_optm_delay_js_excludes', array( self::class, 'filter_array_exclusions' ) );
 
 		// 3. Autoptimize
-		add_filter( 'autoptimize_filter_js_exclude', array( self::class, 'filterCommaStringExclusions' ) );
+		add_filter( 'autoptimize_filter_js_exclude', array( self::class, 'filter_comma_string_exclusions' ) );
 
 		// 4. SiteGround Optimizer
-		add_filter( 'sgo_javascript_combine_exclude', array( self::class, 'filterArrayExclusions' ) );
-		add_filter( 'sgo_js_minify_exclude', array( self::class, 'filterArrayExclusions' ) );
+		add_filter( 'sgo_javascript_combine_exclude', array( self::class, 'filter_array_exclusions' ) );
+		add_filter( 'sgo_js_minify_exclude', array( self::class, 'filter_array_exclusions' ) );
 
 		// 5. Perfmatters — Exclude from Delay JS, allow Defer JS
-		add_filter( 'perfmatters_delay_js_exclusions', array( self::class, 'filterArrayExclusions' ) );
+		add_filter( 'perfmatters_delay_js_exclusions', array( self::class, 'filter_array_exclusions' ) );
 
 		// 6. FlyingPress — Exclude from Delay JS, allow Defer JS
-		add_filter( 'flying_press_delay_js_exclude', array( self::class, 'filterArrayExclusions' ) );
+		add_filter( 'flying_press_delay_js_exclude', array( self::class, 'filter_array_exclusions' ) );
 
 		// 7. WP-Optimize
-		add_filter( 'wp_optimize_minify_default_exclusions', array( self::class, 'filterArrayExclusions' ) );
+		add_filter( 'wp_optimize_minify_default_exclusions', array( self::class, 'filter_array_exclusions' ) );
 
 		// 8. Hummingbird (WPMU DEV)
-		add_filter( 'wphb_combine_js_exclude', array( self::class, 'filterArrayExclusions' ) );
-		add_filter( 'wphb_minify_js_exclude', array( self::class, 'filterArrayExclusions' ) );
+		add_filter( 'wphb_combine_js_exclude', array( self::class, 'filter_array_exclusions' ) );
+		add_filter( 'wphb_minify_js_exclude', array( self::class, 'filter_array_exclusions' ) );
 
 		// 9. Breeze (Cloudways)
-		add_filter( 'breeze_minify_js_exclude', array( self::class, 'filterArrayExclusions' ) );
+		add_filter( 'breeze_minify_js_exclude', array( self::class, 'filter_array_exclusions' ) );
 
 		// 10. Swift Performance
-		add_filter( 'swift_performance_merge_scripts_exclude', array( self::class, 'filterArrayExclusions' ) );
+		add_filter( 'swift_performance_merge_scripts_exclude', array( self::class, 'filter_array_exclusions' ) );
 
 		// Cache Purge hooks on save/publish
-		add_action( 'tuedion_cookie_settings_saved', array( self::class, 'purgeAllCaches' ) );
-		add_action( 'tuedion_cookie_purge_cache', array( self::class, 'purgeAllCaches' ) );
+		add_action( 'tuedion_cookie_settings_saved', array( self::class, 'purge_all_caches' ) );
+		add_action( 'tuedion_cookie_purge_cache', array( self::class, 'purge_all_caches' ) );
 
 		// WP Rocket settings are never written: the rocket_* filters above apply the exclusions at runtime.
 	}
@@ -124,7 +124,7 @@ final class Cache_Compatibility {
 	 * @param mixed $exclusions
 	 * @return array<int, string>
 	 */
-	public static function filterArrayExclusions( mixed $exclusions ): array {
+	public static function filter_array_exclusions( mixed $exclusions ): array {
 		$list = is_array( $exclusions ) ? $exclusions : array();
 		return array_unique( array_merge( $list, self::EXCLUDED_PATTERNS ) );
 	}
@@ -135,7 +135,7 @@ final class Cache_Compatibility {
 	 * @param mixed $exclude_str
 	 * @return string
 	 */
-	public static function filterCommaStringExclusions( mixed $exclude_str ): string {
+	public static function filter_comma_string_exclusions( mixed $exclude_str ): string {
 		$current_str = is_string( $exclude_str ) ? $exclude_str : '';
 		$current     = array_filter( array_map( 'trim', explode( ',', $current_str ) ) );
 		$merged      = array_unique( array_merge( $current, self::EXCLUDED_PATTERNS ) );
@@ -149,7 +149,7 @@ final class Cache_Compatibility {
 	 * @param string $html
 	 * @return bool
 	 */
-	public static function excludeIframeFromLazyload( bool $load, string $html ): bool {
+	public static function exclude_iframe_from_lazyload( bool $load, string $html ): bool {
 		if ( str_contains( $html, 'data-service' ) || str_contains( $html, 'tdcc-managed' ) || str_contains( $html, 'data-no-lazy' ) ) {
 			return false;
 		}
@@ -165,7 +165,7 @@ final class Cache_Compatibility {
 	 * change nothing in the database. This removes exact matches of the old entries; every other
 	 * entry stays. Runs once from Migration_Runner (schema 1.0.2) and on a fresh install.
 	 */
-	public static function removeLegacyWpRocketExclusions(): void {
+	public static function remove_legacy_wp_rocket_exclusions(): void {
 		$rocket_options = get_option( 'wp_rocket_settings' );
 		if ( ! is_array( $rocket_options ) ) {
 			return;
@@ -198,9 +198,9 @@ final class Cache_Compatibility {
 	/**
 	 * Flush all known caching engines upon settings update or manual purge.
 	 */
-	public static function purgeAllCaches(): void {
+	public static function purge_all_caches(): void {
 		// 1. Purge internal transient
-		Compiler::clearCache();
+		Compiler::clear_cache();
 
 		// 2. WP Rocket
 		if ( function_exists( 'rocket_clean_domain' ) ) {
@@ -276,7 +276,7 @@ final class Cache_Compatibility {
 	 *
 	 * @return list<string>
 	 */
-	public static function getActiveCachePlugins(): array {
+	public static function get_active_cache_plugins(): array {
 		$detected = array();
 
 		if ( function_exists( 'rocket_clean_domain' ) || defined( 'WP_ROCKET_VERSION' ) ) {

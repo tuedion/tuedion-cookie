@@ -39,7 +39,7 @@ final class Theme_Manager {
 	 *
 	 * @return array<string, array{name: string, colors: array<string, string>}>
 	 */
-	public static function getPresets(): array {
+	public static function get_presets(): array {
 		return array(
 			self::PRESET_LIGHT     => array(
 				'name'   => __( 'Clean Light', 'tuedion-cookie' ),
@@ -130,7 +130,7 @@ final class Theme_Manager {
 	 * @return array<string, mixed>
 	 */
 	public static function resolve( array $theme ): array {
-		$presets    = self::getPresets();
+		$presets    = self::get_presets();
 		$preset_key = sanitize_key( (string) ( $theme['preset'] ?? self::PRESET_LIGHT ) );
 		if ( ! isset( $presets[ $preset_key ] ) ) {
 			$preset_key = self::PRESET_LIGHT;
@@ -166,7 +166,7 @@ final class Theme_Manager {
 	 * @param array<string, mixed> $theme
 	 * @return string
 	 */
-	public static function generateCss( array $theme ): string {
+	public static function generate_css( array $theme ): string {
 		$c = self::resolve( $theme );
 
 		$bg            = $c['bg_color'];

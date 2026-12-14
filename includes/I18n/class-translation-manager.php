@@ -25,7 +25,7 @@ final class Translation_Manager {
 	 *
 	 * @return array<string, array{name: string, native: string, dir: string, source: string}>
 	 */
-	public static function getActiveLanguages(): array {
+	public static function get_active_languages(): array {
 		$languages = array();
 
 		// 1. WPML Detection
@@ -92,7 +92,7 @@ final class Translation_Manager {
 	/**
 	 * Get active multilingual engine name.
 	 */
-	public static function getDetectedPluginName(): string {
+	public static function get_detected_plugin_name(): string {
 		if ( defined( 'ICL_SITEPRESS_VERSION' ) ) {
 			return 'WPML (' . ICL_SITEPRESS_VERSION . ')';
 		}
@@ -112,10 +112,10 @@ final class Translation_Manager {
 	 * @param string|null $specific_lang Optional specific language code to export.
 	 * @return string
 	 */
-	public static function exportToJson( ?string $specific_lang = null ): string {
-		$settings   = Repository::getSettings();
+	public static function export_to_json( ?string $specific_lang = null ): string {
+		$settings   = Repository::get_settings();
 		$categories = $settings['categories'] ?? array();
-		$all_packs  = Language_Packs::getAll( $categories );
+		$all_packs  = Language_Packs::get_all( $categories );
 
 		// Merge custom translations if present (cleanse static cookieTable first)
 		$custom = get_option( self::CUSTOM_TRANSLATIONS_OPTION, array() );
@@ -165,7 +165,7 @@ final class Translation_Manager {
 	 *
 	 * @return bool True if custom translations were modified and updated.
 	 */
-	public static function purgeCustomCookieTables(): bool {
+	public static function purge_custom_cookie_tables(): bool {
 		$custom_translations = get_option( self::CUSTOM_TRANSLATIONS_OPTION, array() );
 		if ( ! is_array( $custom_translations ) || empty( $custom_translations ) ) {
 			return false;
@@ -190,7 +190,7 @@ final class Translation_Manager {
 
 		if ( $modified ) {
 			update_option( self::CUSTOM_TRANSLATIONS_OPTION, $custom_translations, false );
-			Compiler::clearCache();
+			Compiler::clear_cache();
 		}
 
 		return $modified;
@@ -202,7 +202,7 @@ final class Translation_Manager {
 	 * @param string $json
 	 * @return array{success: bool, message: string, imported_count: int}
 	 */
-	public static function importFromJson( string $json ): array {
+	public static function import_from_json( string $json ): array {
 		if ( empty( $json ) ) {
 			return array(
 				'success'        => false,
@@ -322,7 +322,7 @@ final class Translation_Manager {
 		update_option( self::CUSTOM_TRANSLATIONS_OPTION, $merged, false );
 
 		// Invalidate compiler transient cache
-		Compiler::clearCache();
+		Compiler::clear_cache();
 
 		return array(
 			'success'        => true,

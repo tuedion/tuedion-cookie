@@ -69,11 +69,11 @@ final class Script_Enforcer {
 	);
 
 	public static function register(): void {
-		add_filter( 'script_loader_tag', array( self::class, 'enforceScriptTag' ), 99, 3 );
+		add_filter( 'script_loader_tag', array( self::class, 'enforce_script_tag' ), 99, 3 );
 
 		// Full-page pass through the core template enhancement output buffer (WordPress 6.9+).
 		// Core opens and closes that buffer; the plugin starts no output buffer of its own.
-		add_filter( 'wp_template_enhancement_output_buffer', array( self::class, 'filterBufferedHtml' ), 99 );
+		add_filter( 'wp_template_enhancement_output_buffer', array( self::class, 'filter_buffered_html' ), 99 );
 	}
 
 	/**
@@ -81,7 +81,7 @@ final class Script_Enforcer {
 	 *
 	 * @return array<string, array{handle: string, src: string, category: string, service: string|null}>
 	 */
-	public static function getEnforcedScripts(): array {
+	public static function get_enforced_scripts(): array {
 		return self::$enforced_scripts;
 	}
 
@@ -93,7 +93,7 @@ final class Script_Enforcer {
 	 *
 	 * @return list<string>
 	 */
-	public static function getImmuneHandles(): array {
+	public static function get_immune_handles(): array {
 		/**
 		 * Filter the script handles that Tuedion Cookie never blocks or delays.
 		 *
@@ -126,29 +126,29 @@ final class Script_Enforcer {
 	 * @param string $src The script source URL.
 	 * @return string
 	 */
-	public static function enforceScriptTag( string $tag, string $handle, string $src ): string {
+	public static function enforce_script_tag( string $tag, string $handle, string $src ): string {
 		if ( is_admin() ) {
 			return $tag;
 		}
 
-		if ( Profiler::isScriptEnforcerDisabled() ) {
-			Profiler::recordScript( $handle, $src, 'BYPASS_FLAG', null, null );
+		if ( Profiler::is_script_enforcer_disabled() ) {
+			Profiler::record_script( $handle, $src, 'BYPASS_FLAG', null, null );
 			return $tag;
 		}
 
-		if ( ! Frontend::shouldLoad() ) {
+		if ( ! Frontend::should_load() ) {
 			return $tag;
 		}
 
-		$settings         = Repository::getSettings();
+		$settings         = Repository::get_settings();
 		$blocking_enabled = $settings['advanced']['script_blocking'] ?? true;
 		if ( ! $blocking_enabled ) {
-			Profiler::recordScript( $handle, $src, 'DISABLED_IN_SETTINGS', null, null );
+			Profiler::record_script( $handle, $src, 'DISABLED_IN_SETTINGS', null, null );
 			return $tag;
 		}
 
 		// Protect core plugin scripts from third-party minifiers/delayers (WP Rocket, Cloudflare, PageSpeed, NitroPack)
-		if ( in_array( $handle, self::getImmuneHandles(), true ) ) {
+		if ( in_array( $handle, self::get_immune_handles(), true ) ) {
 			// Apply immunity attributes to ALL script tags in this snippet (e.g. before-inline + main script)
 			$tag = (string) preg_replace_callback(
 				'/<script(?=[\s>])([^>]*)>/i',
@@ -172,20 +172,20 @@ final class Script_Enforcer {
 				$tag
 			);
 
-			Profiler::recordScript( $handle, $src, 'IMMUNE', 'necessary', null );
+			Profiler::record_script( $handle, $src, 'IMMUNE', 'necessary', null );
 			return $tag;
 		}
 
 		// Check if author already provided data-category manually
 		if ( str_contains( $tag, 'data-category=' ) ) {
 			if ( str_contains( $tag, 'data-category="necessary"' ) || str_contains( $tag, "data-category='necessary'" ) ) {
-				Profiler::recordScript( $handle, $src, 'EXPLICIT_NECESSARY', 'necessary', null );
+				Profiler::record_script( $handle, $src, 'EXPLICIT_NECESSARY', 'necessary', null );
 				return $tag;
 			}
 			if ( ! str_contains( $tag, 'type="text/plain"' ) && ! str_contains( $tag, "type='text/plain'" ) ) {
-				$tag = self::transformTag( $tag, '', null, true );
+				$tag = self::transform_tag( $tag, '', null, true );
 			}
-			Profiler::recordScript( $handle, $src, 'MANUAL_TAG', 'custom', null );
+			Profiler::record_script( $handle, $src, 'MANUAL_TAG', 'custom', null );
 			return $tag;
 		}
 
@@ -194,7 +194,7 @@ final class Script_Enforcer {
 		$service_id = null;
 
 		if ( $category === null ) {
-			$recipe = Recipe_Registry::findRecipeForScript( $handle, $src );
+			$recipe = Recipe_Registry::find_recipe_for_script( $handle, $src );
 			if ( $recipe !== null ) {
 				$category   = $recipe['category'] ?? 'analytics';
 				$service_id = $recipe['id'] ?? null;
@@ -203,12 +203,12 @@ final class Script_Enforcer {
 
 		// Strictly necessary scripts (captchas, security challenges, session tokens) must never be blocked
 		if ( $category === null || ! is_string( $category ) || $category === 'necessary' ) {
-			Profiler::recordScript( $handle, $src, 'ALLOWED', $category ?: 'none', $service_id );
+			Profiler::record_script( $handle, $src, 'ALLOWED', $category ?: 'none', $service_id );
 			return $tag;
 		}
 
 		// Transform script tag safely
-		$transformed_tag = self::transformTag( $tag, $category, $service_id );
+		$transformed_tag = self::transform_tag( $tag, $category, $service_id );
 
 		// Record for diagnostics & telemetry
 		self::$enforced_scripts[ $handle ] = array(
@@ -218,7 +218,7 @@ final class Script_Enforcer {
 			'service'  => $service_id,
 		);
 
-		Profiler::recordScript( $handle, $src, 'BLOCKED', $category, $service_id );
+		Profiler::record_script( $handle, $src, 'BLOCKED', $category, $service_id );
 
 		return $transformed_tag;
 	}
@@ -227,7 +227,7 @@ final class Script_Enforcer {
 	 * Rewrite <script> tag opening attributes for CookieConsent 3.x compliance.
 	 * Operates strictly on opening <script ...> tags, never corrupting inner script code.
 	 */
-	private static function transformTag( string $tag, string $category, ?string $service_id, bool $only_type = false ): string {
+	private static function transform_tag( string $tag, string $category, ?string $service_id, bool $only_type = false ): string {
 		return (string) preg_replace_callback(
 			'/<script(?=[\s>])([^>]*)>/i',
 			static function ( array $m ) use ( $category, $service_id, $only_type ): string {
@@ -290,7 +290,7 @@ final class Script_Enforcer {
 	 * @param array<string, string|bool> $attributes Extra HTML attributes (async, defer, id, etc.)
 	 * @return string
 	 */
-	public static function scriptTag( string $category, string $src, ?string $service = null, array $attributes = array() ): string {
+	public static function script_tag( string $category, string $src, ?string $service = null, array $attributes = array() ): string {
 		$attr_string = '';
 		foreach ( $attributes as $key => $val ) {
 			$key_lower = strtolower( trim( (string) $key ) );
@@ -327,7 +327,7 @@ final class Script_Enforcer {
 	 * @param array<string, string|bool> $attributes
 	 * @return string
 	 */
-	public static function wrapInlineScript( string $category, string $code, ?string $service = null, array $attributes = array() ): string {
+	public static function wrap_inline_script( string $category, string $code, ?string $service = null, array $attributes = array() ): string {
 		$attr_string = '';
 		foreach ( $attributes as $key => $val ) {
 			$key_lower = strtolower( trim( (string) $key ) );
@@ -362,7 +362,7 @@ final class Script_Enforcer {
 	 * Filter complete HTML buffer output and rewrite unmanaged third-party inline/direct scripts.
 	 * Hooked to WordPress 6.9+ wp_template_enhancement_output_buffer standardized buffer.
 	 */
-	public static function filterBufferedHtml( string $html ): string {
+	public static function filter_buffered_html( string $html ): string {
 		if ( is_admin() ) {
 			return $html;
 		}
@@ -371,15 +371,15 @@ final class Script_Enforcer {
 			return $html;
 		}
 
-		if ( Profiler::isScriptEnforcerDisabled() ) {
+		if ( Profiler::is_script_enforcer_disabled() ) {
 			return $html;
 		}
 
-		if ( ! Frontend::shouldLoad() ) {
+		if ( ! Frontend::should_load() ) {
 			return $html;
 		}
 
-		$settings         = Repository::getSettings();
+		$settings         = Repository::get_settings();
 		$blocking_enabled = $settings['advanced']['script_blocking'] ?? true;
 		if ( ! $blocking_enabled ) {
 			return $html;
@@ -420,11 +420,11 @@ final class Script_Enforcer {
 				// Determine if script matches a known tracker recipe
 				$recipe = null;
 				if ( $src !== '' ) {
-					$recipe = Recipe_Registry::findRecipeForScript( '', $src );
+					$recipe = Recipe_Registry::find_recipe_for_script( '', $src );
 				} else {
-					$recipe = Recipe_Registry::findRecipeForScript( '', $content );
+					$recipe = Recipe_Registry::find_recipe_for_script( '', $content );
 					if ( $recipe === null ) {
-						$recipe = self::detectInlineTrackerRecipe( $content );
+						$recipe = self::detect_inline_tracker_recipe( $content );
 					}
 				}
 
@@ -440,7 +440,7 @@ final class Script_Enforcer {
 				}
 
 				// Transform the script opening tag to text/plain + data-category
-				$transformed_opening = self::transformTag( '<script' . $attrs . '>', $category, $service_id );
+				$transformed_opening = self::transform_tag( '<script' . $attrs . '>', $category, $service_id );
 				return $transformed_opening . $content . '</script>';
 			},
 			$html
@@ -453,7 +453,7 @@ final class Script_Enforcer {
 	 * @param string $content
 	 * @return array<string, mixed>|null
 	 */
-	private static function detectInlineTrackerRecipe( string $content ): ?array {
+	private static function detect_inline_tracker_recipe( string $content ): ?array {
 		if ( str_contains( $content, 'gtag(' ) || str_contains( $content, "ga('create" ) || str_contains( $content, 'ga("create' ) ) {
 			return Recipe_Registry::get( 'google-analytics' );
 		}
@@ -473,5 +473,37 @@ final class Script_Enforcer {
 			return Recipe_Registry::get( 'pinterest-tag' );
 		}
 		return null;
+	}
+
+	/**
+	 * Deprecated alias of script_tag().
+	 *
+	 * @deprecated 1.6.0 Use Script_Enforcer::script_tag(). This alias is removed in 2.0.0.
+	 *
+	 * @param string                     $category   Consent category, for example 'analytics'.
+	 * @param string                     $src        Script URL.
+	 * @param string|null                $service    Service ID, for example 'google-analytics'.
+	 * @param array<string, string|bool> $attributes Extra HTML attributes.
+	 * @return string
+	 */
+	public static function scriptTag( string $category, string $src, ?string $service = null, array $attributes = array() ): string { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- Public name from before 1.6.0, kept as a deprecated alias until 2.0.0.
+		_deprecated_function( esc_html( __METHOD__ ), '1.6.0', esc_html( self::class . '::script_tag' ) );
+		return self::script_tag( $category, $src, $service, $attributes );
+	}
+
+	/**
+	 * Deprecated alias of wrap_inline_script().
+	 *
+	 * @deprecated 1.6.0 Use Script_Enforcer::wrap_inline_script(). This alias is removed in 2.0.0.
+	 *
+	 * @param string                     $category   Consent category.
+	 * @param string                     $code       JavaScript code.
+	 * @param string|null                $service    Service ID.
+	 * @param array<string, string|bool> $attributes Extra HTML attributes.
+	 * @return string
+	 */
+	public static function wrapInlineScript( string $category, string $code, ?string $service = null, array $attributes = array() ): string { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- Public name from before 1.6.0, kept as a deprecated alias until 2.0.0.
+		_deprecated_function( esc_html( __METHOD__ ), '1.6.0', esc_html( self::class . '::wrap_inline_script' ) );
+		return self::wrap_inline_script( $category, $code, $service, $attributes );
 	}
 }

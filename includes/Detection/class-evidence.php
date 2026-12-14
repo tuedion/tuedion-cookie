@@ -32,7 +32,7 @@ final class Evidence {
 	 *
 	 * @return array{type: string, value: string, weight: int, label: string}
 	 */
-	public function toArray(): array {
+	public function to_array(): array {
 		return array(
 			'type'   => $this->type,
 			'value'  => $this->value,

@@ -48,7 +48,7 @@ final class Service_Definition {
 	 *
 	 * @return array<string, mixed>
 	 */
-	public function toArray(): array {
+	public function to_array(): array {
 		return array(
 			'id'          => $this->id,
 			'name'        => $this->name,

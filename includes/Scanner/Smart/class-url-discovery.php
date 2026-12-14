@@ -39,9 +39,9 @@ final class Url_Discovery {
 		$include_menus    = (bool) ( $options['include_menus'] ?? true );
 		$include_critical = (bool) ( $options['include_critical'] ?? true );
 
-		$sitemap_urls  = $include_sitemap ? $this->discoverSitemapUrls() : array();
-		$menu_urls     = $include_menus ? $this->discoverMenuUrls() : array();
-		$critical_urls = $include_critical ? $this->discoverCriticalUrls() : array();
+		$sitemap_urls  = $include_sitemap ? $this->discover_sitemap_urls() : array();
+		$menu_urls     = $include_menus ? $this->discover_menu_urls() : array();
+		$critical_urls = $include_critical ? $this->discover_critical_urls() : array();
 
 		$all_urls = array_values( array_unique( array_merge( $critical_urls, $menu_urls, $sitemap_urls ) ) );
 
@@ -58,7 +58,7 @@ final class Url_Discovery {
 	 *
 	 * @return list<string>
 	 */
-	public function discoverSitemapUrls(): array {
+	public function discover_sitemap_urls(): array {
 		$candidate_sitemaps = array(
 			home_url( '/wp-sitemap.xml' ),       // Core WP 5.5+
 			home_url( '/sitemap_index.xml' ),    // Yoast / RankMath
@@ -92,7 +92,7 @@ final class Url_Discovery {
 				continue;
 			}
 
-			$extracted = $this->parseXmlSitemap( $body );
+			$extracted = $this->parse_xml_sitemap( $body );
 			if ( ! empty( $extracted ) ) {
 				$urls = array_merge( $urls, $extracted );
 				// Once we have discovered a working sitemap source with URLs, don't spam other variants
@@ -111,7 +111,7 @@ final class Url_Discovery {
 	 * @param string $xml_content
 	 * @return list<string>
 	 */
-	private function parseXmlSitemap( string $xml_content ): array {
+	private function parse_xml_sitemap( string $xml_content ): array {
 		$urls = array();
 
 		// Guard against XXE attacks via LIBXML_NONET and internal error tracking
@@ -189,7 +189,7 @@ final class Url_Discovery {
 	 *
 	 * @return list<string>
 	 */
-	public function discoverMenuUrls(): array {
+	public function discover_menu_urls(): array {
 		$urls  = array();
 		$menus = wp_get_nav_menus();
 
@@ -231,7 +231,7 @@ final class Url_Discovery {
 	 *
 	 * @return list<string>
 	 */
-	public function discoverCriticalUrls(): array {
+	public function discover_critical_urls(): array {
 		$urls = array(
 			home_url( '/' ),
 		);

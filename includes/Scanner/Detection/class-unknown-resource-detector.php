@@ -37,7 +37,7 @@ final class Unknown_Resource_Detector {
 	 * @param string $domain Hostname or domain
 	 * @return array<string, mixed>|null Returns resource record if registered as unknown, or null if known
 	 */
-	public function inspectAndRecord(
+	public function inspect_and_record(
 		string $type,
 		string $identifier,
 		string $first_found_url = '',
@@ -78,7 +78,7 @@ final class Unknown_Resource_Detector {
 		}
 
 		// Check if known in Service_Registry
-		if ( $this->isKnownServiceDomain( $domain ) ) {
+		if ( $this->is_known_service_domain( $domain ) ) {
 			return null;
 		}
 
@@ -104,7 +104,7 @@ final class Unknown_Resource_Detector {
 			'notes'             => '',
 		);
 
-		$this->saveResource( $resource );
+		$this->save_resource( $resource );
 
 		return $resource;
 	}
@@ -115,7 +115,7 @@ final class Unknown_Resource_Detector {
 	 * @param list<array{type: string, url?: string, name?: string, domain?: string, source_url?: string}> $candidates
 	 * @return list<array<string, mixed>>
 	 */
-	public function processBatch( array $candidates ): array {
+	public function process_batch( array $candidates ): array {
 		$recorded = array();
 
 		foreach ( $candidates as $cand ) {
@@ -124,7 +124,7 @@ final class Unknown_Resource_Detector {
 			$domain     = (string) ( $cand['domain'] ?? '' );
 			$source_url = (string) ( $cand['source_url'] ?? '' );
 
-			$res = $this->inspectAndRecord( $type, $identifier, $source_url, $domain );
+			$res = $this->inspect_and_record( $type, $identifier, $source_url, $domain );
 			if ( $res !== null ) {
 				$recorded[] = $res;
 			}
@@ -139,7 +139,7 @@ final class Unknown_Resource_Detector {
 	 * @param string|null $status_filter Optional filter: 'pending', 'ignored', 'classified'
 	 * @return list<array<string, mixed>>
 	 */
-	public function getAll( ?string $status_filter = null ): array {
+	public function get_all( ?string $status_filter = null ): array {
 		$all = get_option( self::OPTION_KEY, array() );
 		if ( ! is_array( $all ) ) {
 			return array();
@@ -160,7 +160,7 @@ final class Unknown_Resource_Detector {
 	 * @param array<string, mixed> $extra
 	 * @return bool
 	 */
-	public function updateStatus( string $id, string $status, array $extra = array() ): bool {
+	public function update_status( string $id, string $status, array $extra = array() ): bool {
 		$all = get_option( self::OPTION_KEY, array() );
 		if ( ! is_array( $all ) || ! isset( $all[ $id ] ) ) {
 			return false;
@@ -193,7 +193,7 @@ final class Unknown_Resource_Detector {
 	/**
 	 * Clear all recorded unknown resources.
 	 */
-	public function clearAll(): bool {
+	public function clear_all(): bool {
 		return delete_option( self::OPTION_KEY );
 	}
 
@@ -202,7 +202,7 @@ final class Unknown_Resource_Detector {
 	 *
 	 * @param array<string, mixed> $record
 	 */
-	private function saveResource( array $record ): void {
+	private function save_resource( array $record ): void {
 		$all = get_option( self::OPTION_KEY, array() );
 		if ( ! is_array( $all ) ) {
 			$all = array();
@@ -226,8 +226,8 @@ final class Unknown_Resource_Detector {
 	/**
 	 * Checks if a domain belongs to a registered service definition.
 	 */
-	private function isKnownServiceDomain( string $domain ): bool {
-		$all_services = Service_Registry::getAll();
+	private function is_known_service_domain( string $domain ): bool {
+		$all_services = Service_Registry::get_all();
 		$domain_lower = strtolower( $domain );
 
 		foreach ( $all_services as $svc ) {

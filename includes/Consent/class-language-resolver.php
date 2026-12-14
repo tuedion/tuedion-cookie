@@ -14,7 +14,7 @@ final class Language_Resolver {
 	 * Resolve the active language code for the current request.
 	 * Prioritizes WPML, Polylang, TranslatePress, then native WordPress locale.
 	 */
-	public static function getCurrentLanguage(): string {
+	public static function get_current_language(): string {
 		$lang = null;
 
 		// 1. Check WPML
@@ -67,7 +67,7 @@ final class Language_Resolver {
 	 * Convenient alias for getCurrentLanguage().
 	 */
 	public static function resolve(): string {
-		return self::getCurrentLanguage();
+		return self::get_current_language();
 	}
 
 	/**
@@ -75,7 +75,7 @@ final class Language_Resolver {
 	 *
 	 * @return list<string>
 	 */
-	public static function getActiveSiteLanguages(): array {
+	public static function get_active_site_languages(): array {
 		$languages = array();
 
 		// WPML active languages
@@ -128,8 +128,8 @@ final class Language_Resolver {
 	/**
 	 * Resolve localized Privacy Policy URL for a specific language.
 	 */
-	public static function getPrivacyPolicyUrl( string $lang_code ): string {
-		$settings = \Tuedion\CookieConsent\Settings\Repository::getSettings();
+	public static function get_privacy_policy_url( string $lang_code ): string {
+		$settings = \Tuedion\CookieConsent\Settings\Repository::get_settings();
 		$lang     = strtolower( $lang_code );
 
 		// 1. Language-specific override in settings
@@ -175,8 +175,8 @@ final class Language_Resolver {
 	/**
 	 * Resolve localized Terms & Conditions URL for a specific language.
 	 */
-	public static function getTermsUrl( string $lang_code ): string {
-		$settings = \Tuedion\CookieConsent\Settings\Repository::getSettings();
+	public static function get_terms_url( string $lang_code ): string {
+		$settings = \Tuedion\CookieConsent\Settings\Repository::get_settings();
 		$lang     = strtolower( $lang_code );
 
 		// 1. Language-specific override in settings
@@ -218,8 +218,8 @@ final class Language_Resolver {
 	/**
 	 * Resolve localized Privacy Policy link title/label for a specific language.
 	 */
-	public static function getPrivacyPolicyTitle( string $lang_code ): string {
-		$settings = \Tuedion\CookieConsent\Settings\Repository::getSettings();
+	public static function get_privacy_policy_title( string $lang_code ): string {
+		$settings = \Tuedion\CookieConsent\Settings\Repository::get_settings();
 		$lang     = strtolower( $lang_code );
 
 		// 1. Language-specific title override in settings
@@ -251,8 +251,8 @@ final class Language_Resolver {
 	/**
 	 * Resolve localized Terms & Conditions link title/label for a specific language.
 	 */
-	public static function getTermsTitle( string $lang_code ): string {
-		$settings = \Tuedion\CookieConsent\Settings\Repository::getSettings();
+	public static function get_terms_title( string $lang_code ): string {
+		$settings = \Tuedion\CookieConsent\Settings\Repository::get_settings();
 		$lang     = strtolower( $lang_code );
 
 		// 1. Language-specific title override in settings

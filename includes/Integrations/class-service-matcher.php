@@ -20,8 +20,8 @@ final class Service_Matcher {
 	 * @param string $src
 	 * @return array{service: Service_Definition, evidence_type: string, matched_value: string, weight: int}|null
 	 */
-	public static function matchScript( string $handle, string $src = '' ): ?array {
-		$services = Service_Registry::getAll();
+	public static function match_script( string $handle, string $src = '' ): ?array {
+		$services = Service_Registry::get_all();
 
 		// 1. Check SRC URL first (Highest confidence signal: +40)
 		if ( $src !== '' ) {
@@ -88,7 +88,7 @@ final class Service_Matcher {
 	 * @param string $src
 	 * @return array{service: Service_Definition, evidence_type: string, matched_value: string, weight: int}|null
 	 */
-	public static function matchIframe( string $src ): ?array {
+	public static function match_iframe( string $src ): ?array {
 		if ( $src === '' ) {
 			return null;
 		}
@@ -99,7 +99,7 @@ final class Service_Matcher {
 			return null;
 		}
 
-		$services = Service_Registry::getAll();
+		$services = Service_Registry::get_all();
 
 		foreach ( $services as $service ) {
 			if ( $service->type !== 'iframe' && empty( $service->iframe_patterns ) ) {
@@ -155,12 +155,12 @@ final class Service_Matcher {
 	 * @param string $inline_code
 	 * @return array{service: Service_Definition, evidence_type: string, matched_value: string, weight: int}|null
 	 */
-	public static function matchInline( string $inline_code ): ?array {
+	public static function match_inline( string $inline_code ): ?array {
 		if ( $inline_code === '' ) {
 			return null;
 		}
 
-		$services = Service_Registry::getAll();
+		$services = Service_Registry::get_all();
 
 		foreach ( $services as $service ) {
 			foreach ( $service->inline_patterns as $pattern ) {

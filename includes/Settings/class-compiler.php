@@ -21,7 +21,7 @@ final class Compiler {
 	/**
 	 * Invalidate all runtime configuration transients across all languages.
 	 */
-	public static function clearCache(): void {
+	public static function clear_cache(): void {
 		global $wpdb;
 
 		delete_transient( self::TRANSIENT_KEY );
@@ -75,7 +75,7 @@ final class Compiler {
 	 * @return array<string, mixed>
 	 */
 	public static function compile( ?array $settings = null, bool $force_recompile = false ): array {
-		$current_lang = Language_Resolver::getCurrentLanguage();
+		$current_lang = Language_Resolver::get_current_language();
 		$cache_key    = self::TRANSIENT_KEY . '_' . $current_lang;
 
 		if ( $settings === null && ! $force_recompile ) {
@@ -86,7 +86,7 @@ final class Compiler {
 		}
 
 		if ( $settings === null ) {
-			$settings = Repository::getSettings();
+			$settings = Repository::get_settings();
 		}
 
 		$validation = Validator::validate( $settings );
@@ -112,7 +112,7 @@ final class Compiler {
 				if ( ! empty( $cat['autoClear'] ) && is_array( $cat['autoClear'] ) ) {
 					$auto_clear_cookies = $cat['autoClear'];
 				}
-				$recipe_auto_clear = Recipe_Registry::getAutoClearForCategory( $cat_id );
+				$recipe_auto_clear = Recipe_Registry::get_auto_clear_for_category( $cat_id );
 				if ( ! empty( $recipe_auto_clear ) ) {
 					$auto_clear_cookies = array_merge( $auto_clear_cookies, $recipe_auto_clear );
 				}
@@ -182,7 +182,7 @@ final class Compiler {
 		);
 
 		// 4. Build language translations across world languages + custom imports
-		$translations = \Tuedion\CookieConsent\I18n\Language_Packs::getAll( $s['categories'] );
+		$translations = \Tuedion\CookieConsent\I18n\Language_Packs::get_all( $s['categories'] );
 
 		// Merge custom imported translations if available (cleanse any static cookieTable first)
 		$custom_translations = get_option( Translation_Manager::CUSTOM_TRANSLATIONS_OPTION, array() );
@@ -276,7 +276,7 @@ final class Compiler {
 								?? Cookie_Table_Builder::COOKIE_DICTIONARY[ $row['name'] ?? '' ]
 								?? null;
 							$dur_key         = $dict_entry['duration'] ?? 'session';
-							$row['duration'] = Cookie_Table_Builder::resolveDuration( $dur_key, $code );
+							$row['duration'] = Cookie_Table_Builder::resolve_duration( $dur_key, $code );
 						}
 
 						// Ensure domain is NEVER empty or undefined

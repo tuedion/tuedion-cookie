@@ -35,7 +35,7 @@ final class Consent_State_Inspector {
 	 * }
 	 */
 	public static function inspect(): array {
-		$settings         = Repository::getSettings();
+		$settings         = Repository::get_settings();
 		$current_revision = (int) ( $settings['revision'] ?? 1 );
 		$cookie_name      = isset( $settings['cookie']['name'] ) ? (string) $settings['cookie']['name'] : self::COOKIE_NAME;
 
@@ -73,7 +73,7 @@ final class Consent_State_Inspector {
 
 		// Calculate GCM signal states
 		$gcm_settings = $settings['gcm'] ?? array();
-		$mapping      = Gcm_Mapping::getActiveMapping( $gcm_settings );
+		$mapping      = Gcm_Mapping::get_active_mapping( $gcm_settings );
 		$gcm_signals  = array();
 
 		foreach ( Gcm_Mapping::ALL_SIGNALS as $signal ) {

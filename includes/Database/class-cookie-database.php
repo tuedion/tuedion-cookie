@@ -25,7 +25,7 @@ final class Cookie_Database {
 	 *
 	 * @return array{exact: array<string, array<string, mixed>>, wildcard: list<array<string, mixed>>, metadata: array<string, mixed>}
 	 */
-	public static function getData(): array {
+	public static function get_data(): array {
 		if ( self::$data !== null ) {
 			return self::$data;
 		}
@@ -36,11 +36,11 @@ final class Cookie_Database {
 			return self::$data;
 		}
 
-		$json_path  = self::getDatabaseFilePath();
+		$json_path  = self::get_database_file_path();
 		self::$data = Cookie_Database_Loader::load( $json_path );
 
 		// A damaged or empty downloaded file must not leave the scanner without definitions.
-		$bundled_path = self::getBundledFilePath();
+		$bundled_path = self::get_bundled_file_path();
 		if ( $json_path !== $bundled_path && empty( self::$data['exact'] ) && empty( self::$data['wildcard'] ) ) {
 			self::$data = Cookie_Database_Loader::load( $bundled_path );
 		}
@@ -54,19 +54,19 @@ final class Cookie_Database {
 	/**
 	 * Resolve path to the cookie database JSON file (uploads directory if updated, else bundled seed).
 	 */
-	public static function getDatabaseFilePath(): string {
-		$custom_file = self::getCustomStorageDir() . '/open-cookie-database.json';
+	public static function get_database_file_path(): string {
+		$custom_file = self::get_custom_storage_dir() . '/open-cookie-database.json';
 		if ( is_readable( $custom_file ) ) {
 			return $custom_file;
 		}
 
-		return self::getBundledFilePath();
+		return self::get_bundled_file_path();
 	}
 
 	/**
 	 * Path to the read-only seed file shipped with the plugin. The plugin never writes to it.
 	 */
-	public static function getBundledFilePath(): string {
+	public static function get_bundled_file_path(): string {
 		return TUEDION_COOKIE_PATH . 'data/cookies/open-cookie-database.json';
 	}
 
@@ -74,7 +74,7 @@ final class Cookie_Database {
 	 * Runtime storage directory for downloaded cookie definitions: uploads/tuedion-cookie,
 	 * resolved with wp_upload_dir() for the current site (per site on multisite).
 	 */
-	public static function getCustomStorageDir(): string {
+	public static function get_custom_storage_dir(): string {
 		$upload_dir = wp_upload_dir( null, false );
 		return trailingslashit( $upload_dir['basedir'] ) . 'tuedion-cookie';
 	}
@@ -86,7 +86,7 @@ final class Cookie_Database {
 	 * @return array<string, mixed>|null
 	 */
 	public static function find( string $cookie_name ): ?array {
-		$db = self::getData();
+		$db = self::get_data();
 		return Cookie_Matcher::match( $cookie_name, $db['exact'], $db['wildcard'] );
 	}
 
@@ -96,7 +96,7 @@ final class Cookie_Database {
 	 * @return int
 	 */
 	public static function count(): int {
-		$db = self::getData();
+		$db = self::get_data();
 		return count( $db['exact'] ) + count( $db['wildcard'] );
 	}
 
@@ -105,15 +105,15 @@ final class Cookie_Database {
 	 *
 	 * @return array<string, mixed>
 	 */
-	public static function getMetadata(): array {
-		$db = self::getData();
+	public static function get_metadata(): array {
+		$db = self::get_data();
 		return $db['metadata'] ?? array();
 	}
 
 	/**
 	 * Invalidate in-memory and transient caches.
 	 */
-	public static function clearCache(): void {
+	public static function clear_cache(): void {
 		self::$data = null;
 		delete_transient( self::TRANSIENT_KEY );
 	}

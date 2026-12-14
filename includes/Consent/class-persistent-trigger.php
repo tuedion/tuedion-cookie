@@ -13,13 +13,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Persistent_Trigger {
 
 	public static function register(): void {
-		add_action( 'wp_footer', array( self::class, 'renderTrigger' ) );
+		add_action( 'wp_footer', array( self::class, 'render_trigger' ) );
 	}
 
 	/**
 	 * Check if the current request path matches any user-configured path exclusions.
 	 */
-	public static function isPathExcluded( string $exclusions ): bool {
+	public static function is_path_excluded( string $exclusions ): bool {
 		if ( empty( trim( $exclusions ) ) ) {
 			return false;
 		}
@@ -43,16 +43,16 @@ final class Persistent_Trigger {
 		return false;
 	}
 
-	public static function renderTrigger(): void {
-		if ( ! Frontend::shouldLoad() ) {
+	public static function render_trigger(): void {
+		if ( ! Frontend::should_load() ) {
 			return;
 		}
 
-		if ( \Tuedion\CookieConsent\Diagnostics\Profiler::isTriggerDisabled() ) {
+		if ( \Tuedion\CookieConsent\Diagnostics\Profiler::is_trigger_disabled() ) {
 			return;
 		}
 
-		$settings = Repository::getSettings();
+		$settings = Repository::get_settings();
 		$trigger  = $settings['trigger'] ?? array();
 
 		if ( empty( $trigger['enabled'] ) ) {
@@ -61,7 +61,7 @@ final class Persistent_Trigger {
 
 		// Check path exclusions
 		$exclusions = (string) ( $trigger['path_exclusions'] ?? '' );
-		if ( self::isPathExcluded( $exclusions ) ) {
+		if ( self::is_path_excluded( $exclusions ) ) {
 			return;
 		}
 
@@ -75,7 +75,7 @@ final class Persistent_Trigger {
 		$visibility_policy = (string) ( $trigger['visibility_policy'] ?? 'after_choice' );
 
 		// Resolve label based on current locale across 9 languages
-		$lang           = Language_Resolver::getCurrentLanguage();
+		$lang           = Language_Resolver::get_current_language();
 		$trigger_labels = array(
 			'en' => 'Cookie Preferences',
 			'tr' => 'Çerez Tercihleri',

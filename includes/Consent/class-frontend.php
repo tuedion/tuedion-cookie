@@ -19,20 +19,20 @@ final class Frontend {
 
 	public static function register(): void {
 		Profiler::init();
-		add_action( 'wp_enqueue_scripts', array( self::class, 'enqueueAssets' ) );
+		add_action( 'wp_enqueue_scripts', array( self::class, 'enqueue_assets' ) );
 		Persistent_Trigger::register();
 	}
 
-	public static function shouldLoad(): bool {
+	public static function should_load(): bool {
 		if ( is_admin() ) {
 			return false;
 		}
 
-		if ( Profiler::isBypassed() ) {
+		if ( Profiler::is_bypassed() ) {
 			return false;
 		}
 
-		$status = Repository::getStatus();
+		$status = Repository::get_status();
 
 		// If disabled, never load
 		if ( $status === Schema::STATUS_DISABLED ) {
@@ -55,17 +55,17 @@ final class Frontend {
 		return (bool) apply_filters( 'tuedion_cookie_should_load', $should_load, $status );
 	}
 
-	public static function enqueueAssets(): void {
-		if ( ! self::shouldLoad() ) {
+	public static function enqueue_assets(): void {
+		if ( ! self::should_load() ) {
 			return;
 		}
 
-		$settings = Repository::getSettings();
+		$settings = Repository::get_settings();
 		$is_debug = ! empty( $settings['advanced']['debug_mode'] ) || ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG );
 
 		// Theme dynamic CSS variables
 		$theme     = (array) ( $settings['theme'] ?? Defaults::get()['theme'] );
-		$theme_css = Theme_Manager::generateCss( $theme );
+		$theme_css = Theme_Manager::generate_css( $theme );
 
 		// Native script loading strategy (always available: the plugin requires WordPress 6.9+)
 		$defer_strategy_args = array(
@@ -199,7 +199,7 @@ final class Frontend {
 			);
 
 			// 7. Google Consent Mode v2 JS
-			if ( \Tuedion\CookieConsent\Integrations\Google\Consent_Mode_V2::isEnabled() ) {
+			if ( \Tuedion\CookieConsent\Integrations\Google\Consent_Mode_V2::is_enabled() ) {
 				wp_enqueue_script(
 					'tuedion-cookie-gcm',
 					TUEDION_COOKIE_URL . 'assets/public/js/google-consent-mode.js',
@@ -214,7 +214,7 @@ final class Frontend {
 		}
 
 		// Apply script loader tag filter to guarantee defer and immunity attributes
-		add_filter( 'script_loader_tag', array( self::class, 'excludeScriptsFromOptimization' ), 10, 2 );
+		add_filter( 'script_loader_tag', array( self::class, 'exclude_scripts_from_optimization' ), 10, 2 );
 
 		// 8. Compile and inject deterministic runtime configuration
 		$config                   = Compiler::compile();
@@ -222,8 +222,8 @@ final class Frontend {
 		$config['ajaxUrl']        = admin_url( 'admin-ajax.php' );
 		$config['logNonce']       = $is_logging_enabled ? wp_create_nonce( 'tdcc_log_consent_nonce' ) : '';
 		$config['loggingEnabled'] = $is_logging_enabled;
-		$config['disableModal']   = Profiler::isModalDisabled();
-		$config['debug']          = Profiler::isDebugActive();
+		$config['disableModal']   = Profiler::is_modal_disabled();
+		$config['debug']          = Profiler::is_debug_active();
 		// Placeholder thumbnails are loaded from i.ytimg.com before consent, so they need an explicit opt-in.
 		$config['videoThumbnails'] = ! empty( $settings['advanced']['video_thumbnails'] );
 
@@ -239,7 +239,7 @@ final class Frontend {
 	 * Prevent caching/optimization plugins (like WP Rocket, Autoptimize, Litespeed)
 	 * from delaying or breaking the core consent logic while guaranteeing defer.
 	 */
-	public static function excludeScriptsFromOptimization( string $tag, string $handle ): string {
+	public static function exclude_scripts_from_optimization( string $tag, string $handle ): string {
 		$our_scripts = array(
 			'tuedion-cookie-cookieconsent',
 			'tuedion-cookie-iframemanager',

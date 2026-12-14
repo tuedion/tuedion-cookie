@@ -41,21 +41,21 @@ final class WooCommerce_Adapter {
 	);
 
 	public static function register(): void {
-		if ( ! self::isActive() ) {
+		if ( ! self::is_active() ) {
 			return;
 		}
 
 		// Always add essential cookies to the necessary category manifest
-		add_filter( 'tuedion_cookie_public_config', array( self::class, 'injectEssentialCookies' ), 10, 1 );
+		add_filter( 'tuedion_cookie_public_config', array( self::class, 'inject_essential_cookies' ), 10, 1 );
 
 		// Exclude WooCommerce AJAX endpoints from any script deferral/delays
-		add_filter( 'tuedion_cookie_cache_exclusions', array( self::class, 'addWooCommerceExclusions' ) );
+		add_filter( 'tuedion_cookie_cache_exclusions', array( self::class, 'add_woo_commerce_exclusions' ) );
 	}
 
 	/**
 	 * Check if WooCommerce is installed and active.
 	 */
-	public static function isActive(): bool {
+	public static function is_active(): bool {
 		return class_exists( 'WooCommerce' ) || defined( 'WC_VERSION' );
 	}
 
@@ -64,7 +64,7 @@ final class WooCommerce_Adapter {
 	 *
 	 * @return list<array{name: string, description: string}>
 	 */
-	public static function getEssentialCookies(): array {
+	public static function get_essential_cookies(): array {
 		return self::ESSENTIAL_COOKIES;
 	}
 
@@ -75,8 +75,8 @@ final class WooCommerce_Adapter {
 	 * @param array<string, mixed> $config
 	 * @return array<string, mixed>
 	 */
-	public static function injectEssentialCookies( array $config ): array {
-		if ( ! self::isActive() || ! isset( $config['categories']['necessary'] ) ) {
+	public static function inject_essential_cookies( array $config ): array {
+		if ( ! self::is_active() || ! isset( $config['categories']['necessary'] ) ) {
 			return $config;
 		}
 
@@ -106,7 +106,7 @@ final class WooCommerce_Adapter {
 	 * @param list<string> $exclusions
 	 * @return list<string>
 	 */
-	public static function addWooCommerceExclusions( array $exclusions ): array {
+	public static function add_woo_commerce_exclusions( array $exclusions ): array {
 		$wc_exclusions = array(
 			'wc-ajax=get_refreshed_fragments',
 			'wc-ajax=update_order_review',

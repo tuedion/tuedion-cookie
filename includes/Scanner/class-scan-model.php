@@ -30,7 +30,7 @@ final class Scan_Model {
 	/**
 	 * Generate a new scan run identifier that matches ID_PATTERN.
 	 */
-	public static function generateId(): string {
+	public static function generate_id(): string {
 		return 'scan_' . strtolower( wp_generate_password( 12, false, false ) );
 	}
 
@@ -38,9 +38,9 @@ final class Scan_Model {
 	 * Return a valid identifier: the stored one if it matches ID_PATTERN, else a new one.
 	 * Older versions stored mixed-case identifiers, so the value is lowercased before the check.
 	 */
-	public static function normalizeId( mixed $id ): string {
+	public static function normalize_id( mixed $id ): string {
 		$candidate = is_string( $id ) ? strtolower( trim( $id ) ) : '';
-		return preg_match( self::ID_PATTERN, $candidate ) === 1 ? $candidate : self::generateId();
+		return preg_match( self::ID_PATTERN, $candidate ) === 1 ? $candidate : self::generate_id();
 	}
 
 	/**
@@ -82,7 +82,7 @@ final class Scan_Model {
 	 *
 	 * @param array<string, mixed> $data
 	 */
-	public static function fromArray( array $data ): self {
+	public static function from_array( array $data ): self {
 		$raw_discovered   = (array) ( $data['discovered_urls'] ?? array() );
 		$clean_discovered = array();
 		foreach ( $raw_discovered as $u ) {
@@ -122,7 +122,7 @@ final class Scan_Model {
 		}
 
 		return new self(
-			id: self::normalizeId( $data['id'] ?? null ),
+			id: self::normalize_id( $data['id'] ?? null ),
 			mode: sanitize_key( (string) ( $data['mode'] ?? self::MODE_QUICK ) ),
 			status: sanitize_key( (string) ( $data['status'] ?? self::STATUS_COMPLETED ) ),
 			started_at: sanitize_text_field( (string) ( $data['started_at'] ?? current_time( 'mysql' ) ) ),
@@ -144,7 +144,7 @@ final class Scan_Model {
 	 *
 	 * @return array<string, mixed>
 	 */
-	public function toArray(): array {
+	public function to_array(): array {
 		return array(
 			'id'                => $this->id,
 			'mode'              => $this->mode,

@@ -40,7 +40,7 @@ final class Gcm_Mapping {
 	 *
 	 * @return array<string, string> Signal name => category ID
 	 */
-	public static function getDefaultMapping(): array {
+	public static function get_default_mapping(): array {
 		return array(
 			self::SIGNAL_AD_STORAGE              => 'marketing',
 			self::SIGNAL_AD_USER_DATA            => 'marketing',
@@ -58,13 +58,13 @@ final class Gcm_Mapping {
 	 * @param array<string, mixed>|null $gcm_settings Custom GCM settings or null to fetch from repository.
 	 * @return array<string, string>
 	 */
-	public static function getActiveMapping( ?array $gcm_settings = null ): array {
-		$defaults = self::getDefaultMapping();
+	public static function get_active_mapping( ?array $gcm_settings = null ): array {
+		$defaults = self::get_default_mapping();
 
 		if ( $gcm_settings !== null && isset( $gcm_settings['mapping'] ) && is_array( $gcm_settings['mapping'] ) ) {
 			$mapping = array_merge( $defaults, $gcm_settings['mapping'] );
 		} else {
-			$settings = \Tuedion\CookieConsent\Settings\Repository::getSettings();
+			$settings = \Tuedion\CookieConsent\Settings\Repository::get_settings();
 			$custom   = $settings['gcm']['mapping'] ?? array();
 			$mapping  = is_array( $custom ) ? array_merge( $defaults, $custom ) : $defaults;
 		}

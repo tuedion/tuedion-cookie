@@ -37,10 +37,10 @@ final class Support_Report_Exporter {
 	 *
 	 * @return array<string, mixed>
 	 */
-	public static function compilePackage(): array {
+	public static function compile_package(): array {
 		$theme           = wp_get_theme();
-		$settings        = Repository::getSettings();
-		$masked_settings = self::maskSensitiveValues( $settings );
+		$settings        = Repository::get_settings();
+		$masked_settings = self::mask_sensitive_values( $settings );
 
 		$active_plugins = array();
 		if ( function_exists( 'get_plugins' ) ) {
@@ -61,8 +61,8 @@ final class Support_Report_Exporter {
 
 		$config_report   = Config_Inspector::inspect();
 		$cache_report    = Cache_Inspector::inspect();
-		$script_report   = Script_Inventory::getInventory();
-		$site_kit_report = Site_Kit_Detector::getDiagnostics();
+		$script_report   = Script_Inventory::get_inventory();
+		$site_kit_report = Site_Kit_Detector::get_diagnostics();
 
 		return array(
 			'generator'      => 'Tuedion Cookie Support Exporter',
@@ -103,7 +103,7 @@ final class Support_Report_Exporter {
 	 * @param mixed $data
 	 * @return mixed
 	 */
-	public static function maskSensitiveValues( mixed $data ): mixed {
+	public static function mask_sensitive_values( mixed $data ): mixed {
 		if ( is_array( $data ) ) {
 			$cleaned = array();
 			foreach ( $data as $k => $v ) {
@@ -120,7 +120,7 @@ final class Support_Report_Exporter {
 				if ( $is_sensitive && is_string( $v ) && $v !== '' ) {
 					$cleaned[ $k ] = '***MASKED***';
 				} else {
-					$cleaned[ $k ] = self::maskSensitiveValues( $v );
+					$cleaned[ $k ] = self::mask_sensitive_values( $v );
 				}
 			}
 			return $cleaned;
@@ -132,7 +132,7 @@ final class Support_Report_Exporter {
 	/**
 	 * Stream JSON download of the support package.
 	 */
-	public static function streamDownload(): void {
+	public static function stream_download(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'Unauthorized.', 'tuedion-cookie' ) );
 		}
@@ -141,7 +141,7 @@ final class Support_Report_Exporter {
 			ob_end_clean();
 		}
 
-		$package  = self::compilePackage();
+		$package  = self::compile_package();
 		$json     = wp_json_encode( $package, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
 		$filename = 'tuedion-support-report-' . gmdate( 'Y-m-d' ) . '.json';
 

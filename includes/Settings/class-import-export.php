@@ -19,7 +19,7 @@ final class Import_Export {
 			'version'        => TUEDION_COOKIE_VERSION,
 			'schema_version' => TUEDION_COOKIE_SCHEMA_VERSION,
 			'exported_at'    => current_time( 'mysql' ),
-			'settings'       => Repository::getSettings(),
+			'settings'       => Repository::get_settings(),
 		);
 
 		return (string) wp_json_encode( $payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
@@ -56,9 +56,9 @@ final class Import_Export {
 			);
 		}
 
-		$updated = Repository::updateSettings( $validation['sanitized'] );
+		$updated = Repository::update_settings( $validation['sanitized'] );
 		if ( $updated ) {
-			Compiler::clearCache();
+			Compiler::clear_cache();
 		}
 
 		return array(

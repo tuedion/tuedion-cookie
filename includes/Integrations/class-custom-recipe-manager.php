@@ -23,7 +23,7 @@ final class Custom_Recipe_Manager {
 	private static array $custom_recipes = array();
 
 	public static function register(): void {
-		add_filter( 'tuedion_cookie_recipes', array( self::class, 'injectCustomRecipes' ), 15 );
+		add_filter( 'tuedion_cookie_recipes', array( self::class, 'inject_custom_recipes' ), 15 );
 	}
 
 	/**
@@ -33,7 +33,7 @@ final class Custom_Recipe_Manager {
 	 * @param array<string, mixed> $recipe Recipe configuration array
 	 * @return bool True if recipe was successfully registered, false on validation error.
 	 */
-	public static function registerRecipe( string $id, array $recipe ): bool {
+	public static function register_recipe( string $id, array $recipe ): bool {
 		$id = sanitize_key( $id );
 		if ( $id === '' ) {
 			return false;
@@ -70,7 +70,7 @@ final class Custom_Recipe_Manager {
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
-	public static function getCustomRecipes(): array {
+	public static function get_custom_recipes(): array {
 		return self::$custom_recipes;
 	}
 
@@ -80,11 +80,25 @@ final class Custom_Recipe_Manager {
 	 * @param array<string, array<string, mixed>> $recipes
 	 * @return array<string, array<string, mixed>>
 	 */
-	public static function injectCustomRecipes( array $recipes ): array {
+	public static function inject_custom_recipes( array $recipes ): array {
 		foreach ( self::$custom_recipes as $id => $data ) {
 			$recipes[ $id ] = $data;
 		}
 
 		return $recipes;
+	}
+
+	/**
+	 * Deprecated alias of register_recipe().
+	 *
+	 * @deprecated 1.6.0 Use Custom_Recipe_Manager::register_recipe(). This alias is removed in 2.0.0.
+	 *
+	 * @param string               $id     Unique recipe slug, for example 'custom-analytics'.
+	 * @param array<string, mixed> $recipe Recipe configuration.
+	 * @return bool True when the recipe was registered.
+	 */
+	public static function registerRecipe( string $id, array $recipe ): bool { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- Public name from before 1.6.0, kept as a deprecated alias until 2.0.0.
+		_deprecated_function( esc_html( __METHOD__ ), '1.6.0', esc_html( self::class . '::register_recipe' ) );
+		return self::register_recipe( $id, $recipe );
 	}
 }

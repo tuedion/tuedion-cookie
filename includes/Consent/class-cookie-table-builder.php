@@ -213,7 +213,7 @@ final class Cookie_Table_Builder {
 	/**
 	 * Resolve localized duration string from key.
 	 */
-	public static function resolveDuration( ?string $duration_key, string $lang ): string {
+	public static function resolve_duration( ?string $duration_key, string $lang ): string {
 		$lang = strtolower( $lang );
 		$key  = strtolower( trim( (string) $duration_key ) );
 		if ( $key === '' || $key === 'undefined' ) {
@@ -584,7 +584,7 @@ final class Cookie_Table_Builder {
 
 			// Strictly Necessary platform cookies (Architecture Rule #19: admin session cookies are never declared to visitors)
 
-			if ( WooCommerce_Adapter::isActive() || class_exists( 'WooCommerce' ) ) {
+			if ( WooCommerce_Adapter::is_active() || class_exists( 'WooCommerce' ) ) {
 				$core_necessary[] = 'woocommerce_items_in_cart';
 				$core_necessary[] = 'wp_woocommerce_session_*';
 				$core_necessary[] = 'woocommerce_cart_hash';
@@ -601,7 +601,7 @@ final class Cookie_Table_Builder {
 				$body[]        = array(
 					'name'     => $name,
 					'domain'   => $current_domain,
-					'duration' => self::resolveDuration( $dur_key, $lang ),
+					'duration' => self::resolve_duration( $dur_key, $lang ),
 					'desc'     => $desc,
 				);
 			}
@@ -614,7 +614,7 @@ final class Cookie_Table_Builder {
 				$body[]               = array(
 					'name'     => 'pll_language',
 					'domain'   => $current_domain,
-					'duration' => self::resolveDuration( $dur_key, $lang ),
+					'duration' => self::resolve_duration( $dur_key, $lang ),
 					'desc'     => $dict['desc'][ $lang ] ?? $dict['desc']['en'] ?? __( 'Stores chosen language.', 'tuedion-cookie' ),
 				);
 			}
@@ -627,7 +627,7 @@ final class Cookie_Table_Builder {
 				$body[]                       = array(
 					'name'     => '_icl_visitor_lang_js',
 					'domain'   => $current_domain,
-					'duration' => self::resolveDuration( $dur_key, $lang ),
+					'duration' => self::resolve_duration( $dur_key, $lang ),
 					'desc'     => $dict['desc'][ $lang ] ?? $dict['desc']['en'] ?? __( 'Stores chosen language.', 'tuedion-cookie' ),
 				);
 			}
@@ -636,7 +636,7 @@ final class Cookie_Table_Builder {
 		// ---------------------------------------------------------------------
 		// 2. CONFIGURED TRACKING SERVICES ($settings['services'])
 		// ---------------------------------------------------------------------
-		$settings            = Repository::getSettings();
+		$settings            = Repository::get_settings();
 		$configured_services = (array) ( $settings['services'] ?? array() );
 
 		foreach ( $configured_services as $svc ) {
@@ -692,7 +692,7 @@ final class Cookie_Table_Builder {
 				$body[] = array(
 					'name'     => $clean_name,
 					'domain'   => $domain,
-					'duration' => self::resolveDuration( $dur_key, $lang ),
+					'duration' => self::resolve_duration( $dur_key, $lang ),
 					'desc'     => $desc,
 				);
 			}
@@ -701,7 +701,7 @@ final class Cookie_Table_Builder {
 		// ---------------------------------------------------------------------
 		// 3. SCANNED & DETECTED COOKIES / SERVICES (Live site discovery)
 		// ---------------------------------------------------------------------
-		$scan_results     = Cookie_Scanner::getResults();
+		$scan_results     = Cookie_Scanner::get_results();
 		$detected_cookies = (array) ( $scan_results['detected_cookies'] ?? array() );
 
 		foreach ( $detected_cookies as $dc ) {
@@ -743,7 +743,7 @@ final class Cookie_Table_Builder {
 			$body[] = array(
 				'name'     => $name,
 				'domain'   => $domain,
-				'duration' => self::resolveDuration( $dur_key, $lang ),
+				'duration' => self::resolve_duration( $dur_key, $lang ),
 				'desc'     => $desc,
 			);
 		}

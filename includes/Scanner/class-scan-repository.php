@@ -22,15 +22,15 @@ final class Scan_Repository {
 	/**
 	 * Persist a completed or in-progress scan run.
 	 */
-	public static function saveScan( Scan_Model $scan ): void {
-		$scan_array = $scan->toArray();
+	public static function save_scan( Scan_Model $scan ): void {
+		$scan_array = $scan->to_array();
 
 		// 1. Save latest scan results (non-autoloaded)
 		update_option( self::OPTION_LATEST, $scan_array, false );
 
 		// 2. Append to scan history if completed or failed
 		if ( in_array( $scan->status, array( Scan_Model::STATUS_COMPLETED, Scan_Model::STATUS_FAILED ), true ) ) {
-			$history = self::getHistory( self::MAX_HISTORY_RUNS );
+			$history = self::get_history( self::MAX_HISTORY_RUNS );
 
 			// Prepend new scan
 			array_unshift(
@@ -63,13 +63,13 @@ final class Scan_Repository {
 	/**
 	 * Retrieve the latest scan run.
 	 */
-	public static function getLatestScan(): ?Scan_Model {
+	public static function get_latest_scan(): ?Scan_Model {
 		$raw = get_option( self::OPTION_LATEST, null );
 		if ( ! is_array( $raw ) || empty( $raw['id'] ) ) {
 			return null;
 		}
 
-		return Scan_Model::fromArray( $raw );
+		return Scan_Model::from_array( $raw );
 	}
 
 	/**
@@ -77,7 +77,7 @@ final class Scan_Repository {
 	 *
 	 * @return list<array<string, mixed>>
 	 */
-	public static function getHistory( int $limit = 10 ): array {
+	public static function get_history( int $limit = 10 ): array {
 		$history = get_option( self::OPTION_HISTORY, array() );
 		if ( ! is_array( $history ) ) {
 			return array();
@@ -89,7 +89,7 @@ final class Scan_Repository {
 	/**
 	 * Clear all recorded scan history.
 	 */
-	public static function clearHistory(): void {
+	public static function clear_history(): void {
 		delete_option( self::OPTION_HISTORY );
 	}
 
@@ -98,7 +98,7 @@ final class Scan_Repository {
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
-	public static function getManualOverrides(): array {
+	public static function get_manual_overrides(): array {
 		$overrides = get_option( self::OPTION_OVERRIDES, array() );
 		return is_array( $overrides ) ? $overrides : array();
 	}
@@ -109,13 +109,13 @@ final class Scan_Repository {
 	 * @param string               $key Resource or service identifier
 	 * @param array<string, mixed> $override_data e.g. ['action' => 'ignore', 'category' => 'analytics', 'notes' => '...']
 	 */
-	public static function setManualOverride( string $key, array $override_data ): void {
+	public static function set_manual_override( string $key, array $override_data ): void {
 		$key = sanitize_key( $key );
 		if ( $key === '' ) {
 			return;
 		}
 
-		$overrides         = self::getManualOverrides();
+		$overrides         = self::get_manual_overrides();
 		$overrides[ $key ] = array_merge(
 			$overrides[ $key ] ?? array(),
 			$override_data,
@@ -130,9 +130,9 @@ final class Scan_Repository {
 	/**
 	 * Remove a manual override.
 	 */
-	public static function removeManualOverride( string $key ): void {
+	public static function remove_manual_override( string $key ): void {
 		$key       = sanitize_key( $key );
-		$overrides = self::getManualOverrides();
+		$overrides = self::get_manual_overrides();
 		if ( isset( $overrides[ $key ] ) ) {
 			unset( $overrides[ $key ] );
 			update_option( self::OPTION_OVERRIDES, $overrides, false );
@@ -146,8 +146,8 @@ final class Scan_Repository {
 	 * @param list<array<string, mixed>> $unknown_resources
 	 * @return array{services: array<string, mixed>, unknowns: list<array<string, mixed>>}
 	 */
-	public static function applyManualOverrides( array $detected_services, array $unknown_resources ): array {
-		$overrides = self::getManualOverrides();
+	public static function apply_manual_overrides( array $detected_services, array $unknown_resources ): array {
+		$overrides = self::get_manual_overrides();
 		if ( empty( $overrides ) ) {
 			return array(
 				'services' => $detected_services,

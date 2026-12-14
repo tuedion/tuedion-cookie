@@ -23,15 +23,15 @@ final class Menu {
 	public const CAPABILITY = 'manage_options';
 
 	public static function register(): void {
-		add_action( 'admin_menu', array( self::class, 'addAdminMenu' ) );
+		add_action( 'admin_menu', array( self::class, 'add_admin_menu' ) );
 
 		// Register clean admin-post export handlers
-		add_action( 'admin_post_tdcc_export_logs_csv', array( Consent_Logs_Page::class, 'handleExportPost' ) );
-		add_action( 'admin_post_tdcc_export_translations', array( Settings_Page::class, 'handleExportPost' ) );
-		add_action( 'admin_post_tdcc_export_support_report', array( Diagnostics_Page::class, 'handleExportPost' ) );
+		add_action( 'admin_post_tdcc_export_logs_csv', array( Consent_Logs_Page::class, 'handle_export_post' ) );
+		add_action( 'admin_post_tdcc_export_translations', array( Settings_Page::class, 'handle_export_post' ) );
+		add_action( 'admin_post_tdcc_export_support_report', array( Diagnostics_Page::class, 'handle_export_post' ) );
 	}
 
-	public static function addAdminMenu(): void {
+	public static function add_admin_menu(): void {
 		// Top-level menu
 		add_menu_page(
 			__( 'Tuedion Cookie', 'tuedion-cookie' ),

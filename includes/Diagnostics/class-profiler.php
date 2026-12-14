@@ -44,9 +44,9 @@ final class Profiler {
 			self::$start_memory = memory_get_usage();
 		}
 
-		if ( self::isDebugActive() && ! is_admin() ) {
-			add_action( 'wp_footer', array( self::class, 'renderDebugOverlay' ), 9999 );
-			add_action( 'send_headers', array( self::class, 'injectDebugHeaders' ) );
+		if ( self::is_debug_active() && ! is_admin() ) {
+			add_action( 'wp_footer', array( self::class, 'render_debug_overlay' ), 9999 );
+			add_action( 'send_headers', array( self::class, 'inject_debug_headers' ) );
 			if ( ! headers_sent() ) {
 				nocache_headers();
 			}
@@ -57,15 +57,15 @@ final class Profiler {
 	 * Determine if current user is authorized to invoke diagnostics or bypass flags.
 	 * Security: WP_DEBUG alone must never grant bypass capability to anonymous visitors.
 	 */
-	private static function canDebug(): bool {
+	private static function can_debug(): bool {
 		return current_user_can( 'manage_options' );
 	}
 
 	/**
 	 * Check if complete safe mode (bypass) is requested.
 	 */
-	public static function isBypassed(): bool {
-		if ( ! self::canDebug() ) {
+	public static function is_bypassed(): bool {
+		if ( ! self::can_debug() ) {
 			return false;
 		}
 
@@ -76,68 +76,68 @@ final class Profiler {
 	/**
 	 * Check if Script_Enforcer is disabled via query param.
 	 */
-	public static function isScriptEnforcerDisabled(): bool {
-		if ( ! self::canDebug() ) {
+	public static function is_script_enforcer_disabled(): bool {
+		if ( ! self::can_debug() ) {
 			return false;
 		}
 
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only debug query parameter.
-		return self::isBypassed() || ! empty( $_GET['tdcc_disable_scripts'] );
+		return self::is_bypassed() || ! empty( $_GET['tdcc_disable_scripts'] );
 	}
 
 	/**
 	 * Check if Iframe_Enforcer is disabled via query param.
 	 */
-	public static function isIframeEnforcerDisabled(): bool {
-		if ( ! self::canDebug() ) {
+	public static function is_iframe_enforcer_disabled(): bool {
+		if ( ! self::can_debug() ) {
 			return false;
 		}
 
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only debug query parameter.
-		return self::isBypassed() || ! empty( $_GET['tdcc_disable_iframes'] );
+		return self::is_bypassed() || ! empty( $_GET['tdcc_disable_iframes'] );
 	}
 
 	/**
 	 * Check if GCM v2 head tag is disabled via query param.
 	 */
-	public static function isGcmDisabled(): bool {
-		if ( ! self::canDebug() ) {
+	public static function is_gcm_disabled(): bool {
+		if ( ! self::can_debug() ) {
 			return false;
 		}
 
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only debug query parameter.
-		return self::isBypassed() || ! empty( $_GET['tdcc_disable_gcm'] );
+		return self::is_bypassed() || ! empty( $_GET['tdcc_disable_gcm'] );
 	}
 
 	/**
 	 * Check if client-side CookieConsent.run() is disabled via query param.
 	 */
-	public static function isModalDisabled(): bool {
-		if ( ! self::canDebug() ) {
+	public static function is_modal_disabled(): bool {
+		if ( ! self::can_debug() ) {
 			return false;
 		}
 
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only debug query parameter.
-		return self::isBypassed() || ! empty( $_GET['tdcc_disable_modal'] );
+		return self::is_bypassed() || ! empty( $_GET['tdcc_disable_modal'] );
 	}
 
 	/**
 	 * Check if Persistent Privacy Trigger is disabled via query param.
 	 */
-	public static function isTriggerDisabled(): bool {
-		if ( ! self::canDebug() ) {
+	public static function is_trigger_disabled(): bool {
+		if ( ! self::can_debug() ) {
 			return false;
 		}
 
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only debug query parameter.
-		return self::isBypassed() || ! empty( $_GET['tdcc_disable_trigger'] );
+		return self::is_bypassed() || ! empty( $_GET['tdcc_disable_trigger'] );
 	}
 
 	/**
 	 * Check if telemetry / debug HUD is active.
 	 */
-	public static function isDebugActive(): bool {
-		if ( ! self::canDebug() ) {
+	public static function is_debug_active(): bool {
+		if ( ! self::can_debug() ) {
 			return false;
 		}
 
@@ -146,14 +146,14 @@ final class Profiler {
 			return true;
 		}
 
-		$settings = Repository::getSettings();
+		$settings = Repository::get_settings();
 		return ! empty( $settings['advanced']['debug_mode'] );
 	}
 
 	/**
 	 * Record script inspection or transformation event.
 	 */
-	public static function recordScript( string $handle, string $src, string $action, ?string $category = null, ?string $service = null ): void {
+	public static function record_script( string $handle, string $src, string $action, ?string $category = null, ?string $service = null ): void {
 		self::$script_events[] = array(
 			'handle'   => $handle,
 			'src'      => $src,
@@ -167,7 +167,7 @@ final class Profiler {
 	/**
 	 * Record iframe interception event.
 	 */
-	public static function recordIframe( string $src, string $category, string $service ): void {
+	public static function record_iframe( string $src, string $category, string $service ): void {
 		self::$iframe_events[] = array(
 			'src'      => $src,
 			'category' => $category,
@@ -181,7 +181,7 @@ final class Profiler {
 	 *
 	 * @return array<string, mixed>
 	 */
-	public static function getSummary(): array {
+	public static function get_summary(): array {
 		$now         = microtime( true );
 		$elapsed_ms  = round( ( $now - ( self::$start_time ?: $now ) ) * 1000, 2 );
 		$peak_mem_mb = round( memory_get_peak_usage( true ) / 1048576, 2 );
@@ -199,14 +199,14 @@ final class Profiler {
 			'scripts_total'   => count( self::$script_events ),
 			'scripts_blocked' => $blocked_count,
 			'iframes_blocked' => count( self::$iframe_events ),
-			'cache_plugins'   => Cache_Compatibility::getActiveCachePlugins(),
+			'cache_plugins'   => Cache_Compatibility::get_active_cache_plugins(),
 			'isolation_flags' => array(
-				'safe_mode'       => self::isBypassed(),
-				'disable_scripts' => self::isScriptEnforcerDisabled(),
-				'disable_iframes' => self::isIframeEnforcerDisabled(),
-				'disable_gcm'     => self::isGcmDisabled(),
-				'disable_modal'   => self::isModalDisabled(),
-				'disable_trigger' => self::isTriggerDisabled(),
+				'safe_mode'       => self::is_bypassed(),
+				'disable_scripts' => self::is_script_enforcer_disabled(),
+				'disable_iframes' => self::is_iframe_enforcer_disabled(),
+				'disable_gcm'     => self::is_gcm_disabled(),
+				'disable_modal'   => self::is_modal_disabled(),
+				'disable_trigger' => self::is_trigger_disabled(),
 			),
 			'script_events'   => self::$script_events,
 			'iframe_events'   => self::$iframe_events,
@@ -216,12 +216,12 @@ final class Profiler {
 	/**
 	 * Inject diagnostic HTTP headers.
 	 */
-	public static function injectDebugHeaders(): void {
+	public static function inject_debug_headers(): void {
 		if ( headers_sent() ) {
 			return;
 		}
 
-		$summary = self::getSummary();
+		$summary = self::get_summary();
 		header( 'X-Tuedion-Cookie-Debug: 1' );
 		header(
 			sprintf(
@@ -238,8 +238,8 @@ final class Profiler {
 	/**
 	 * Render the floating Live Diagnostic HUD at the bottom-right of the frontend.
 	 */
-	public static function renderDebugOverlay(): void {
-		$summary       = self::getSummary();
+	public static function render_debug_overlay(): void {
+		$summary       = self::get_summary();
 		$cache_plugins = ! empty( $summary['cache_plugins'] ) ? implode( ', ', $summary['cache_plugins'] ) : 'None Detected';
 		$json_data     = wp_json_encode( $summary, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
 

@@ -19,30 +19,30 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Iframe_Enforcer {
 
 	public static function register(): void {
-		add_filter( 'the_content', array( self::class, 'enforceContentIframes' ), 20 );
-		add_filter( 'widget_text', array( self::class, 'enforceContentIframes' ), 20 );
-		add_filter( 'embed_oembed_html', array( self::class, 'enforceContentIframes' ), 20 );
-		add_filter( 'render_block', array( self::class, 'enforceBlockIframes' ), 20, 1 );
-		add_filter( 'elementor/frontend/the_content', array( self::class, 'enforceContentIframes' ), 20 );
+		add_filter( 'the_content', array( self::class, 'enforce_content_iframes' ), 20 );
+		add_filter( 'widget_text', array( self::class, 'enforce_content_iframes' ), 20 );
+		add_filter( 'embed_oembed_html', array( self::class, 'enforce_content_iframes' ), 20 );
+		add_filter( 'render_block', array( self::class, 'enforce_block_iframes' ), 20, 1 );
+		add_filter( 'elementor/frontend/the_content', array( self::class, 'enforce_content_iframes' ), 20 );
 
 		// Full-page pass through the core template enhancement output buffer (WordPress 6.9+).
 		// Core opens and closes that buffer; the plugin starts no output buffer of its own.
-		add_filter( 'wp_template_enhancement_output_buffer', array( self::class, 'processBufferedOutput' ), 99 );
+		add_filter( 'wp_template_enhancement_output_buffer', array( self::class, 'process_buffered_output' ), 99 );
 	}
 
 	/**
 	 * Common enforcement check: verify frontend should load, bypass flags, and Elementor editor/preview context.
 	 */
-	public static function shouldEnforce(): bool {
+	public static function should_enforce(): bool {
 		if ( is_admin() ) {
 			return false;
 		}
 
-		if ( ! Frontend::shouldLoad() ) {
+		if ( ! Frontend::should_load() ) {
 			return false;
 		}
 
-		if ( Profiler::isIframeEnforcerDisabled() ) {
+		if ( Profiler::is_iframe_enforcer_disabled() ) {
 			return false;
 		}
 
@@ -60,22 +60,22 @@ final class Iframe_Enforcer {
 			}
 		}
 
-		$settings = Repository::getSettings();
+		$settings = Repository::get_settings();
 		return ! empty( $settings['advanced']['iframe_blocking'] );
 	}
 
 	/**
 	 * Buffer callback processing all iframes in the final rendered HTML.
 	 */
-	public static function processBufferedOutput( string $html ): string {
-		if ( ! self::shouldEnforce() ) {
+	public static function process_buffered_output( string $html ): string {
+		if ( ! self::should_enforce() ) {
 			return $html;
 		}
 		if ( ! str_contains( $html, '<iframe' ) ) {
 			return $html;
 		}
 
-		return self::processIframes( $html );
+		return self::process_iframes( $html );
 	}
 
 	/**
@@ -84,16 +84,16 @@ final class Iframe_Enforcer {
 	 * @param mixed $content
 	 * @return string
 	 */
-	public static function enforceContentIframes( mixed $content ): string {
+	public static function enforce_content_iframes( mixed $content ): string {
 		if ( ! is_string( $content ) || empty( $content ) || ! str_contains( $content, '<iframe' ) ) {
 			return (string) $content;
 		}
 
-		if ( ! self::shouldEnforce() ) {
+		if ( ! self::should_enforce() ) {
 			return $content;
 		}
 
-		return self::processIframes( $content );
+		return self::process_iframes( $content );
 	}
 
 	/**
@@ -102,16 +102,16 @@ final class Iframe_Enforcer {
 	 * @param string $block_content
 	 * @return string
 	 */
-	public static function enforceBlockIframes( string $block_content ): string {
+	public static function enforce_block_iframes( string $block_content ): string {
 		if ( empty( $block_content ) || ! str_contains( $block_content, '<iframe' ) ) {
 			return $block_content;
 		}
 
-		if ( ! self::shouldEnforce() ) {
+		if ( ! self::should_enforce() ) {
 			return $block_content;
 		}
 
-		return self::processIframes( $block_content );
+		return self::process_iframes( $block_content );
 	}
 
 	/**
@@ -121,11 +121,11 @@ final class Iframe_Enforcer {
 	 * @return string
 	 */
 	public static function enforce( string $html ): string {
-		if ( ! self::shouldEnforce() ) {
+		if ( ! self::should_enforce() ) {
 			return $html;
 		}
 
-		return self::processIframes( $html );
+		return self::process_iframes( $html );
 	}
 
 	/**
@@ -134,7 +134,7 @@ final class Iframe_Enforcer {
 	 * @param string $src
 	 * @return array{service: string, id: string, params: string, category: string}|null
 	 */
-	public static function parseEmbedSource( string $src ): ?array {
+	public static function parse_embed_source( string $src ): ?array {
 		$src = trim( $src );
 		if ( $src === '' || str_starts_with( $src, 'about:' ) || str_starts_with( $src, 'data:' ) ) {
 			return null;
@@ -175,12 +175,12 @@ final class Iframe_Enforcer {
 				'service'  => 'google-maps',
 				'id'       => $src,
 				'params'   => '',
-				'category' => Recipe_Registry::resolveServiceCategory( 'google-maps', 'marketing' ),
+				'category' => Recipe_Registry::resolve_service_category( 'google-maps', 'marketing' ),
 			);
 		}
 
 		// 4. Fallback check with Recipe_Registry
-		$recipe = Recipe_Registry::findRecipeForIframe( $src );
+		$recipe = Recipe_Registry::find_recipe_for_iframe( $src );
 		if ( $recipe !== null ) {
 			return array(
 				'service'  => $recipe['id'] ?? 'external-media',
@@ -196,7 +196,7 @@ final class Iframe_Enforcer {
 	/**
 	 * Scan and replace matching iframes with placeholder wrappers.
 	 */
-	private static function processIframes( string $html ): string {
+	private static function process_iframes( string $html ): string {
 		if ( ! str_contains( $html, '<iframe' ) ) {
 			return $html;
 		}
@@ -234,7 +234,7 @@ final class Iframe_Enforcer {
 					return $full_tag;
 				}
 
-				$parsed = self::parseEmbedSource( $src );
+				$parsed = self::parse_embed_source( $src );
 				if ( $parsed === null ) {
 					return $full_tag;
 				}
@@ -244,9 +244,9 @@ final class Iframe_Enforcer {
 				$params     = $parsed['params'];
 				$category   = $parsed['category'];
 
-				Profiler::recordIframe( $src, $category, $service_id );
+				Profiler::record_iframe( $src, $category, $service_id );
 
-				return self::renderPlaceholderWrapper( $attributes_str, $service_id, $id, $params, $src );
+				return self::render_placeholder_wrapper( $attributes_str, $service_id, $id, $params, $src );
 			},
 			$html
 		);
@@ -258,12 +258,12 @@ final class Iframe_Enforcer {
 	/**
 	 * Whether the site owner allows video thumbnails in consent placeholders (off by default).
 	 */
-	private static function videoThumbnailsEnabled(): bool {
-		$settings = Repository::getSettings();
+	private static function video_thumbnails_enabled(): bool {
+		$settings = Repository::get_settings();
 		return ! empty( $settings['advanced']['video_thumbnails'] );
 	}
 
-	private static function renderPlaceholderWrapper(
+	private static function render_placeholder_wrapper(
 		string $attributes_str,
 		string $service_id,
 		string $id,
@@ -299,7 +299,7 @@ final class Iframe_Enforcer {
 		// Thumbnail: only for YouTube and only when the site owner turned it on (advanced.video_thumbnails).
 		// The image comes from i.ytimg.com before consent, so the visitor's IP address reaches Google.
 		$thumbnail_attr = '';
-		if ( $service_id === 'youtube' && ! empty( $id ) && self::videoThumbnailsEnabled() ) {
+		if ( $service_id === 'youtube' && ! empty( $id ) && self::video_thumbnails_enabled() ) {
 			$thumbnail_attr = sprintf( ' data-thumbnail="https://i.ytimg.com/vi/%s/hqdefault.jpg"', esc_attr( $id ) );
 		}
 

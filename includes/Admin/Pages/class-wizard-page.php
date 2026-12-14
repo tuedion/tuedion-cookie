@@ -17,7 +17,7 @@ final class Wizard_Page {
 	/**
 	 * Process wizard form submission before headers are sent.
 	 */
-	public static function handleSubmission(): void {
+	public static function handle_submission(): void {
 		if ( ! isset( $_POST['tuedion_complete_wizard'] ) ) {
 			return;
 		}
@@ -28,13 +28,13 @@ final class Wizard_Page {
 
 		check_admin_referer( 'tuedion_wizard_action', 'tuedion_wizard_nonce' );
 
-		$settings = Repository::getSettings();
+		$settings = Repository::get_settings();
 
 		if ( isset( $_POST['tuedion_reset_categories_wizard'] ) ) {
 			$defaults               = \Tuedion\CookieConsent\Settings\Defaults::get();
 			$settings['categories'] = $defaults['categories'];
-			Repository::updateSettings( $settings );
-			Compiler::clearCache();
+			Repository::update_settings( $settings );
+			Compiler::clear_cache();
 			// Refresh to same page to show reset
 			if ( ! headers_sent() ) {
 				wp_safe_redirect( admin_url( 'admin.php?page=tuedion-cookie-wizard' ) );
@@ -49,8 +49,8 @@ final class Wizard_Page {
 		$action             = sanitize_text_field( wp_unslash( (string) ( $_POST['wizard_action'] ?? 'draft' ) ) );
 		$settings['status'] = ( $action === 'publish' ) ? Schema::STATUS_ENABLED : Schema::STATUS_DRAFT;
 
-		Repository::updateSettings( $settings );
-		Compiler::clearCache();
+		Repository::update_settings( $settings );
+		Compiler::clear_cache();
 
 		$redirect_url = admin_url( 'admin.php?page=tuedion-cookie&wizard_completed=1' );
 

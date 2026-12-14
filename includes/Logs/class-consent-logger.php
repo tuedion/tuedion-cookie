@@ -17,25 +17,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Consent_Logger {
 
 	public static function register(): void {
-		add_action( 'wp_ajax_nopriv_tdcc_log_consent', array( self::class, 'handleAjaxLog' ) );
-		add_action( 'wp_ajax_tdcc_log_consent', array( self::class, 'handleAjaxLog' ) );
-		add_action( 'wp_ajax_nopriv_tdcc_refresh_nonce', array( self::class, 'handleRefreshNonce' ) );
-		add_action( 'wp_ajax_tdcc_refresh_nonce', array( self::class, 'handleRefreshNonce' ) );
+		add_action( 'wp_ajax_nopriv_tdcc_log_consent', array( self::class, 'handle_ajax_log' ) );
+		add_action( 'wp_ajax_tdcc_log_consent', array( self::class, 'handle_ajax_log' ) );
+		add_action( 'wp_ajax_nopriv_tdcc_refresh_nonce', array( self::class, 'handle_refresh_nonce' ) );
+		add_action( 'wp_ajax_tdcc_refresh_nonce', array( self::class, 'handle_refresh_nonce' ) );
 	}
 
 	/**
 	 * Check if consent logging is enabled in settings.
 	 */
-	public static function isLoggingEnabled(): bool {
-		$settings = Repository::getSettings();
+	public static function is_logging_enabled(): bool {
+		$settings = Repository::get_settings();
 		return ! empty( $settings['logging']['enabled'] );
 	}
 
 	/**
 	 * Endpoint for refreshing log nonces when cached HTML nonces expire.
 	 */
-	public static function handleRefreshNonce(): void {
-		if ( ! self::isLoggingEnabled() ) {
+	public static function handle_refresh_nonce(): void {
+		if ( ! self::is_logging_enabled() ) {
 			wp_send_json_error( array( 'message' => 'Logging disabled' ), 400 );
 			return;
 		}
@@ -64,9 +64,9 @@ final class Consent_Logger {
 	/**
 	 * Handle incoming AJAX consent log payload with abuse protection and allowlist validation.
 	 */
-	public static function handleAjaxLog(): void {
+	public static function handle_ajax_log(): void {
 		// 1. Zero writes when disabled: exit immediately
-		if ( ! self::isLoggingEnabled() ) {
+		if ( ! self::is_logging_enabled() ) {
 			wp_send_json_success(
 				array(
 					'logged' => false,
@@ -82,7 +82,7 @@ final class Consent_Logger {
 			return;
 		}
 
-		$settings = Repository::getSettings();
+		$settings = Repository::get_settings();
 		$revision = (int) ( $settings['revision'] ?? 1 );
 
 		// 3. Strict IP anonymization (No raw IP default)
@@ -131,7 +131,7 @@ final class Consent_Logger {
 			? array_values( array_filter( (array) map_deep( wp_unslash( $_POST['services'] ), 'sanitize_key' ) ) )
 			: array();
 
-		$allowed_services = array_keys( \Tuedion\CookieConsent\Integrations\Recipe_Registry::getAll() );
+		$allowed_services = array_keys( \Tuedion\CookieConsent\Integrations\Recipe_Registry::get_all() );
 		if ( ! empty( $settings['services'] ) && is_array( $settings['services'] ) ) {
 			foreach ( $settings['services'] as $svc ) {
 				if ( is_array( $svc ) && ! empty( $svc['id'] ) ) {
@@ -162,7 +162,7 @@ final class Consent_Logger {
 
 		// 5. Insert record into custom table
 		global $wpdb;
-		$table_name = Consent_Log_Table::getTableName();
+		$table_name = Consent_Log_Table::get_table_name();
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom consent log table; no WordPress API exists for it. Values are passed as $wpdb->insert() data.
 		$inserted = $wpdb->insert(
@@ -209,9 +209,9 @@ final class Consent_Logger {
 	 * @param array<string, mixed> $args
 	 * @return array{items: list<array<string, mixed>>, total: int}
 	 */
-	public static function queryLogs( array $args = array() ): array {
+	public static function query_logs( array $args = array() ): array {
 		global $wpdb;
-		$table_name = Consent_Log_Table::getTableName();
+		$table_name = Consent_Log_Table::get_table_name();
 
 		$page     = max( 1, (int) ( $args['page'] ?? 1 ) );
 		$per_page = max( 1, min( 200, (int) ( $args['per_page'] ?? 20 ) ) );

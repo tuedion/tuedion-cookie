@@ -23,24 +23,24 @@ final class Migration_Runner {
 		\Tuedion\CookieConsent\Logs\Consent_Log_Table::install();
 
 		if ( $current_version === false ) {
-			Repository::initializeDefaults();
+			Repository::initialize_defaults();
 			add_option( Schema::SCHEMA_VERSION_OPTION, TUEDION_COOKIE_SCHEMA_VERSION, '', 'no' );
 			add_option( 'tuedion_cookie_activated_at', current_time( 'mysql' ), '', 'no' );
 			// A site may still hold entries from an old version that was deleted without its data.
-			Cache_Compatibility::removeLegacyWpRocketExclusions();
+			Cache_Compatibility::remove_legacy_wp_rocket_exclusions();
 		} else {
-			self::checkAndMigrate();
+			self::check_and_migrate();
 		}
 	}
 
 	/**
 	 * Check current installed version against code schema version and migrate if needed.
 	 */
-	public static function checkAndMigrate(): void {
+	public static function check_and_migrate(): void {
 		$installed_version = get_option( Schema::SCHEMA_VERSION_OPTION, '0.0.0' );
 
 		if ( version_compare( (string) $installed_version, TUEDION_COOKIE_SCHEMA_VERSION, '<' ) ) {
-			self::runMigrations( (string) $installed_version );
+			self::run_migrations( (string) $installed_version );
 			update_option( Schema::SCHEMA_VERSION_OPTION, TUEDION_COOKIE_SCHEMA_VERSION );
 		}
 	}
@@ -48,18 +48,18 @@ final class Migration_Runner {
 	/**
 	 * Sequential migration executor.
 	 */
-	private static function runMigrations( string $from_version ): void {
+	private static function run_migrations( string $from_version ): void {
 		if ( version_compare( $from_version, '1.0.1', '<' ) ) {
-			$settings = Repository::getSettings();
+			$settings = Repository::get_settings();
 			if ( ( $settings['languages']['auto_detect'] ?? '' ) === 'browser' ) {
 				$settings['languages']['auto_detect'] = 'document';
-				Repository::updateSettings( $settings );
+				Repository::update_settings( $settings );
 			}
 		}
 
 		// 1.0.2 (plugin 1.6.0): stop writing WP Rocket settings and remove the entries older versions wrote.
 		if ( version_compare( $from_version, '1.0.2', '<' ) ) {
-			Cache_Compatibility::removeLegacyWpRocketExclusions();
+			Cache_Compatibility::remove_legacy_wp_rocket_exclusions();
 		}
 	}
 }

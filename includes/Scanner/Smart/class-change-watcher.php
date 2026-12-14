@@ -18,23 +18,23 @@ final class Change_Watcher {
 	/**
 	 * Register WordPress action hooks for change monitoring.
 	 */
-	public function registerHooks(): void {
-		add_action( 'activated_plugin', array( $this, 'onPluginActivated' ), 10, 2 );
-		add_action( 'deactivated_plugin', array( $this, 'onPluginDeactivated' ), 10, 2 );
-		add_action( 'after_switch_theme', array( $this, 'onThemeSwitched' ), 10, 0 );
+	public function register_hooks(): void {
+		add_action( 'activated_plugin', array( $this, 'on_plugin_activated' ), 10, 2 );
+		add_action( 'deactivated_plugin', array( $this, 'on_plugin_deactivated' ), 10, 2 );
+		add_action( 'after_switch_theme', array( $this, 'on_theme_switched' ), 10, 0 );
 	}
 
 	/**
 	 * @param string $plugin Plugin file path relative to wp-content/plugins
 	 * @param bool   $network_wide
 	 */
-	public function onPluginActivated( string $plugin, bool $network_wide = false ): void {
+	public function on_plugin_activated( string $plugin, bool $network_wide = false ): void {
 		// Ignore self-activation
 		if ( str_contains( $plugin, 'tuedion-cookie' ) ) {
 			return;
 		}
 
-		$this->recordChange(
+		$this->record_change(
 			'plugin_activated',
 			array(
 				'plugin'       => $plugin,
@@ -47,12 +47,12 @@ final class Change_Watcher {
 	 * @param string $plugin
 	 * @param bool   $network_wide
 	 */
-	public function onPluginDeactivated( string $plugin, bool $network_wide = false ): void {
+	public function on_plugin_deactivated( string $plugin, bool $network_wide = false ): void {
 		if ( str_contains( $plugin, 'tuedion-cookie' ) ) {
 			return;
 		}
 
-		$this->recordChange(
+		$this->record_change(
 			'plugin_deactivated',
 			array(
 				'plugin'       => $plugin,
@@ -64,8 +64,8 @@ final class Change_Watcher {
 	/**
 	 * Record a theme switch. after_switch_theme passes the previous theme, so the new theme is read directly.
 	 */
-	public function onThemeSwitched(): void {
-		$this->recordChange(
+	public function on_theme_switched(): void {
+		$this->record_change(
 			'theme_switched',
 			array(
 				'theme' => (string) wp_get_theme()->get( 'Name' ),
@@ -79,7 +79,7 @@ final class Change_Watcher {
 	 * @param string               $type
 	 * @param array<string, mixed> $context
 	 */
-	public function recordChange( string $type, array $context = array() ): void {
+	public function record_change( string $type, array $context = array() ): void {
 		$data = array(
 			'type'      => $type,
 			'context'   => $context,
@@ -94,7 +94,7 @@ final class Change_Watcher {
 	/**
 	 * Checks whether pending structural changes exist on the site.
 	 */
-	public function hasChanges(): bool {
+	public function has_changes(): bool {
 		$data = get_option( self::OPTION_KEY );
 		if ( ! is_array( $data ) || empty( $data['timestamp'] ) ) {
 			return false;
@@ -108,7 +108,7 @@ final class Change_Watcher {
 	 *
 	 * @return array<string, mixed>|null
 	 */
-	public function getPendingChange(): ?array {
+	public function get_pending_change(): ?array {
 		$data = get_option( self::OPTION_KEY );
 		if ( ! is_array( $data ) || empty( $data['timestamp'] ) ) {
 			return null;
@@ -120,7 +120,7 @@ final class Change_Watcher {
 	/**
 	 * Acknowledges or dismisses the change notification without clearing historical record.
 	 */
-	public function acknowledgeChanges(): void {
+	public function acknowledge_changes(): void {
 		$data = get_option( self::OPTION_KEY );
 		if ( is_array( $data ) ) {
 			$data['dismissed'] = true;
@@ -131,7 +131,7 @@ final class Change_Watcher {
 	/**
 	 * Clears the change flag upon completing a scan.
 	 */
-	public function markScanned(): void {
+	public function mark_scanned(): void {
 		delete_option( self::OPTION_KEY );
 	}
 }

@@ -17,7 +17,7 @@ final class Repository {
 	 *
 	 * @return array<string, mixed>
 	 */
-	public static function getSettings(): array {
+	public static function get_settings(): array {
 		if ( self::$cached_settings !== null ) {
 			return self::$cached_settings;
 		}
@@ -84,7 +84,7 @@ final class Repository {
 	 *
 	 * @param array<string, mixed> $settings
 	 */
-	public static function updateSettings( array $settings ): bool {
+	public static function update_settings( array $settings ): bool {
 		// Auto-heal service category aliases before saving
 		if ( ! empty( $settings['services'] ) && is_array( $settings['services'] ) ) {
 			foreach ( $settings['services'] as &$svc ) {
@@ -106,7 +106,7 @@ final class Repository {
 
 		$updated               = update_option( Schema::OPTION_NAME, $settings );
 		self::$cached_settings = null;
-		Compiler::clearCache();
+		Compiler::clear_cache();
 
 		// Trigger central action on successful settings save to flush page caches
 		do_action( 'tuedion_cookie_settings_saved', $settings );
@@ -117,7 +117,7 @@ final class Repository {
 	/**
 	 * Initialize defaults if settings option doesn't exist.
 	 */
-	public static function initializeDefaults(): bool {
+	public static function initialize_defaults(): bool {
 		if ( get_option( Schema::OPTION_NAME ) === false ) {
 			return add_option( Schema::OPTION_NAME, Defaults::get(), '', 'no' );
 		}
@@ -128,8 +128,8 @@ final class Repository {
 	/**
 	 * Get current plugin status ('enabled', 'draft', 'disabled').
 	 */
-	public static function getStatus(): string {
-		$settings = self::getSettings();
+	public static function get_status(): string {
+		$settings = self::get_settings();
 		$status   = $settings['status'] ?? Schema::STATUS_DRAFT;
 
 		return in_array( $status, Schema::ALLOWED_STATUSES, true ) ? $status : Schema::STATUS_DRAFT;
@@ -138,8 +138,8 @@ final class Repository {
 	/**
 	 * Get current consent revision number.
 	 */
-	public static function getRevision(): int {
-		$settings = self::getSettings();
+	public static function get_revision(): int {
+		$settings = self::get_settings();
 		return (int) ( $settings['revision'] ?? 1 );
 	}
 }

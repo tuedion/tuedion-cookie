@@ -21,36 +21,36 @@ final class Consent_Mode_V2 {
 
 	public static function register(): void {
 		// Inject early default state at the earliest possible hook
-		add_action( 'wp_head', array( self::class, 'renderEarlyDefaultState' ), 0 );
+		add_action( 'wp_head', array( self::class, 'render_early_default_state' ), 0 );
 	}
 
 	/**
 	 * Check if Google Consent Mode v2 is enabled.
 	 */
-	public static function isEnabled(): bool {
-		$settings = Repository::getSettings();
+	public static function is_enabled(): bool {
+		$settings = Repository::get_settings();
 		return ! empty( $settings['gcm']['enabled'] );
 	}
 
 	/**
 	 * Render the early default gtag('consent', 'default', ...) block.
 	 */
-	public static function renderEarlyDefaultState(): void {
-		if ( is_admin() || ! Frontend::shouldLoad() ) {
+	public static function render_early_default_state(): void {
+		if ( is_admin() || ! Frontend::should_load() ) {
 			return;
 		}
 
-		if ( \Tuedion\CookieConsent\Diagnostics\Profiler::isGcmDisabled() ) {
+		if ( \Tuedion\CookieConsent\Diagnostics\Profiler::is_gcm_disabled() ) {
 			return;
 		}
 
-		if ( ! self::isEnabled() ) {
+		if ( ! self::is_enabled() ) {
 			return;
 		}
 
-		$settings     = Repository::getSettings();
+		$settings     = Repository::get_settings();
 		$gcm_settings = $settings['gcm'] ?? Defaults::get()['gcm'];
-		$mapping      = Gcm_Mapping::getActiveMapping( $gcm_settings );
+		$mapping      = Gcm_Mapping::get_active_mapping( $gcm_settings );
 
 		// Check if visitor already has a valid consent cookie from a previous session (Early Restore)
 		$cookie_name      = isset( $settings['cookie']['name'] ) ? (string) $settings['cookie']['name'] : 'cc_cookie';
@@ -149,7 +149,7 @@ final class Consent_Mode_V2 {
 	 * @param int    $current_revision
 	 * @return array<string, mixed>|null
 	 */
-	public static function getExistingCookieConsent( string $cookie_name, int $current_revision = 1 ): ?array {
+	public static function get_existing_cookie_consent( string $cookie_name, int $current_revision = 1 ): ?array {
 		if ( empty( $_COOKIE[ $cookie_name ] ) ) {
 			return null;
 		}

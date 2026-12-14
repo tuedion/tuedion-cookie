@@ -85,7 +85,7 @@ final class Cookie_Database_Loader {
 				$normalized = array(
 					'name'        => $name,
 					'provider'    => sanitize_text_field( (string) ( $item['provider'] ?? $item['dataController'] ?? 'Unknown Provider' ) ),
-					'category'    => self::normalizeCategory( (string) ( $item['category'] ?? 'analytics' ) ),
+					'category'    => self::normalize_category( (string) ( $item['category'] ?? 'analytics' ) ),
 					'domain'      => sanitize_text_field( (string) ( $item['domain'] ?? '' ) ),
 					'wildcard'    => $is_wildcard,
 					'description' => sanitize_text_field( (string) ( $item['description'] ?? '' ) ),
@@ -135,7 +135,7 @@ final class Cookie_Database_Loader {
 	 * @param string $cat
 	 * @return string
 	 */
-	public static function normalizeCategory( string $cat ): string {
+	public static function normalize_category( string $cat ): string {
 		$c = strtolower( trim( $cat ) );
 		return match ( $c ) {
 			'strictly necessary', 'essential', 'necessary', 'security' => 'necessary',

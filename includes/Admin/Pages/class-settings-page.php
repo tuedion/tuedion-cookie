@@ -22,7 +22,7 @@ final class Settings_Page {
 	/**
 	 * Handle admin-post translation export request before HTML output begins.
 	 */
-	public static function handleExportPost(): void {
+	public static function handle_export_post(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'tuedion-cookie' ) );
 		}
@@ -32,18 +32,18 @@ final class Settings_Page {
 			wp_die( esc_html__( 'Security check failed or link expired. Please refresh the page and try again.', 'tuedion-cookie' ), 403 );
 		}
 
-		self::exportTranslations();
+		self::export_translations();
 	}
 
 	/**
 	 * Export custom translations as downloadable JSON.
 	 */
-	public static function exportTranslations(): void {
+	public static function export_translations(): void {
 		while ( ob_get_level() > 0 ) {
 			ob_end_clean();
 		}
 
-		$export_json = Translation_Manager::exportToJson();
+		$export_json = Translation_Manager::export_to_json();
 		$filename    = 'tuedion-cookie-translations-' . gmdate( 'Y-m-d' ) . '.json';
 
 		header( 'Content-Description: File Transfer' );
@@ -69,7 +69,7 @@ final class Settings_Page {
 		if ( isset( $_GET['action'] ) && $_GET['action'] === 'tdcc_export_translations' ) {
 			$nonce = isset( $_GET['_wpnonce'] ) ? sanitize_key( wp_unslash( $_GET['_wpnonce'] ) ) : ( isset( $_POST['_wpnonce'] ) ? sanitize_key( wp_unslash( $_POST['_wpnonce'] ) ) : '' );
 			if ( wp_verify_nonce( (string) $nonce, 'tdcc_export_translations_nonce' ) ) {
-				self::exportTranslations();
+				self::export_translations();
 			}
 		}
 
@@ -80,7 +80,7 @@ final class Settings_Page {
 		if ( isset( $_POST['tuedion_cookie_import_translations'] ) && check_admin_referer( 'tuedion_cookie_import_nonce', 'tuedion_cookie_nonce' ) ) {
             // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated via JSON importer below.
 			$raw_json      = isset( $_POST['translation_json'] ) ? wp_unslash( $_POST['translation_json'] ) : '';
-			$import_result = Translation_Manager::importFromJson( $raw_json );
+			$import_result = Translation_Manager::import_from_json( $raw_json );
 			$notice        = $import_result['message'];
 			$notice_type   = $import_result['success'] ? 'success' : 'error';
 		}
@@ -88,15 +88,15 @@ final class Settings_Page {
 		// Handle Reset Custom Translations to Defaults
 		if ( isset( $_POST['tuedion_cookie_reset_translations'] ) && check_admin_referer( 'tuedion_cookie_import_nonce', 'tuedion_cookie_nonce' ) ) {
 			delete_option( Translation_Manager::CUSTOM_TRANSLATIONS_OPTION );
-			Compiler::clearCache();
-			\Tuedion\CookieConsent\Integrations\Cache_Compatibility::purgeAllCaches();
+			Compiler::clear_cache();
+			\Tuedion\CookieConsent\Integrations\Cache_Compatibility::purge_all_caches();
 			$notice      = esc_html__( 'Custom translation overrides removed. Built-in language packs restored.', 'tuedion-cookie' );
 			$notice_type = 'success';
 		}
 
 		// Handle Settings Save
 		if ( isset( $_POST['tuedion_cookie_save'] ) && check_admin_referer( 'tuedion_cookie_save_settings', 'tuedion_cookie_nonce' ) ) {
-			$settings = Repository::getSettings();
+			$settings = Repository::get_settings();
 
 			$new_status = sanitize_text_field( wp_unslash( (string) ( $_POST['status'] ?? '' ) ) );
 			if ( in_array( $new_status, Schema::ALLOWED_STATUSES, true ) ) {
@@ -200,12 +200,12 @@ final class Settings_Page {
 			}
 			$settings['scanner']['scan_targets'] = array_values( array_unique( $submitted_scan_targets ) );
 
-			Repository::updateSettings( $settings );
-			\Tuedion\CookieConsent\Settings\Compiler::clearCache();
+			Repository::update_settings( $settings );
+			\Tuedion\CookieConsent\Settings\Compiler::clear_cache();
 			$notice = esc_html__( 'Settings updated successfully.', 'tuedion-cookie' );
 		}
 
-		$settings = Repository::getSettings();
+		$settings = Repository::get_settings();
 		$status   = $settings['status'] ?? Schema::STATUS_DRAFT;
 
 		$advanced           = $settings['advanced'] ?? Defaults::get()['advanced'];
@@ -225,14 +225,14 @@ final class Settings_Page {
 		$terms_titles   = $legal['terms_titles'] ?? array();
 		$privacy_urls   = $legal['privacy_urls'] ?? array();
 		$terms_urls     = $legal['terms_urls'] ?? array();
-		$site_languages = \Tuedion\CookieConsent\Consent\Language_Resolver::getActiveSiteLanguages();
+		$site_languages = \Tuedion\CookieConsent\Consent\Language_Resolver::get_active_site_languages();
 
 		$gcm                = $settings['gcm'] ?? Defaults::get()['gcm'];
 		$gcm_enabled        = ! empty( $gcm['enabled'] );
 		$wait_for_update    = (int) ( $gcm['wait_for_update'] ?? 500 );
 		$ads_data_redaction = ! empty( $gcm['ads_data_redaction'] );
 		$url_passthrough    = ! empty( $gcm['url_passthrough'] );
-		$active_mapping     = Gcm_Mapping::getActiveMapping( $gcm );
+		$active_mapping     = Gcm_Mapping::get_active_mapping( $gcm );
 
 		$logging         = $settings['logging'] ?? Defaults::get()['logging'];
 		$logging_enabled = ! empty( $logging['enabled'] );
@@ -243,13 +243,13 @@ final class Settings_Page {
 		$scanner_schedule     = (string) ( $scanner_config['schedule'] ?? 'weekly' );
 		$scanner_alert_email  = (string) ( $scanner_config['alert_email'] ?? '' );
 		$scanner_scan_targets = (array) ( $scanner_config['scan_targets'] ?? array( 'home', 'page', 'post' ) );
-		$available_post_types = \Tuedion\CookieConsent\Diagnostics\Cookie_Scanner::getAvailablePostTypes();
+		$available_post_types = \Tuedion\CookieConsent\Diagnostics\Cookie_Scanner::get_available_post_types();
 
 		$categories           = $settings['categories'] ?? array();
-		$site_kit_diagnostics = Site_Kit_Detector::getDiagnostics();
+		$site_kit_diagnostics = Site_Kit_Detector::get_diagnostics();
 
-		$active_langs                 = Translation_Manager::getActiveLanguages();
-		$detected_multilingual_engine = Translation_Manager::getDetectedPluginName();
+		$active_langs                 = Translation_Manager::get_active_languages();
+		$detected_multilingual_engine = Translation_Manager::get_detected_plugin_name();
 		$export_nonce                 = wp_create_nonce( 'tdcc_export_translations_nonce' );
 		?>
 		<div class="wrap tdcc-admin-wrap">
@@ -447,16 +447,16 @@ final class Settings_Page {
 											<strong><?php echo esc_html( strtoupper( $lang_code ) ); ?></strong>
 										</td>
 										<td>
-											<input type="text" name="legal_privacy_titles[<?php echo esc_attr( $lang_code ); ?>]" value="<?php echo esc_attr( $p_title ); ?>" class="regular-text" placeholder="<?php echo esc_attr( \Tuedion\CookieConsent\Consent\Language_Resolver::getPrivacyPolicyTitle( $lang_code ) ); ?>" style="width: 100%;">
+											<input type="text" name="legal_privacy_titles[<?php echo esc_attr( $lang_code ); ?>]" value="<?php echo esc_attr( $p_title ); ?>" class="regular-text" placeholder="<?php echo esc_attr( \Tuedion\CookieConsent\Consent\Language_Resolver::get_privacy_policy_title( $lang_code ) ); ?>" style="width: 100%;">
 										</td>
 										<td>
-											<input type="url" name="legal_privacy_urls[<?php echo esc_attr( $lang_code ); ?>]" value="<?php echo esc_url( $p_url ); ?>" class="regular-text code" placeholder="<?php echo esc_url( \Tuedion\CookieConsent\Consent\Language_Resolver::getPrivacyPolicyUrl( $lang_code ) ); ?>" style="width: 100%;">
+											<input type="url" name="legal_privacy_urls[<?php echo esc_attr( $lang_code ); ?>]" value="<?php echo esc_url( $p_url ); ?>" class="regular-text code" placeholder="<?php echo esc_url( \Tuedion\CookieConsent\Consent\Language_Resolver::get_privacy_policy_url( $lang_code ) ); ?>" style="width: 100%;">
 										</td>
 										<td>
-											<input type="text" name="legal_terms_titles[<?php echo esc_attr( $lang_code ); ?>]" value="<?php echo esc_attr( $t_title ); ?>" class="regular-text" placeholder="<?php echo esc_attr( \Tuedion\CookieConsent\Consent\Language_Resolver::getTermsTitle( $lang_code ) ); ?>" style="width: 100%;">
+											<input type="text" name="legal_terms_titles[<?php echo esc_attr( $lang_code ); ?>]" value="<?php echo esc_attr( $t_title ); ?>" class="regular-text" placeholder="<?php echo esc_attr( \Tuedion\CookieConsent\Consent\Language_Resolver::get_terms_title( $lang_code ) ); ?>" style="width: 100%;">
 										</td>
 										<td>
-											<input type="url" name="legal_terms_urls[<?php echo esc_attr( $lang_code ); ?>]" value="<?php echo esc_url( $t_url ); ?>" class="regular-text code" placeholder="<?php echo esc_url( \Tuedion\CookieConsent\Consent\Language_Resolver::getTermsUrl( $lang_code ) ); ?>" style="width: 100%;">
+											<input type="url" name="legal_terms_urls[<?php echo esc_attr( $lang_code ); ?>]" value="<?php echo esc_url( $t_url ); ?>" class="regular-text code" placeholder="<?php echo esc_url( \Tuedion\CookieConsent\Consent\Language_Resolver::get_terms_url( $lang_code ) ); ?>" style="width: 100%;">
 										</td>
 									</tr>
 								<?php endforeach; ?>

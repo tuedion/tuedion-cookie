@@ -16,7 +16,7 @@ final class Consent_Logs_Page {
 	/**
 	 * Handle admin-post CSV export request before any admin markup is rendered.
 	 */
-	public static function handleExportPost(): void {
+	public static function handle_export_post(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'tuedion-cookie' ) );
 		}
@@ -26,7 +26,7 @@ final class Consent_Logs_Page {
 			wp_die( esc_html__( 'Security check failed or link expired. Please refresh the page and try again.', 'tuedion-cookie' ), 403 );
 		}
 
-		self::exportCsv();
+		self::export_csv();
 	}
 
 	public static function render(): void {
@@ -38,7 +38,7 @@ final class Consent_Logs_Page {
 		if ( isset( $_GET['action'] ) && $_GET['action'] === 'tdcc_export_logs_csv' ) {
 			$nonce = isset( $_GET['_wpnonce'] ) ? sanitize_key( wp_unslash( $_GET['_wpnonce'] ) ) : ( isset( $_POST['_wpnonce'] ) ? sanitize_key( wp_unslash( $_POST['_wpnonce'] ) ) : '' );
 			if ( wp_verify_nonce( (string) $nonce, 'tdcc_export_logs_csv_nonce' ) ) {
-				self::exportCsv();
+				self::export_csv();
 				exit;
 			}
 		}
@@ -48,7 +48,7 @@ final class Consent_Logs_Page {
 
 		// Handle Manual Purge
 		if ( isset( $_POST['tdcc_purge_all_logs'] ) && check_admin_referer( 'tdcc_purge_logs_action', 'tdcc_purge_nonce' ) ) {
-			Log_Cleaner::purgeAllLogs();
+			Log_Cleaner::purge_all_logs();
 			$notice = esc_html__( 'All consent log records have been permanently purged.', 'tuedion-cookie' );
 		}
 
@@ -59,7 +59,7 @@ final class Consent_Logs_Page {
 		$action   = isset( $_GET['action_filter'] ) ? sanitize_key( wp_unslash( $_GET['action_filter'] ) ) : '';
 		$revision = isset( $_GET['rev_filter'] ) && $_GET['rev_filter'] !== '' ? absint( wp_unslash( $_GET['rev_filter'] ) ) : null;
 
-		$query_result = Consent_Logger::queryLogs(
+		$query_result = Consent_Logger::query_logs(
 			array(
 				'page'     => $page,
 				'per_page' => $per_page,
@@ -73,8 +73,8 @@ final class Consent_Logs_Page {
 		$total       = $query_result['total'];
 		$total_pages = (int) ceil( $total / $per_page );
 
-		$stats              = Log_Cleaner::getLogStats();
-		$is_logging_enabled = Consent_Logger::isLoggingEnabled();
+		$stats              = Log_Cleaner::get_log_stats();
+		$is_logging_enabled = Consent_Logger::is_logging_enabled();
 		$export_nonce       = wp_create_nonce( 'tdcc_export_logs_csv_nonce' );
 		?>
 		<div class="wrap tdcc-admin-wrap">
@@ -244,7 +244,7 @@ final class Consent_Logs_Page {
 	 * @param mixed $value
 	 * @return string
 	 */
-	private static function escapeCsvFormula( mixed $value ): string {
+	private static function escape_csv_formula( mixed $value ): string {
 		$str = (string) $value;
 		if ( $str !== '' && in_array( $str[0], array( '=', '+', '-', '@', "\t", "\r" ), true ) ) {
 			return "'" . $str;
@@ -255,13 +255,13 @@ final class Consent_Logs_Page {
 	/**
 	 * Stream CSV export of all consent records.
 	 */
-	private static function exportCsv(): void {
+	private static function export_csv(): void {
 		while ( ob_get_level() > 0 ) {
 			ob_end_clean();
 		}
 
 		global $wpdb;
-		$table_name = esc_sql( \Tuedion\CookieConsent\Logs\Consent_Log_Table::getTableName() );
+		$table_name = esc_sql( \Tuedion\CookieConsent\Logs\Consent_Log_Table::get_table_name() );
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name cannot be prepared in SQL.
 		$rows     = $wpdb->get_results( "SELECT * FROM {$table_name} ORDER BY id DESC LIMIT 50000", ARRAY_A );
@@ -291,15 +291,15 @@ final class Consent_Logs_Page {
 			fputcsv(
 				$out,
 				array(
-					self::escapeCsvFormula( $row['id'] ),
-					self::escapeCsvFormula( $row['consent_uuid'] ),
-					self::escapeCsvFormula( $row['action'] ),
-					self::escapeCsvFormula( $row['categories'] ),
-					self::escapeCsvFormula( $row['services'] ),
-					self::escapeCsvFormula( $row['revision'] ),
-					self::escapeCsvFormula( $row['anonymized_ip'] ),
-					self::escapeCsvFormula( $row['user_agent_hash'] ),
-					self::escapeCsvFormula( $row['created_at'] ),
+					self::escape_csv_formula( $row['id'] ),
+					self::escape_csv_formula( $row['consent_uuid'] ),
+					self::escape_csv_formula( $row['action'] ),
+					self::escape_csv_formula( $row['categories'] ),
+					self::escape_csv_formula( $row['services'] ),
+					self::escape_csv_formula( $row['revision'] ),
+					self::escape_csv_formula( $row['anonymized_ip'] ),
+					self::escape_csv_formula( $row['user_agent_hash'] ),
+					self::escape_csv_formula( $row['created_at'] ),
 				),
 				',',
 				'"',

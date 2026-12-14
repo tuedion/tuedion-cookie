@@ -19,12 +19,12 @@ final class System_Report {
 	 */
 	public static function compile(): array {
 		$theme         = wp_get_theme();
-		$settings      = \Tuedion\CookieConsent\Settings\Repository::getSettings();
+		$settings      = \Tuedion\CookieConsent\Settings\Repository::get_settings();
 		$advanced      = $settings['advanced'] ?? array();
 		$gcm           = $settings['gcm'] ?? array();
-		$cache_plugins = \Tuedion\CookieConsent\Integrations\Cache_Compatibility::getActiveCachePlugins();
-		$recipes       = \Tuedion\CookieConsent\Integrations\Recipe_Registry::getAll();
-		$site_kit      = \Tuedion\CookieConsent\Integrations\Google\Site_Kit_Detector::getDiagnostics();
+		$cache_plugins = \Tuedion\CookieConsent\Integrations\Cache_Compatibility::get_active_cache_plugins();
+		$recipes       = \Tuedion\CookieConsent\Integrations\Recipe_Registry::get_all();
+		$site_kit      = \Tuedion\CookieConsent\Integrations\Google\Site_Kit_Detector::get_diagnostics();
 
 		return array(
 			'plugin_version'        => TUEDION_COOKIE_VERSION,

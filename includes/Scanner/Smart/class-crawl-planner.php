@@ -104,7 +104,7 @@ final class Crawl_Planner {
 	 * @param array<string, mixed> $rules Options: 'max_urls' (int), 'exclude_patterns'|'exclude' (list<string>), 'include_patterns'|'include' (list<string>)
 	 * @return list<string> Clean, scoped, deduplicated URLs
 	 */
-	public function planQueue( array $raw_urls, array $rules = array() ): array {
+	public function plan_queue( array $raw_urls, array $rules = array() ): array {
 		$max_urls = (int) ( $rules['max_urls'] ?? 50 );
 		$excludes = (array) ( $rules['exclude_patterns'] ?? $rules['exclude'] ?? array() );
 		$includes = (array) ( $rules['include_patterns'] ?? $rules['include'] ?? array() );
@@ -115,28 +115,28 @@ final class Crawl_Planner {
 		$valid = array();
 
 		foreach ( $raw_urls as $url ) {
-			$normalized = $this->normalizeUrl( $url );
+			$normalized = $this->normalize_url( $url );
 			if ( $normalized === null ) {
 				continue;
 			}
 
-			if ( ! $this->isSameHost( $normalized, $base_host ) ) {
+			if ( ! $this->is_same_host( $normalized, $base_host ) ) {
 				continue;
 			}
 
-			if ( $this->isForbidden( $normalized ) ) {
+			if ( $this->is_forbidden( $normalized ) ) {
 				continue;
 			}
 
-			if ( $this->hasStaticExtension( $normalized ) ) {
+			if ( $this->has_static_extension( $normalized ) ) {
 				continue;
 			}
 
-			if ( ! empty( $excludes ) && $this->matchesRuleSet( $normalized, $excludes ) ) {
+			if ( ! empty( $excludes ) && $this->matches_rule_set( $normalized, $excludes ) ) {
 				continue;
 			}
 
-			if ( ! empty( $includes ) && ! $this->matchesRuleSet( $normalized, $includes ) ) {
+			if ( ! empty( $includes ) && ! $this->matches_rule_set( $normalized, $includes ) ) {
 				continue;
 			}
 
@@ -157,7 +157,7 @@ final class Crawl_Planner {
 	 * @param string $parent_url
 	 * @return list<string>
 	 */
-	public function extractInternalLinks( string $html_content, string $parent_url ): array {
+	public function extract_internal_links( string $html_content, string $parent_url ): array {
 		if ( empty( $html_content ) ) {
 			return array();
 		}
@@ -175,9 +175,9 @@ final class Crawl_Planner {
 					continue;
 				}
 
-				$resolved = $this->resolveRelativeUrl( $href, $parent_url );
-				if ( $resolved !== null && $this->isSameHost( $resolved, $base_host ) && ! $this->isForbidden( $resolved ) && ! $this->hasStaticExtension( $resolved ) ) {
-					$found[ $this->normalizeUrl( $resolved ) ?? $resolved ] = true;
+				$resolved = $this->resolve_relative_url( $href, $parent_url );
+				if ( $resolved !== null && $this->is_same_host( $resolved, $base_host ) && ! $this->is_forbidden( $resolved ) && ! $this->has_static_extension( $resolved ) ) {
+					$found[ $this->normalize_url( $resolved ) ?? $resolved ] = true;
 				}
 			}
 		}
@@ -188,7 +188,7 @@ final class Crawl_Planner {
 	/**
 	 * Normalizes a URL: parses components, removes query trackers, removes anchors, canonicalizes paths.
 	 */
-	public function normalizeUrl( string $url ): ?string {
+	public function normalize_url( string $url ): ?string {
 		$parsed = wp_parse_url( trim( $url ) );
 		if ( $parsed === false || empty( $parsed['host'] ) || empty( $parsed['scheme'] ) ) {
 			return null;
@@ -219,12 +219,12 @@ final class Crawl_Planner {
 		return $scheme . '://' . $host . $port . $path . $query_str;
 	}
 
-	private function isSameHost( string $url, string $expected_host ): bool {
+	private function is_same_host( string $url, string $expected_host ): bool {
 		$url_host = (string) wp_parse_url( $url, PHP_URL_HOST );
 		return strcasecmp( $url_host, $expected_host ) === 0;
 	}
 
-	private function isForbidden( string $url ): bool {
+	private function is_forbidden( string $url ): bool {
 		$lower = strtolower( $url );
 		foreach ( self::FORBIDDEN_PATTERNS as $pattern ) {
 			if ( str_contains( $lower, $pattern ) ) {
@@ -235,7 +235,7 @@ final class Crawl_Planner {
 		return false;
 	}
 
-	private function hasStaticExtension( string $url ): bool {
+	private function has_static_extension( string $url ): bool {
 		$path = (string) wp_parse_url( $url, PHP_URL_PATH );
 		$ext  = strtolower( pathinfo( $path, PATHINFO_EXTENSION ) );
 
@@ -249,7 +249,7 @@ final class Crawl_Planner {
 	 * @param list<string> $rules
 	 * @return bool
 	 */
-	private function matchesRuleSet( string $url, array $rules ): bool {
+	private function matches_rule_set( string $url, array $rules ): bool {
 		$path = (string) wp_parse_url( $url, PHP_URL_PATH );
 
 		foreach ( $rules as $raw_rule ) {
@@ -281,7 +281,7 @@ final class Crawl_Planner {
 	/**
 	 * Resolves a relative URL against a parent base URL.
 	 */
-	private function resolveRelativeUrl( string $relative, string $base_url ): ?string {
+	private function resolve_relative_url( string $relative, string $base_url ): ?string {
 		if ( str_starts_with( $relative, 'http://' ) || str_starts_with( $relative, 'https://' ) ) {
 			return $relative;
 		}

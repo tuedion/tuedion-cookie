@@ -14,10 +14,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Assets {
 
 	public static function register(): void {
-		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueueAdminAssets' ) );
+		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue_admin_assets' ) );
 	}
 
-	public static function enqueueAdminAssets( string $hook_suffix ): void {
+	public static function enqueue_admin_assets( string $hook_suffix ): void {
 		// Strictly scoped enqueue: only load on Tuedion Cookie admin screens
 		if ( ! str_contains( $hook_suffix, 'tuedion-cookie' ) ) {
 			return;
@@ -52,7 +52,7 @@ final class Assets {
 			array(
 				'ajaxUrl'      => admin_url( 'admin-ajax.php' ),
 				'nonce'        => wp_create_nonce( 'tuedion_cookie_admin_nonce' ),
-				'themePresets' => Theme_Manager::getPresets(),
+				'themePresets' => Theme_Manager::get_presets(),
 				'strings'      => array(
 					'saving'            => esc_html__( 'Saving...', 'tuedion-cookie' ),
 					'saved'             => esc_html__( 'Settings saved successfully.', 'tuedion-cookie' ),
@@ -87,10 +87,10 @@ final class Assets {
 				true
 			);
 
-			$settings           = Repository::getSettings();
+			$settings           = Repository::get_settings();
 			$configured_targets = (array) ( $settings['scanner']['scan_targets'] ?? array( 'home', 'page', 'post' ) );
-			$available_types    = \Tuedion\CookieConsent\Diagnostics\Cookie_Scanner::getAvailablePostTypes();
-			$resolved_targets   = \Tuedion\CookieConsent\Diagnostics\Cookie_Scanner::resolveTargetUrls( $configured_targets, 'tdcc_audit=1' );
+			$available_types    = \Tuedion\CookieConsent\Diagnostics\Cookie_Scanner::get_available_post_types();
+			$resolved_targets   = \Tuedion\CookieConsent\Diagnostics\Cookie_Scanner::resolve_target_urls( $configured_targets, 'tdcc_audit=1' );
 
 			wp_localize_script(
 				'tuedion-cookie-scanner',

@@ -43,7 +43,7 @@ final class Detection_Result {
 	 *
 	 * @param Evidence $evidence
 	 */
-	public function addEvidence( Evidence $evidence ): void {
+	public function add_evidence( Evidence $evidence ): void {
 		foreach ( $this->evidence as $existing ) {
 			if ( $existing->type === $evidence->type && $existing->value === $evidence->value ) {
 				return;
@@ -57,8 +57,8 @@ final class Detection_Result {
 	 *
 	 * @return int
 	 */
-	public function getConfidenceScore(): int {
-		return Confidence_Scorer::calculateScore( $this->evidence );
+	public function get_confidence_score(): int {
+		return Confidence_Scorer::calculate_score( $this->evidence );
 	}
 
 	/**
@@ -66,11 +66,11 @@ final class Detection_Result {
 	 *
 	 * @return array<string, mixed>
 	 */
-	public function toArray(): array {
-		$score = $this->getConfidenceScore();
-		$tier  = Confidence_Scorer::getLevel( $score );
+	public function to_array(): array {
+		$score = $this->get_confidence_score();
+		$tier  = Confidence_Scorer::get_level( $score );
 
-		$evidence_export = array_map( static fn( Evidence $e ) => $e->toArray(), $this->evidence );
+		$evidence_export = array_map( static fn( Evidence $e ) => $e->to_array(), $this->evidence );
 		$sources_export  = array_map( static fn( Evidence $e ) => $e->label, $this->evidence );
 
 		return array(

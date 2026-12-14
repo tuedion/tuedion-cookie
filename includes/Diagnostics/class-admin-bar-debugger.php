@@ -16,9 +16,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Admin_Bar_Debugger {
 
 	public static function register(): void {
-		add_action( 'admin_bar_menu', array( self::class, 'addAdminBarMenu' ), 100 );
-		add_action( 'wp_enqueue_scripts', array( self::class, 'enqueueResetScript' ) );
-		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueueResetScript' ) );
+		add_action( 'admin_bar_menu', array( self::class, 'add_admin_bar_menu' ), 100 );
+		add_action( 'wp_enqueue_scripts', array( self::class, 'enqueue_reset_script' ) );
+		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue_reset_script' ) );
 	}
 
 	/**
@@ -26,7 +26,7 @@ final class Admin_Bar_Debugger {
 	 *
 	 * @param \WP_Admin_Bar $admin_bar
 	 */
-	public static function addAdminBarMenu( \WP_Admin_Bar $admin_bar ): void {
+	public static function add_admin_bar_menu( \WP_Admin_Bar $admin_bar ): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
@@ -118,7 +118,7 @@ final class Admin_Bar_Debugger {
 	/**
 	 * Enqueue minimal helper script if needed.
 	 */
-	public static function enqueueResetScript(): void {
+	public static function enqueue_reset_script(): void {
 		// Admin bar handles inline clicks safely when admin bar is showing
 	}
 }

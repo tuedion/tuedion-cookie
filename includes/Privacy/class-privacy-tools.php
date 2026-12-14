@@ -19,18 +19,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Privacy_Tools {
 
 	public static function register(): void {
-		add_action( 'admin_init', array( self::class, 'addPrivacyPolicyContent' ) );
-		add_filter( 'wp_privacy_personal_data_exporters', array( self::class, 'registerDataExporter' ) );
-		add_filter( 'wp_privacy_personal_data_erasers', array( self::class, 'registerDataEraser' ) );
-		add_shortcode( 'tuedion_cookie_policy_link', array( self::class, 'renderPolicyLinkShortcode' ) );
-		add_shortcode( 'tuedion_cookie_declaration', array( self::class, 'renderCookieDeclarationShortcode' ) );
-		add_shortcode( 'tuedion_cookie_table', array( self::class, 'renderCookieTableShortcode' ) );
+		add_action( 'admin_init', array( self::class, 'add_privacy_policy_content' ) );
+		add_filter( 'wp_privacy_personal_data_exporters', array( self::class, 'register_data_exporter' ) );
+		add_filter( 'wp_privacy_personal_data_erasers', array( self::class, 'register_data_eraser' ) );
+		add_shortcode( 'tuedion_cookie_policy_link', array( self::class, 'render_policy_link_shortcode' ) );
+		add_shortcode( 'tuedion_cookie_declaration', array( self::class, 'render_cookie_declaration_shortcode' ) );
+		add_shortcode( 'tuedion_cookie_table', array( self::class, 'render_cookie_table_shortcode' ) );
 	}
 
 	/**
 	 * Add suggested privacy policy content to the WordPress Privacy Policy guide.
 	 */
-	public static function addPrivacyPolicyContent(): void {
+	public static function add_privacy_policy_content(): void {
 		if ( ! function_exists( 'wp_add_privacy_policy_content' ) ) {
 			return;
 		}
@@ -59,10 +59,10 @@ final class Privacy_Tools {
 	 * @param array<string, array<string, mixed>> $exporters
 	 * @return array<string, array<string, mixed>>
 	 */
-	public static function registerDataExporter( array $exporters ): array {
+	public static function register_data_exporter( array $exporters ): array {
 		$exporters['tuedion-cookie-consent'] = array(
 			'exporter_friendly_name' => __( 'Tuedion Cookie Consent Records', 'tuedion-cookie' ),
-			'callback'               => array( self::class, 'exportConsentData' ),
+			'callback'               => array( self::class, 'export_consent_data' ),
 		);
 
 		return $exporters;
@@ -76,7 +76,7 @@ final class Privacy_Tools {
 	 *
 	 * @return array{data: list<array<string, mixed>>, done: bool}
 	 */
-	public static function exportConsentData(): array {
+	public static function export_consent_data(): array {
 		$export_items = array(
 			array(
 				'group_id'    => 'tuedion-cookie-consent',
@@ -103,10 +103,10 @@ final class Privacy_Tools {
 	 * @param array<string, array<string, mixed>> $erasers
 	 * @return array<string, array<string, mixed>>
 	 */
-	public static function registerDataEraser( array $erasers ): array {
+	public static function register_data_eraser( array $erasers ): array {
 		$erasers['tuedion-cookie-consent'] = array(
 			'eraser_friendly_name' => __( 'Tuedion Cookie Consent Records', 'tuedion-cookie' ),
-			'callback'             => array( self::class, 'eraseConsentData' ),
+			'callback'             => array( self::class, 'erase_consent_data' ),
 		);
 
 		return $erasers;
@@ -120,7 +120,7 @@ final class Privacy_Tools {
 	 *
 	 * @return array{items_removed: bool, items_retained: bool, messages: list<string>, done: bool}
 	 */
-	public static function eraseConsentData(): array {
+	public static function erase_consent_data(): array {
 		return array(
 			'items_removed'  => false,
 			'items_retained' => false,
@@ -132,7 +132,7 @@ final class Privacy_Tools {
 	/**
 	 * Shortcode helper: [tuedion_cookie_policy_link]
 	 */
-	public static function renderPolicyLinkShortcode(): string {
+	public static function render_policy_link_shortcode(): string {
 		return sprintf(
 			'<button type="button" class="tdcc-open-preferences-link" data-cc="show-preferencesModal">%s</button>',
 			esc_html__( 'Manage Cookie Preferences', 'tuedion-cookie' )
@@ -146,7 +146,7 @@ final class Privacy_Tools {
 	 * @param array<string, mixed>|string $atts
 	 * @return string
 	 */
-	public static function renderCookieDeclarationShortcode( $atts = array() ): string {
+	public static function render_cookie_declaration_shortcode( $atts = array() ): string {
 		$atts = shortcode_atts(
 			array(
 				'lang'        => '',
@@ -157,8 +157,8 @@ final class Privacy_Tools {
 			'tuedion_cookie_declaration'
 		);
 
-		$lang       = ! empty( $atts['lang'] ) ? sanitize_key( (string) $atts['lang'] ) : Language_Resolver::getCurrentLanguage();
-		$settings   = Repository::getSettings();
+		$lang       = ! empty( $atts['lang'] ) ? sanitize_key( (string) $atts['lang'] ) : Language_Resolver::get_current_language();
+		$settings   = Repository::get_settings();
 		$categories = (array) ( $settings['categories'] ?? array() );
 
 		$rendered_categories = array();
@@ -254,7 +254,7 @@ final class Privacy_Tools {
 	 * @param array<string, mixed>|string $atts
 	 * @return string
 	 */
-	public static function renderCookieTableShortcode( $atts = array() ): string {
+	public static function render_cookie_table_shortcode( $atts = array() ): string {
 		$atts = shortcode_atts(
 			array(
 				'category' => 'necessary',
@@ -264,7 +264,7 @@ final class Privacy_Tools {
 			'tuedion_cookie_table'
 		);
 
-		$lang   = ! empty( $atts['lang'] ) ? sanitize_key( (string) $atts['lang'] ) : Language_Resolver::getCurrentLanguage();
+		$lang   = ! empty( $atts['lang'] ) ? sanitize_key( (string) $atts['lang'] ) : Language_Resolver::get_current_language();
 		$cat_id = sanitize_key( (string) $atts['category'] );
 
 		$table = Cookie_Table_Builder::build( $cat_id, $lang );

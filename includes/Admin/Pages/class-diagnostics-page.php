@@ -30,7 +30,7 @@ final class Diagnostics_Page {
 	/**
 	 * Handle admin-post download of system support report before admin HTML rendering.
 	 */
-	public static function handleExportPost(): void {
+	public static function handle_export_post(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'tuedion-cookie' ) );
 		}
@@ -40,7 +40,7 @@ final class Diagnostics_Page {
 			wp_die( esc_html__( 'Security check failed or link expired. Please refresh the page and try again.', 'tuedion-cookie' ), 403 );
 		}
 
-		Support_Report_Exporter::streamDownload();
+		Support_Report_Exporter::stream_download();
 		exit;
 	}
 
@@ -53,16 +53,16 @@ final class Diagnostics_Page {
 		if ( isset( $_GET['action'] ) && $_GET['action'] === 'tdcc_export_support_report' ) {
 			$nonce = isset( $_GET['_wpnonce'] ) ? sanitize_key( wp_unslash( $_GET['_wpnonce'] ) ) : ( isset( $_POST['_wpnonce'] ) ? sanitize_key( wp_unslash( $_POST['_wpnonce'] ) ) : '' );
 			if ( wp_verify_nonce( (string) $nonce, 'tdcc_export_support_report_nonce' ) ) {
-				Support_Report_Exporter::streamDownload();
+				Support_Report_Exporter::stream_download();
 				exit;
 			}
 		}
 
 		$config_report    = Config_Inspector::inspect();
 		$cache_report     = Cache_Inspector::inspect();
-		$script_inventory = Script_Inventory::getInventory();
+		$script_inventory = Script_Inventory::get_inventory();
 		$consent_state    = Consent_State_Inspector::inspect();
-		$site_kit         = Site_Kit_Detector::getDiagnostics();
+		$site_kit         = Site_Kit_Detector::get_diagnostics();
 		$export_nonce     = wp_create_nonce( 'tdcc_export_support_report_nonce' );
 		?>
 		<div class="wrap tdcc-admin-wrap">
@@ -311,7 +311,7 @@ final class Diagnostics_Page {
 						</div>
 					<?php endif; ?>
 
-					<?php $gcm_mapping = Gcm_Mapping::getActiveMapping(); ?>
+					<?php $gcm_mapping = Gcm_Mapping::get_active_mapping(); ?>
 					<table class="widefat striped" style="margin-top:1rem; max-width:700px;">
 						<thead>
 							<tr>
@@ -386,7 +386,7 @@ final class Diagnostics_Page {
 
 					<h3><?php echo esc_html__( '1. Register Custom Service Recipe via PHP:', 'tuedion-cookie' ); // phpcs:disable Generic.WhiteSpace.DisallowSpaceIndent, Universal.WhiteSpace.PrecisionAlignment -- The code samples in <pre> keep 4-space indentation: the browser shows it as is. ?></h3>
 					<pre class="code">&lt;?php
-\Tuedion\CookieConsent\Integrations\Custom_Recipe_Manager::registerRecipe('custom-tracker', [
+\Tuedion\CookieConsent\Integrations\Custom_Recipe_Manager::register_recipe('custom-tracker', [
     'name'        =&gt; 'Custom Analytics Service',
     'category'    =&gt; 'analytics',
     'type'        =&gt; 'script',

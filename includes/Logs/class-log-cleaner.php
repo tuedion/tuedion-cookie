@@ -18,14 +18,14 @@ final class Log_Cleaner {
 	public const CRON_HOOK = 'tuedion_cookie_daily_log_cleanup';
 
 	public static function register(): void {
-		add_action( 'init', array( self::class, 'ensureCronScheduled' ) );
-		add_action( self::CRON_HOOK, array( self::class, 'runScheduledCleanup' ) );
+		add_action( 'init', array( self::class, 'ensure_cron_scheduled' ) );
+		add_action( self::CRON_HOOK, array( self::class, 'run_scheduled_cleanup' ) );
 	}
 
 	/**
 	 * Schedule daily cron event if not already scheduled.
 	 */
-	public static function ensureCronScheduled(): void {
+	public static function ensure_cron_scheduled(): void {
 		if ( ! wp_next_scheduled( self::CRON_HOOK ) ) {
 			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::CRON_HOOK );
 		}
@@ -34,8 +34,8 @@ final class Log_Cleaner {
 	/**
 	 * Cron callback. Actions do not use a return value, so this wrapper returns nothing.
 	 */
-	public static function runScheduledCleanup(): void {
-		self::cleanExpiredLogs();
+	public static function run_scheduled_cleanup(): void {
+		self::clean_expired_logs();
 	}
 
 	/**
@@ -43,14 +43,14 @@ final class Log_Cleaner {
 	 *
 	 * @return int Number of deleted records.
 	 */
-	public static function cleanExpiredLogs(): int {
-		$settings       = Repository::getSettings();
+	public static function clean_expired_logs(): int {
+		$settings       = Repository::get_settings();
 		$retention_days = max( 7, min( 730, (int) ( $settings['logging']['retention_days'] ?? 90 ) ) );
 
 		$cutoff_date = gmdate( 'Y-m-d H:i:s', time() - ( $retention_days * DAY_IN_SECONDS ) );
 
 		global $wpdb;
-		$table_name = esc_sql( Consent_Log_Table::getTableName() );
+		$table_name = esc_sql( Consent_Log_Table::get_table_name() );
 
         // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name escaped and cannot be parameterized in SQL.
 		$deleted = $wpdb->query(
@@ -66,9 +66,9 @@ final class Log_Cleaner {
 	 *
 	 * @return bool
 	 */
-	public static function purgeAllLogs(): bool {
+	public static function purge_all_logs(): bool {
 		global $wpdb;
-		$table_name = esc_sql( Consent_Log_Table::getTableName() );
+		$table_name = esc_sql( Consent_Log_Table::get_table_name() );
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name escaped and cannot be parameterized in SQL.
 		$result = $wpdb->query( "TRUNCATE TABLE {$table_name}" );
@@ -81,9 +81,9 @@ final class Log_Cleaner {
 	 *
 	 * @return array{total_count: int, oldest_date: string, newest_date: string}
 	 */
-	public static function getLogStats(): array {
+	public static function get_log_stats(): array {
 		global $wpdb;
-		$table_name = esc_sql( Consent_Log_Table::getTableName() );
+		$table_name = esc_sql( Consent_Log_Table::get_table_name() );
 
         // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name escaped and cannot be parameterized in SQL.
 		$row = $wpdb->get_row(

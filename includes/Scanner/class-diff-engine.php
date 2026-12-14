@@ -23,8 +23,8 @@ final class Diff_Engine {
 	public static function compute( array $current_findings, ?array $previous_findings = null ): array {
 		if ( $previous_findings === null || empty( $previous_findings ) ) {
 			$curr_services = array_keys( (array) ( $current_findings['detected_services'] ?? array() ) );
-			$curr_cookies  = self::extractCookieNames( (array) ( $current_findings['detected_cookies'] ?? array() ) );
-			$curr_unknowns = self::extractUnknownIdentifiers( (array) ( $current_findings['unknown_resources'] ?? array() ) );
+			$curr_cookies  = self::extract_cookie_names( (array) ( $current_findings['detected_cookies'] ?? array() ) );
+			$curr_unknowns = self::extract_unknown_identifiers( (array) ( $current_findings['unknown_resources'] ?? array() ) );
 
 			return array(
 				'has_changes'      => ! empty( $curr_services ) || ! empty( $curr_cookies ),
@@ -48,14 +48,14 @@ final class Diff_Engine {
 		$new_services     = array_values( array_diff( $current_services, $previous_services ) );
 		$removed_services = array_values( array_diff( $previous_services, $current_services ) );
 
-		$current_cookies  = self::extractCookieNames( (array) ( $current_findings['detected_cookies'] ?? array() ) );
-		$previous_cookies = self::extractCookieNames( (array) ( $previous_findings['detected_cookies'] ?? array() ) );
+		$current_cookies  = self::extract_cookie_names( (array) ( $current_findings['detected_cookies'] ?? array() ) );
+		$previous_cookies = self::extract_cookie_names( (array) ( $previous_findings['detected_cookies'] ?? array() ) );
 
 		$new_cookies     = array_values( array_diff( $current_cookies, $previous_cookies ) );
 		$removed_cookies = array_values( array_diff( $previous_cookies, $current_cookies ) );
 
-		$current_unknowns  = self::extractUnknownIdentifiers( (array) ( $current_findings['unknown_resources'] ?? array() ) );
-		$previous_unknowns = self::extractUnknownIdentifiers( (array) ( $previous_findings['unknown_resources'] ?? array() ) );
+		$current_unknowns  = self::extract_unknown_identifiers( (array) ( $current_findings['unknown_resources'] ?? array() ) );
+		$previous_unknowns = self::extract_unknown_identifiers( (array) ( $previous_findings['unknown_resources'] ?? array() ) );
 
 		$new_unknowns = array_values( array_diff( $current_unknowns, $previous_unknowns ) );
 
@@ -102,7 +102,7 @@ final class Diff_Engine {
 	 * @param list<array<string, mixed>> $cookies
 	 * @return list<string>
 	 */
-	private static function extractCookieNames( array $cookies ): array {
+	private static function extract_cookie_names( array $cookies ): array {
 		$names = array();
 		foreach ( $cookies as $c ) {
 			$name = (string) ( $c['name'] ?? '' );
@@ -117,7 +117,7 @@ final class Diff_Engine {
 	 * @param list<array<string, mixed>> $resources
 	 * @return list<string>
 	 */
-	private static function extractUnknownIdentifiers( array $resources ): array {
+	private static function extract_unknown_identifiers( array $resources ): array {
 		$ids = array();
 		foreach ( $resources as $r ) {
 			$id = (string) ( $r['identifier'] ?? $r['domain'] ?? '' );

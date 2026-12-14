@@ -32,16 +32,16 @@ final class Elementor_Adapter {
 
 	public static function register(): void {
 		// Hook into Elementor widget content rendering
-		add_filter( 'elementor/widget/render_content', array( self::class, 'filterWidgetContent' ), 20, 1 );
+		add_filter( 'elementor/widget/render_content', array( self::class, 'filter_widget_content' ), 20, 1 );
 
 		// Inject Elementor dynamic popup/modal bridge script
-		add_action( 'wp_enqueue_scripts', array( self::class, 'enqueueElementorBridge' ), 50 );
+		add_action( 'wp_enqueue_scripts', array( self::class, 'enqueue_elementor_bridge' ), 50 );
 	}
 
 	/**
 	 * Check if Elementor is active.
 	 */
-	public static function isActive(): bool {
+	public static function is_active(): bool {
 		return did_action( 'elementor/loaded' ) || defined( 'ELEMENTOR_VERSION' );
 	}
 
@@ -51,14 +51,14 @@ final class Elementor_Adapter {
 	 * @param string $content
 	 * @return string
 	 */
-	public static function filterWidgetContent( string $content ): string {
+	public static function filter_widget_content( string $content ): string {
 		// If content has no iframe tag, return fast
 		if ( ! str_contains( $content, '<iframe' ) ) {
 			return $content;
 		}
 
 		// If frontend should not load or in editor/preview mode, never block
-		if ( ! Frontend::shouldLoad() ) {
+		if ( ! Frontend::should_load() ) {
 			return $content;
 		}
 
@@ -75,7 +75,7 @@ final class Elementor_Adapter {
 			}
 		}
 
-		$settings = Repository::getSettings();
+		$settings = Repository::get_settings();
 		if ( empty( $settings['advanced']['iframe_blocking'] ) ) {
 			return $content;
 		}
@@ -88,8 +88,8 @@ final class Elementor_Adapter {
 	 * Enqueue client-side script bridge for Elementor Popups.
 	 * Uses vanilla JS to avoid jQuery dependency issues with WP Rocket Delay JS.
 	 */
-	public static function enqueueElementorBridge(): void {
-		if ( ! self::isActive() || ! Frontend::shouldLoad() ) {
+	public static function enqueue_elementor_bridge(): void {
+		if ( ! self::is_active() || ! Frontend::should_load() ) {
 			return;
 		}
 

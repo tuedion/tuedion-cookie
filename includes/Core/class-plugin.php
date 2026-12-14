@@ -38,7 +38,7 @@ final class Plugin {
 
 		$this->booted = true;
 
-		Migration_Runner::checkAndMigrate();
+		Migration_Runner::check_and_migrate();
 
 		// Register integrations and cache compatibility
 		Cache_Compatibility::register();
@@ -71,12 +71,12 @@ final class Plugin {
 			\Tuedion\CookieConsent\Admin\Pages\Categories_Page::register();
 
 			// Early admin actions before output begins
-			add_action( 'admin_init', array( Activator::class, 'handleActivationRedirect' ) );
-			add_action( 'admin_init', array( \Tuedion\CookieConsent\Admin\Pages\Wizard_Page::class, 'handleSubmission' ) );
+			add_action( 'admin_init', array( Activator::class, 'handle_activation_redirect' ) );
+			add_action( 'admin_init', array( \Tuedion\CookieConsent\Admin\Pages\Wizard_Page::class, 'handle_submission' ) );
 		}
 
 		if ( is_multisite() ) {
-			add_action( 'wp_initialize_site', array( Activator::class, 'onNewSiteCreated' ), 10, 1 );
+			add_action( 'wp_initialize_site', array( Activator::class, 'on_new_site_created' ), 10, 1 );
 		}
 
 		// Register frontend consent loader

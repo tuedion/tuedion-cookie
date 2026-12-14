@@ -19,16 +19,16 @@ final class Forms_Adapter {
 
 	public static function register(): void {
 		// Contact Form 7
-		add_filter( 'wpcf7_form_elements', array( self::class, 'filterContactForm7Elements' ) );
+		add_filter( 'wpcf7_form_elements', array( self::class, 'filter_contact_form7_elements' ) );
 
 		// WPForms
-		add_action( 'wpforms_frontend_output', array( self::class, 'outputWPFormsCaptchaNotice' ), 20, 1 );
+		add_action( 'wpforms_frontend_output', array( self::class, 'output_wp_forms_captcha_notice' ), 20, 1 );
 
 		// Gravity Forms
-		add_filter( 'gform_get_form_filter', array( self::class, 'filterGravityFormsOutput' ), 20, 1 );
+		add_filter( 'gform_get_form_filter', array( self::class, 'filter_gravity_forms_output' ), 20, 1 );
 
 		// Fluent Forms
-		add_action( 'fluentform/form_element_start', array( self::class, 'outputFluentFormsCaptchaNotice' ), 20, 1 );
+		add_action( 'fluentform/form_element_start', array( self::class, 'output_fluent_forms_captcha_notice' ), 20, 1 );
 	}
 
 	/**
@@ -36,7 +36,7 @@ final class Forms_Adapter {
 	 *
 	 * @return array<string, bool>
 	 */
-	public static function getActiveFormPlugins(): array {
+	public static function get_active_form_plugins(): array {
 		return array(
 			'contact_form_7' => defined( 'WPCF7_VERSION' ),
 			'wpforms'        => defined( 'WPFORMS_VERSION' ),
@@ -48,16 +48,16 @@ final class Forms_Adapter {
 	/**
 	 * Check if any supported form plugin is active.
 	 */
-	public static function isAnyActive(): bool {
-		$active = self::getActiveFormPlugins();
+	public static function is_any_active(): bool {
+		$active = self::get_active_form_plugins();
 		return in_array( true, $active, true );
 	}
 
 	/**
 	 * Inspect if CAPTCHA recipes are configured under a non-necessary category.
 	 */
-	public static function isCaptchaConsentRequired(): bool {
-		$recipes      = Recipe_Registry::getAll();
+	public static function is_captcha_consent_required(): bool {
+		$recipes      = Recipe_Registry::get_all();
 		$captcha_keys = array( 'google-recaptcha', 'hcaptcha', 'cloudflare-turnstile' );
 
 		foreach ( $captcha_keys as $key ) {
@@ -72,7 +72,7 @@ final class Forms_Adapter {
 	/**
 	 * Generate an accessible consent notice snippet for forms with gated security tokens.
 	 */
-	public static function renderCaptchaNotice(): string {
+	public static function render_captcha_notice(): string {
 		return sprintf(
 			'<div class="tdcc-form-captcha-notice" style="margin: 12px 0; padding: 10px 14px; background: #f8fafc; border-left: 3px solid #64748b; font-size: 13px; color: #334155;">
                 <strong>%s</strong> %s <a href="#" class="tdcc-open-preferences-link" data-cc="show-preferencesModal" style="text-decoration:underline; font-weight:600;">%s</a>
@@ -86,11 +86,11 @@ final class Forms_Adapter {
 	/**
 	 * Filter Contact Form 7 form HTML elements.
 	 */
-	public static function filterContactForm7Elements( string $elements ): string {
-		if ( self::isCaptchaConsentRequired() && ( str_contains( $elements, 'wpcf7-recaptcha' ) || str_contains( $elements, 'wpcf7-form-control-wrap' ) ) ) {
+	public static function filter_contact_form7_elements( string $elements ): string {
+		if ( self::is_captcha_consent_required() && ( str_contains( $elements, 'wpcf7-recaptcha' ) || str_contains( $elements, 'wpcf7-form-control-wrap' ) ) ) {
 			// Append notice before submit button if captcha token is in elements
 			if ( str_contains( $elements, 'wpcf7-submit' ) ) {
-				$notice   = self::renderCaptchaNotice();
+				$notice   = self::render_captcha_notice();
 				$replaced = preg_replace( '/(<(?:input|button)[^>]*class=["\'][^"\']*wpcf7-submit)/i', $notice . '$1', $elements, 1 );
 				if ( is_string( $replaced ) && $replaced !== '' ) {
 					return $replaced;
@@ -106,8 +106,8 @@ final class Forms_Adapter {
 	 *
 	 * @param mixed $form_data Form configuration array or data.
 	 */
-	public static function outputWPFormsCaptchaNotice( mixed $form_data = null ): void {
-		if ( ! self::isCaptchaConsentRequired() ) {
+	public static function output_wp_forms_captcha_notice( mixed $form_data = null ): void {
+		if ( ! self::is_captcha_consent_required() ) {
 			return;
 		}
 
@@ -126,7 +126,7 @@ final class Forms_Adapter {
 		}
 
 		if ( $has_captcha ) {
-			echo wp_kses_post( self::renderCaptchaNotice() );
+			echo wp_kses_post( self::render_captcha_notice() );
 		}
 	}
 
@@ -136,9 +136,9 @@ final class Forms_Adapter {
 	 * @param string $form_html
 	 * @return string
 	 */
-	public static function filterGravityFormsOutput( string $form_html ): string {
-		if ( self::isCaptchaConsentRequired() && str_contains( $form_html, 'gform_recaptcha' ) ) {
-			$notice = self::renderCaptchaNotice();
+	public static function filter_gravity_forms_output( string $form_html ): string {
+		if ( self::is_captcha_consent_required() && str_contains( $form_html, 'gform_recaptcha' ) ) {
+			$notice = self::render_captcha_notice();
 			return str_replace( '<div class="ginput_recaptcha', $notice . '<div class="ginput_recaptcha', $form_html );
 		}
 
@@ -150,8 +150,8 @@ final class Forms_Adapter {
 	 *
 	 * @param mixed $form Fluent form object or array.
 	 */
-	public static function outputFluentFormsCaptchaNotice( mixed $form = null ): void {
-		if ( ! self::isCaptchaConsentRequired() ) {
+	public static function output_fluent_forms_captcha_notice( mixed $form = null ): void {
+		if ( ! self::is_captcha_consent_required() ) {
 			return;
 		}
 
@@ -164,7 +164,7 @@ final class Forms_Adapter {
 		}
 
 		if ( $has_captcha ) {
-			echo wp_kses_post( self::renderCaptchaNotice() );
+			echo wp_kses_post( self::render_captcha_notice() );
 		}
 	}
 }

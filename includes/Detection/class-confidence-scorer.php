@@ -19,7 +19,7 @@ final class Confidence_Scorer {
 	 * @param list<Evidence> $evidence_list
 	 * @return int
 	 */
-	public static function calculateScore( array $evidence_list ): int {
+	public static function calculate_score( array $evidence_list ): int {
 		if ( empty( $evidence_list ) ) {
 			return 0;
 		}
@@ -47,7 +47,7 @@ final class Confidence_Scorer {
 	 * @param int $score
 	 * @return array{level: string, label: string, badge_class: string}
 	 */
-	public static function getLevel( int $score ): array {
+	public static function get_level( int $score ): array {
 		if ( $score >= 90 ) {
 			return array(
 				'level'       => 'confirmed',

@@ -23,7 +23,7 @@ final class Service_Registry {
 	 *
 	 * @return array<string, Service_Definition>
 	 */
-	public static function getAll(): array {
+	public static function get_all(): array {
 		if ( self::$services !== null ) {
 			return self::$services;
 		}
@@ -680,7 +680,7 @@ final class Service_Registry {
 	 * @return Service_Definition|null
 	 */
 	public static function get( string $id ): ?Service_Definition {
-		$all = self::getAll();
+		$all = self::get_all();
 		if ( isset( $all[ $id ] ) ) {
 			return $all[ $id ];
 		}
