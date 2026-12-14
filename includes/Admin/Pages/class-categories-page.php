@@ -40,12 +40,12 @@ final class Categories_Page {
 		check_ajax_referer( 'tuedion_cookie_admin_nonce', 'nonce' );
 
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_send_json_error( array( 'message' => esc_html__( 'Unauthorized permission.', 'tuedion-cookie' ) ), 403 );
+			wp_send_json_error( array( 'message' => __( 'Unauthorized permission.', 'tuedion-cookie' ) ), 403 );
 		}
 
 		$preset_key = sanitize_key( (string) ( $_POST['preset_key'] ?? '' ) );
 		if ( '' === $preset_key ) {
-			wp_send_json_error( array( 'message' => esc_html__( 'Invalid service preset identifier.', 'tuedion-cookie' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Invalid service preset identifier.', 'tuedion-cookie' ) ) );
 		}
 
 		$all_recipes = Recipe_Registry::get_all();
@@ -67,7 +67,7 @@ final class Categories_Page {
 		}
 
 		if ( null === $recipe ) {
-			wp_send_json_error( array( 'message' => esc_html__( 'Preset not found in recipe catalogue.', 'tuedion-cookie' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Preset not found in recipe catalogue.', 'tuedion-cookie' ) ) );
 		}
 
 		$settings          = Repository::get_settings();
@@ -79,7 +79,7 @@ final class Categories_Page {
 					array(
 						'already_exists' => true,
 						/* translators: %s: Service name */
-						'message'        => sprintf( esc_html__( 'Service "%s" is already configured.', 'tuedion-cookie' ), $recipe['name'] ?? $preset_key ),
+						'message'        => sprintf( __( 'Service "%s" is already configured.', 'tuedion-cookie' ), $recipe['name'] ?? $preset_key ),
 						'service'        => $es,
 						'preset_key'     => $preset_key,
 					)
@@ -115,19 +115,18 @@ final class Categories_Page {
 		}
 		Compiler::clear_cache();
 
-		$delete_url = wp_nonce_url(
-			add_query_arg(
-				array(
-					'action' => 'delete_svc',
-					'svc_id' => $preset_key,
-				),
-				admin_url( 'admin.php?page=tuedion-cookie-categories' )
+		// A raw URL: admin.js escapes it when it builds the link. wp_nonce_url() would return it HTML-escaped (&amp;).
+		$delete_url = add_query_arg(
+			array(
+				'action'   => 'delete_svc',
+				'svc_id'   => $preset_key,
+				'_wpnonce' => wp_create_nonce( 'tuedion_delete_service' ),
 			),
-			'tuedion_delete_service'
+			admin_url( 'admin.php?page=tuedion-cookie-categories' )
 		);
 
 		/* translators: %s: Service name */
-		$added_msg = sprintf( esc_html__( 'Service "%s" added to your cookie preferences.', 'tuedion-cookie' ), $new_service['label'] );
+		$added_msg = sprintf( __( 'Service "%s" added to your cookie preferences.', 'tuedion-cookie' ), $new_service['label'] );
 
 		wp_send_json_success(
 			array(
@@ -147,12 +146,12 @@ final class Categories_Page {
 		check_ajax_referer( 'tuedion_cookie_admin_nonce', 'nonce' );
 
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_send_json_error( array( 'message' => esc_html__( 'Unauthorized permission.', 'tuedion-cookie' ) ), 403 );
+			wp_send_json_error( array( 'message' => __( 'Unauthorized permission.', 'tuedion-cookie' ) ), 403 );
 		}
 
 		$svc_id = sanitize_key( (string) ( $_POST['service_id'] ?? '' ) );
 		if ( '' === $svc_id ) {
-			wp_send_json_error( array( 'message' => esc_html__( 'Invalid service identifier.', 'tuedion-cookie' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Invalid service identifier.', 'tuedion-cookie' ) ) );
 		}
 
 		$settings          = Repository::get_settings();
@@ -169,7 +168,7 @@ final class Categories_Page {
 		}
 
 		if ( null === $found_cat ) {
-			wp_send_json_error( array( 'message' => esc_html__( 'Service not found in configuration.', 'tuedion-cookie' ) ) );
+			wp_send_json_error( array( 'message' => __( 'Service not found in configuration.', 'tuedion-cookie' ) ) );
 		}
 
 		$settings['services'] = array_values( $filtered_services );
@@ -180,7 +179,7 @@ final class Categories_Page {
 
 		wp_send_json_success(
 			array(
-				'message'        => esc_html__( 'Service removed from cookie preferences.', 'tuedion-cookie' ),
+				'message'        => __( 'Service removed from cookie preferences.', 'tuedion-cookie' ),
 				'service_id'     => $svc_id,
 				'category'       => $found_cat,
 				'total_services' => count( $settings['services'] ),
@@ -674,7 +673,7 @@ final class Categories_Page {
 				$detected_cookies        = (array) ( $scan_results['detected_cookies'] ?? array() );
 				$scan_stats              = (array) ( $scan_results['stats'] ?? array() );
 				$last_scan_date          = (string) ( $scan_results['last_scan_date'] ?? '' );
-				$last_scan_human         = (string) ( $scan_results['last_scan_human'] ?? '' );
+				$last_scan_time          = (int) ( $scan_results['timestamp'] ?? 0 );
 				$last_scan_mode          = (string) ( $scan_results['mode'] ?? 'quick' );
 				$configured_service_ids  = array_column( $services, 'id' );
 				$detected_count          = count( $detected_services );
@@ -689,6 +688,13 @@ final class Categories_Page {
 				$cron_schedule_label     = $schedule_labels[ $cron_schedule ] ?? __( 'Weekly', 'tuedion-cookie' );
 				$available_post_types    = Cookie_Scanner::get_available_post_types();
 				$configured_scan_targets = (array) ( $scanner_config['scan_targets'] ?? array( 'home', 'page', 'post' ) );
+
+				// The time since the last scan is computed on each page load, so it does not stay at the value of the scan time.
+				$last_scan_human = '';
+				if ( $last_scan_time > 0 ) {
+					/* translators: %s: Time since the last scan, for example "5 mins" or "2 days". */
+					$last_scan_human = sprintf( __( '%s ago', 'tuedion-cookie' ), human_time_diff( $last_scan_time, time() ) );
+				}
 
 				// Scanner v3 Intelligence Layer Data.
 				$unknown_detector  = new \Tuedion\CookieConsent\Scanner\Detection\Unknown_Resource_Detector();

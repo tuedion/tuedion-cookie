@@ -262,6 +262,9 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 * **Fix:** The hidden Setup Wizard screen now has a browser tab title and no longer writes a strip_tags() deprecation notice to the debug log.
 * **Fix:** The daily consent log cleanup is hooked through a callback that returns nothing, as WordPress actions expect.
 * **Fix:** A newly added service row on the Categories screen now shows its short green highlight. Browsers ignored the animation, because its keyframes used !important.
+* **Fix:** The message after adding or removing a service on the Categories screen showed HTML entities, for example &quot; around the service name. The AJAX messages are now plain text, and the screen escapes them once.
+* **Fix:** The delete link of a service row added without a page reload had &amp; in its address, so when opened in a new tab it did not delete the service. The server now sends a plain URL, and the screen escapes it once.
+* **Fix:** The "Last scan" line on the Categories screen always showed "1 second ago". The time since the scan is now computed each time the screen loads.
 * **Wording:** The readme and admin screens no longer state compliance as a fact ("WCAG 2.2 AA compliant", "GDPR/ePrivacy ready"). They describe the tools and the criteria they are built to.
 * **Requirement:** WordPress 6.9 or later is now required. Full-page script and iframe blocking uses the core template enhancement output buffer (wp_template_enhancement_output_buffer). The plugin no longer opens a page-wide output buffer with ob_start().
 * **Storage:** The "Update Cookie DB" download is saved to wp-content/uploads/tuedion-cookie/ instead of the plugin folder, with index.php and .htaccess guards. The bundled seed file stays read-only and is used as the fallback.

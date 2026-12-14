@@ -373,7 +373,6 @@ final class Cookie_Scanner {
 		$results = array(
 			'timestamp'         => time(),
 			'last_scan_date'    => current_time( 'mysql' ),
-			'last_scan_human'   => human_time_diff( time(), time() ) . ' ' . __( 'ago', 'tuedion-cookie' ),
 			'scanned_urls'      => $scanned_urls,
 			'detected_services' => $detected_services,
 			'detected_cookies'  => $detected_cookies,
@@ -1421,7 +1420,6 @@ final class Cookie_Scanner {
 			'mode'              => $mode,
 			'timestamp'         => time(),
 			'last_scan_date'    => current_time( 'mysql' ),
-			'last_scan_human'   => human_time_diff( time(), time() ) . ' ' . __( 'ago', 'tuedion-cookie' ),
 			'scanned_urls'      => $scanned_urls,
 			'detected_services' => $detected_services,
 			'detected_cookies'  => $detected_cookies,
@@ -1833,7 +1831,6 @@ final class Cookie_Scanner {
 		$clean_results = array(
 			'timestamp'         => time(),
 			'last_scan_date'    => '',
-			'last_scan_human'   => '',
 			'scanned_urls'      => array(),
 			'detected_services' => array(),
 			'detected_cookies'  => array(),
