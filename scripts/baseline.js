@@ -569,7 +569,7 @@ function cmdCompare(a, b) {
 		}
 	}
 	if (whitespaceOnly.length) {
-		console.log(`WHITESPACE ONLY (a run of spaces, tabs or new lines changed form; <textarea> and <pre> contents are identical): ${whitespaceOnly.join(', ')}`);
+		console.log(`WHITESPACE ONLY (a run of spaces, tabs or new lines changed form; <textarea>, <pre> and attribute values are identical): ${whitespaceOnly.join(', ')}`);
 	}
 	console.log(`compare ${a} -> ${b}: ${names.length} files, ${differing} differ, ${whitespaceOnly.length} differ in layout whitespace only`);
 	process.exitCode = differing ? 1 : 0;
@@ -581,7 +581,11 @@ function cmdCompare(a, b) {
  * <textarea> and <pre> keep every character, so those must match exactly.
  */
 function sameIgnoringLayout(a, b) {
-	const keep = (t) => (t.match(/<(textarea|pre)\b[^>]*>[\s\S]*?<\/\1>/gi) || []).join('\n');
+	// Exact parts: <textarea> and <pre> contents, and every quoted attribute value (a browser keeps their whitespace).
+	const keep = (t) => [
+		...(t.match(/<(textarea|pre)\b[^>]*>[\s\S]*?<\/\1>/gi) || []),
+		...(t.match(/(?<=\s)[\w:-]+="[^"]*"/g) || []),
+	].join('\n');
 	if (keep(a) !== keep(b)) {
 		return false;
 	}
