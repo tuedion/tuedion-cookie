@@ -540,6 +540,7 @@ function cmdCompare(a, b) {
 	const dirB = path.join(OUT_ROOT, b);
 	const names = [...new Set([...fs.readdirSync(dirA), ...fs.readdirSync(dirB)])].sort();
 	let differing = 0;
+	const whitespaceOnly = [];
 	for (const name of names) {
 		const fa = path.join(dirA, name);
 		const fb = path.join(dirB, name);
@@ -548,7 +549,13 @@ function cmdCompare(a, b) {
 			console.log(`ONLY IN ${fs.existsSync(fa) ? a : b}: ${name}`);
 			continue;
 		}
-		if (fs.readFileSync(fa, 'utf8') !== fs.readFileSync(fb, 'utf8')) {
+		const textA = fs.readFileSync(fa, 'utf8');
+		const textB = fs.readFileSync(fb, 'utf8');
+		if (textA !== textB && sameIgnoringLayout(textA, textB)) {
+			whitespaceOnly.push(name);
+			continue;
+		}
+		if (textA !== textB) {
 			differing += 1;
 			console.log(`DIFFERS: ${name}`);
 			try {
@@ -559,8 +566,26 @@ function cmdCompare(a, b) {
 			}
 		}
 	}
-	console.log(`compare ${a} -> ${b}: ${names.length} files, ${differing} differ`);
+	if (whitespaceOnly.length) {
+		console.log(`WHITESPACE ONLY (a run of spaces, tabs or new lines changed form; <textarea> and <pre> contents are identical): ${whitespaceOnly.join(', ')}`);
+	}
+	console.log(`compare ${a} -> ${b}: ${names.length} files, ${differing} differ, ${whitespaceOnly.length} differ in layout whitespace only`);
 	process.exitCode = differing ? 1 : 0;
+}
+
+/**
+ * True when two outputs differ only in whitespace that a browser does not show:
+ * runs of spaces, tabs and new lines collapse to one space. The contents of
+ * <textarea> and <pre> keep every character, so those must match exactly.
+ */
+function sameIgnoringLayout(a, b) {
+	const keep = (t) => (t.match(/<(textarea|pre)\b[^>]*>[\s\S]*?<\/\1>/gi) || []).join('\n');
+	if (keep(a) !== keep(b)) {
+		return false;
+	}
+	// Whitespace that exists on both sides may change form (tabs, new lines); added or removed whitespace still counts.
+	const squash = (t) => t.replace(/\s+/g, ' ').trim();
+	return squash(a) === squash(b);
 }
 
 async function main() {
