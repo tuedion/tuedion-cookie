@@ -31,6 +31,7 @@
 'use strict';
 
 const { execFileSync } = require('child_process');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
@@ -297,6 +298,23 @@ function formBody(fields, submit) {
 // Commands
 // ---------------------------------------------------------------------------
 
+/** One SHA-1 over the relative paths and contents of every file under dir. */
+function hashTree(dir) {
+	const hash = crypto.createHash('sha1');
+	const walk = (d) => {
+		for (const entry of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+			const full = path.join(d, entry.name);
+			if (entry.isDirectory()) {
+				walk(full);
+			} else {
+				hash.update(path.relative(dir, full)).update(fs.readFileSync(full));
+			}
+		}
+	};
+	walk(dir);
+	return hash.digest('hex');
+}
+
 function cmdDist(givenRef) {
 	// "git stash create" writes a commit object of the index and work tree without touching either.
 	const ref = givenRef || run('git', ['stash', 'create'], { cwd: ROOT }).trim() || 'HEAD';
@@ -320,6 +338,7 @@ async function cmdCapture(label, givenRef) {
 		throw new Error('Give a label: letters, digits, dot, dash or underscore.');
 	}
 	const sha = cmdDist(givenRef);
+	const distHashBefore = hashTree(DIST_DIR);
 	await sleep(2500); // Let OPcache see the new file times.
 
 	const outDir = path.join(OUT_ROOT, label);
@@ -411,7 +430,7 @@ async function cmdCapture(label, givenRef) {
 		}),
 	});
 	await post('ajax-05-scan-history.json', { action: 'tdcc_get_scan_history', nonce: scannerNonce });
-	saveRes('admin-scanner-after-scan.html', await admin.request('/wp-admin/admin.php?page=tuedion-cookie-scanner'));
+	saveRes('admin-categories-after-scan.html', await admin.request('/wp-admin/admin.php?page=tuedion-cookie-categories'));
 	await post('ajax-06-sync-services.json', { action: 'tdcc_sync_scanned_services', nonce: adminNonce });
 	await post('ajax-07-unknown-clear-all.json', { action: 'tdcc_manage_unknown_resource', nonce: scannerNonce, sub_action: 'clear_all' });
 	await post('ajax-08-delete-service.json', { action: 'tdcc_delete_service', nonce: adminNonce, service_id: 'google-analytics' });
@@ -480,6 +499,11 @@ async function cmdCapture(label, givenRef) {
 	// 13. PHP notices and warnings written during the run.
 	const log = run('docker', ['exec', cli(), 'sh', '-c', 'cat wp-content/debug.log 2>/dev/null; rm -f wp-content/debug.log']);
 	save('wp-debug-log.txt', log.split('\n').map((l) => l.replace(/^\[[^\]]+\]\s*/, '')).join('\n'));
+
+	// A tool that writes into dist/ during the run (for example phpcbf without a dist exclusion) makes the capture useless.
+	if (hashTree(DIST_DIR) !== distHashBefore) {
+		throw new Error(`dist/tuedion-cookie changed during capture "${label}". Do not use this capture.`);
+	}
 
 	const files = fs.readdirSync(outDir);
 	fs.writeFileSync(path.join(OUT_ROOT, `${label}.commit`), `${sha}\n`);
