@@ -112,6 +112,14 @@
 		) {
 			return null;
 		}
+		// A record in localStorage carries its own end time; CookieConsent
+		// ignores it after that time, so the early restore does too.
+		if (
+			typeof data.expirationTime === 'number' &&
+			data.expirationTime <= Date.now()
+		) {
+			return null;
+		}
 		return normalize(data);
 	}
 

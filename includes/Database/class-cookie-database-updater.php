@@ -64,11 +64,13 @@ final class Cookie_Database_Updater {
 		$response = wp_safe_remote_get(
 			self::REMOTE_DATA_URL,
 			array(
-				'timeout'     => 20,
-				'redirection' => 3,
-				'sslverify'   => (bool) apply_filters( 'tuedion_cookie_scanner_sslverify', true ),
-				'user-agent'  => 'TuedionCookie/' . TUEDION_COOKIE_VERSION,
-				'headers'     => array(
+				'timeout'             => 20,
+				'redirection'         => 3,
+				// Read at most 5 MB. A cut answer is not valid JSON and is rejected below.
+				'limit_response_size' => 5 * MB_IN_BYTES,
+				'sslverify'           => (bool) apply_filters( 'tuedion_cookie_scanner_sslverify', true ),
+				'user-agent'          => 'TuedionCookie/' . TUEDION_COOKIE_VERSION,
+				'headers'             => array(
 					'Accept' => 'application/json',
 				),
 			)

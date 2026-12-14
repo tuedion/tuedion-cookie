@@ -1,6 +1,6 @@
 /**
  * Tuedion Cookie - Client-Side Audit Scanner Script v3.0
- * Runs inside the sandboxed audit iframe to detect active trackers, delayed scripts,
+ * Runs inside the audit iframe to detect active trackers, delayed scripts,
  * dynamic network beacons, embedded iframes, pixels, and cookies in the browser runtime.
  *
  * Security Guarantees:

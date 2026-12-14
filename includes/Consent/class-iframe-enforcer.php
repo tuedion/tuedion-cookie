@@ -178,9 +178,11 @@ final class Iframe_Enforcer {
 			);
 		}
 
-		// 3. Google Maps
+		// 3. Google Maps. The URL becomes the iframe src, so only an http(s) URL on a Google host counts.
+		// Another URL goes on to the fallback below; placeholder-guard.js stops a placeholder with a bad URL.
 		$src_lower = strtolower( $src );
-		if ( str_contains( $src_lower, 'google.com/maps' ) || str_contains( $src_lower, 'maps.google.' ) || preg_match( '/google\.[a-z.]+\/maps/i', $src_lower ) ) {
+		$maps_like = str_contains( $src_lower, 'google.com/maps' ) || str_contains( $src_lower, 'maps.google.' ) || preg_match( '/google\.[a-z.]+\/maps/i', $src_lower );
+		if ( $maps_like && self::is_google_maps_url( $src ) ) {
 			return array(
 				'service'  => 'google-maps',
 				'id'       => $src,
@@ -204,6 +206,31 @@ final class Iframe_Enforcer {
 	}
 
 	/**
+	 * Whether the URL is an http(s) Google Maps URL: a Google host and a path that starts with /maps.
+	 * The same rule as normalizeMapUrl() in assets/public/js/placeholder-guard.js.
+	 *
+	 * @param string $url Embed URL.
+	 */
+	public static function is_google_maps_url( string $url ): bool {
+		$url = trim( $url );
+		if ( str_starts_with( $url, '//' ) ) {
+			$url = 'https:' . $url;
+		}
+		$parts = wp_parse_url( $url );
+		if ( ! is_array( $parts ) || empty( $parts['host'] ) || isset( $parts['user'] ) || isset( $parts['pass'] ) ) {
+			return false;
+		}
+		$scheme = strtolower( (string) ( $parts['scheme'] ?? '' ) );
+		if ( 'https' !== $scheme && 'http' !== $scheme ) {
+			return false;
+		}
+		if ( ! preg_match( '/^(?:www\.|maps\.)?google\.(?:[a-z]{2,3}|co\.[a-z]{2}|com\.[a-z]{2})$/', strtolower( (string) $parts['host'] ) ) ) {
+			return false;
+		}
+		return str_starts_with( (string) ( $parts['path'] ?? '' ), '/maps' );
+	}
+
+	/**
 	 * Scan and replace matching iframes with placeholder wrappers.
 	 *
 	 * @param string $html HTML to scan.
@@ -215,7 +242,7 @@ final class Iframe_Enforcer {
 
 		$pattern = '/<iframe\b([^>]*?)(?:>(.*?)<\/iframe>|\/>)/is';
 
-		return (string) preg_replace_callback(
+		$result = preg_replace_callback(
 			$pattern,
 			static function ( array $matches ): string {
 				$full_tag       = $matches[0];
@@ -262,6 +289,9 @@ final class Iframe_Enforcer {
 			},
 			$html
 		);
+
+		// On a PCRE error the result is null: keep the page instead of sending an empty one.
+		return $result ?? $html;
 	}
 
 	/**
@@ -327,8 +357,14 @@ final class Iframe_Enforcer {
 
 		// Extract or default title if present.
 		$title_attr = '';
+		// The iframe manager inserts data-title as HTML. Decode the entities first, because esc_attr()
+		// does not encode an existing entity again, then keep plain text only.
+		$title_text = '';
 		if ( preg_match( '/\btitle\s*=\s*(["\'])(.*?)\1/i', $attributes_str, $title_match ) ) {
-			$title_attr = sprintf( ' data-title="%s"', esc_attr( trim( $title_match[2] ) ) );
+			$title_text = trim( wp_strip_all_tags( html_entity_decode( $title_match[2], ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) );
+		}
+		if ( '' !== $title_text ) {
+			$title_attr = sprintf( ' data-title="%s"', esc_attr( $title_text ) );
 		} elseif ( 'youtube' === $service_id ) {
 			$title_attr = ' data-title="YouTube"';
 		} elseif ( 'vimeo' === $service_id ) {

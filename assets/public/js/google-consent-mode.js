@@ -79,6 +79,9 @@
 		}
 	}
 
+	// True after restoreExistingConsent() sent an update from a stored record.
+	let restoredEarly = false;
+
 	/**
 	 * Restore returning visitor consent state early from cookie or localStorage.
 	 * Guarantees returning visitors have their consent restored before third-party tags run,
@@ -103,6 +106,7 @@
 			}
 			return;
 		}
+		restoredEarly = true;
 		updateGoogleConsent(consent, 'early_restore');
 	}
 
@@ -134,6 +138,13 @@
 	// Listen strictly to single-channel native CustomEvents to prevent duplicate updates
 	window.addEventListener('tuedion:consent', onConsentEvent);
 	window.addEventListener('tuedion:change', onConsentEvent);
+	// CookieConsent did not accept the stored record: undo the early restore.
+	window.addEventListener('tuedion:no-consent', function () {
+		if (restoredEarly) {
+			restoredEarly = false;
+			updateGoogleConsent(null, 'no_valid_consent');
+		}
+	});
 
 	if (isDebug) {
 		// eslint-disable-next-line no-console -- Debug mode only.

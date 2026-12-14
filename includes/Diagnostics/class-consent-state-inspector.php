@@ -55,8 +55,10 @@ final class Consent_State_Inspector {
 			$decoded = json_decode( stripslashes( $raw_cookie ), true );
 			if ( is_array( $decoded ) ) {
 				$accepted_categories = (array) ( $decoded['categories'] ?? array() );
-				$consent_uuid        = (string) ( $decoded['consentId'] ?? '' );
-				$cookie_revision     = (int) ( $decoded['revision'] ?? 0 );
+				// The cookie is visitor input: keep the ID only when it is a UUID.
+				$raw_uuid        = (string) ( $decoded['consentId'] ?? '' );
+				$consent_uuid    = 1 === preg_match( '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $raw_uuid ) ? strtolower( $raw_uuid ) : '';
+				$cookie_revision = (int) ( $decoded['revision'] ?? 0 );
 
 				// CookieConsent 3.x stores services as an object: category name to a list of service names.
 				$raw_services = $decoded['services'] ?? array();

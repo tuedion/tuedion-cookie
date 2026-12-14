@@ -71,7 +71,8 @@ final class Cookie_Scanner {
 	}
 
 	/**
-	 * Enqueue the sandboxed Client-Side scanner script on frontend when ?tdcc_audit=1 is requested by an admin.
+	 * Enqueue the client-side scanner script on the front end when an admin requests ?tdcc_audit=1.
+	 * The audit page runs in the admin's session on the site's own origin; it is not isolated.
 	 */
 	public static function enqueue_client_side_scanner(): void {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only audit query parameter check.

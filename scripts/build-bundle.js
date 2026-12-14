@@ -72,7 +72,8 @@ function readVersions() {
 
 /**
  * Source lists in bundle order: libraries first, then the consent rules, the event
- * bridge, the Google Consent Mode bridge, the bootstrap and the persistent trigger.
+ * bridge, the Google Consent Mode bridge, the placeholder guard, the bootstrap and
+ * the persistent trigger.
  * The consent rules come before the two files that use them.
  */
 function sourceLists(v) {
@@ -83,6 +84,7 @@ function sourceLists(v) {
             { file: SCOPE_SRC, minify: true },
             { file: 'assets/public/js/event-bridge.js', minify: true },
             { file: 'assets/public/js/google-consent-mode.js', minify: true },
+            { file: 'assets/public/js/placeholder-guard.js', minify: true },
             { file: 'assets/public/js/bootstrap.js', minify: true },
             { file: 'assets/public/js/persistent-trigger.js', minify: true },
         ],

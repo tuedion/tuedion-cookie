@@ -43,6 +43,10 @@ final class Privacy_Tools {
 			return;
 		}
 
+		$settings    = Repository::get_settings();
+		$cookie_name = (string) ( $settings['cookie']['name'] ?? 'cc_cookie' );
+		$cookie_days = (int) ( $settings['cookie']['expiresAfterDays'] ?? 182 );
+
 		$content = sprintf(
 			'<h2>%s</h2>
             <p>%s</p>
@@ -53,7 +57,14 @@ final class Privacy_Tools {
 			esc_html__( 'Cookie Consent and Privacy Choices', 'tuedion-cookie' ),
 			esc_html__( 'We use Tuedion Cookie to provide an enterprise-grade consent management banner and preference center. When you visit our website, you have full granular control over which cookie categories (Strictly Necessary, Functionality, Analytics, Marketing) you wish to permit.', 'tuedion-cookie' ),
 			esc_html__( 'How We Store Your Consent', 'tuedion-cookie' ),
-			esc_html__( 'Your choices are saved in a local first-party cookie named "cc_cookie" on your device for up to 182 days. When consent logging is enabled by the site administrator, an anonymized record with masked IP address and timestamp is kept for legal audit compliance under GDPR Article 7(1).', 'tuedion-cookie' ),
+			esc_html(
+				sprintf(
+					/* translators: 1: Consent cookie name, 2: Number of days the cookie is kept. */
+					__( 'Your choices are saved in a first-party cookie named "%1$s" on your device for up to %2$d days. When the site administrator turns on consent logging, a pseudonymized record is kept: a random consent ID, the IP address with its last part removed, a one-way hash of the browser user agent, your choices and the time. The site keeps it so that it can show that consent was given (GDPR Article 7(1)).', 'tuedion-cookie' ),
+					$cookie_name,
+					$cookie_days
+				)
+			),
 			esc_html__( 'Reversing or Updating Consent', 'tuedion-cookie' ),
 			esc_html__( 'Consent is always reversible. You can reopen your preferences at any time by clicking the persistent Cookie Preferences button located at the corner of your screen.', 'tuedion-cookie' )
 		);

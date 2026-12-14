@@ -95,6 +95,35 @@ final class Recipe_Registry {
 	}
 
 	/**
+	 * Whether the site owner set up the service (Categories & Services). Only such a service is
+	 * listed in the CookieConsent configuration and known to the consent rules (consent-scope.js).
+	 *
+	 * @param string $service_id Service ID.
+	 */
+	public static function is_configured_service( string $service_id ): bool {
+		if ( '' === $service_id ) {
+			return false;
+		}
+		$settings = Repository::get_settings();
+		foreach ( (array) ( $settings['services'] ?? array() ) as $configured ) {
+			if ( is_array( $configured ) && ( $configured['id'] ?? null ) === $service_id ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Whether a script URL or inline code holds a Google Ads or Floodlight tag ID (AW-, DC-).
+	 * Such a tag loads through gtag.js like Google Analytics, but it is an advertising tag.
+	 *
+	 * @param string $text Script URL or inline code.
+	 */
+	public static function has_google_ads_id( string $text ): bool {
+		return 1 === preg_match( '/(?:[?&]id=|[\'"`])(?:AW|DC)-[A-Za-z0-9_-]+/', $text );
+	}
+
+	/**
 	 * Identify a recipe matching an enqueued script handle or src URL.
 	 *
 	 * @param string $handle Script handle.
@@ -107,7 +136,13 @@ final class Recipe_Registry {
 			return null;
 		}
 
-		$service            = $match['service'];
+		$service = $match['service'];
+
+		// A gtag.js tag with a Google Ads ID is a google-ads tag, not Google Analytics.
+		if ( in_array( $service->id, array( 'google-analytics', 'google-tag-manager' ), true ) && self::has_google_ads_id( $src ) ) {
+			$service = Service_Registry::get( 'google-ads' ) ?? $service;
+		}
+
 		$recipe             = $service->to_array();
 		$recipe['category'] = self::resolve_service_category( $service->id, $service->category );
 

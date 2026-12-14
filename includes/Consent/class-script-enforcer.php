@@ -38,6 +38,7 @@ final class Script_Enforcer {
 		'tuedion-cookie-iframemanager',
 		'tuedion-cookie-public',
 		'tuedion-cookie-consent-scope',
+		'tuedion-cookie-placeholder-guard',
 		'tuedion-cookie-event-bridge',
 		'tuedion-cookie-bootstrap',
 		'tuedion-cookie-persistent-trigger',
@@ -211,6 +212,7 @@ final class Script_Enforcer {
 				$service_id = $recipe['id'] ?? null;
 			}
 		}
+		$data_service = self::data_service_for( $service_id );
 
 		// Strictly necessary scripts (captchas, security challenges, session tokens) must never be blocked.
 		if ( null === $category || ! is_string( $category ) || 'necessary' === $category ) {
@@ -219,7 +221,7 @@ final class Script_Enforcer {
 		}
 
 		// Transform script tag safely.
-		$transformed_tag = self::transform_tag( $tag, $category, $service_id );
+		$transformed_tag = self::transform_tag( $tag, $category, $data_service );
 
 		// Record for diagnostics & telemetry.
 		self::$enforced_scripts[ $handle ] = array(
@@ -244,7 +246,7 @@ final class Script_Enforcer {
 	 * @param bool        $only_type  Optional. Change only the type attribute. Default false.
 	 */
 	private static function transform_tag( string $tag, string $category, ?string $service_id, bool $only_type = false ): string {
-		return (string) preg_replace_callback(
+		return preg_replace_callback(
 			'/<script(?=[\s>])([^>]*)>/i',
 			static function ( array $m ) use ( $category, $service_id, $only_type ): string {
 				$attrs = $m[1];
@@ -294,7 +296,7 @@ final class Script_Enforcer {
 				return '<script' . $attrs . '>';
 			},
 			$tag
-		);
+		) ?? $tag;
 	}
 
 	/**
@@ -407,8 +409,10 @@ final class Script_Enforcer {
 			return $html;
 		}
 
-		return (string) preg_replace_callback(
-			'/<script\b([^>]*)>(.*?)<\/script>/is',
+		// A string scan, not one regular expression over the whole page: a PCRE limit on a large inline
+		// script would return null and send an empty page.
+		return self::map_script_blocks(
+			$html,
 			static function ( array $matches ): string {
 				$full_tag = $matches[0];
 				$attrs    = $matches[1];
@@ -458,11 +462,64 @@ final class Script_Enforcer {
 				}
 
 				// Transform the script opening tag to text/plain + data-category.
-				$transformed_opening = self::transform_tag( '<script' . $attrs . '>', $category, $service_id );
+				$transformed_opening = self::transform_tag( '<script' . $attrs . '>', $category, self::data_service_for( $service_id ) );
 				return $transformed_opening . $content . '</script>';
-			},
-			$html
+			}
 		);
+	}
+
+	/**
+	 * Call the callback for every <script ...>...</script> block of the page and join the results.
+	 * The same matches as the pattern /<script\b([^>]*)>(.*?)<\/script>/is, without PCRE limits.
+	 *
+	 * @param string   $html     Full page HTML.
+	 * @param callable $callback Receives array( full block, opening tag attributes, content ); returns the new block.
+	 */
+	private static function map_script_blocks( string $html, callable $callback ): string {
+		$out = '';
+		$pos = 0;
+		while ( true ) {
+			$start = stripos( $html, '<script', $pos );
+			if ( false === $start ) {
+				break;
+			}
+			$after = $html[ $start + 7 ] ?? '';
+			if ( '' !== $after && ( ctype_alnum( $after ) || '_' === $after ) ) {
+				// For example <scripts>: not a script tag.
+				$out .= substr( $html, $pos, $start + 7 - $pos );
+				$pos  = $start + 7;
+				continue;
+			}
+			$open_end = strpos( $html, '>', $start );
+			if ( false === $open_end ) {
+				break;
+			}
+			$close = stripos( $html, '</script>', $open_end + 1 );
+			if ( false === $close ) {
+				break;
+			}
+			$full    = substr( $html, $start, $close + 9 - $start );
+			$attrs   = substr( $html, $start + 7, $open_end - $start - 7 );
+			$content = substr( $html, $open_end + 1, $close - $open_end - 1 );
+			$out    .= substr( $html, $pos, $start - $pos ) . (string) $callback( array( $full, $attrs, $content ) );
+			$pos     = $close + 9;
+		}
+		return $out . substr( $html, $pos );
+	}
+
+	/**
+	 * The data-service value for a detected service: its ID when the site owner set it up, otherwise null.
+	 * CookieConsent adds every data-service of a script to its preferences window, but the consent rules
+	 * (consent-scope.js) know only the configured services. A script of another catalogue service is
+	 * therefore blocked at category level and runs only after consent for the whole category.
+	 *
+	 * @param string|null $service_id Detected service ID, or null.
+	 */
+	private static function data_service_for( ?string $service_id ): ?string {
+		if ( null === $service_id || '' === $service_id ) {
+			return null;
+		}
+		return Recipe_Registry::is_configured_service( $service_id ) ? $service_id : null;
 	}
 
 	/**
@@ -473,7 +530,8 @@ final class Script_Enforcer {
 	 */
 	private static function detect_inline_tracker_recipe( string $content ): ?array {
 		if ( str_contains( $content, 'gtag(' ) || str_contains( $content, "ga('create" ) || str_contains( $content, 'ga("create' ) ) {
-			return Recipe_Registry::get( 'google-analytics' );
+			// A block that configures a Google Ads or Floodlight ID is an advertising tag, also when it configures Analytics too.
+			return Recipe_Registry::get( Recipe_Registry::has_google_ads_id( $content ) ? 'google-ads' : 'google-analytics' );
 		}
 		if ( str_contains( $content, 'fbq(' ) ) {
 			return Recipe_Registry::get( 'meta-pixel' );

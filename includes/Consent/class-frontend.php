@@ -54,9 +54,8 @@ final class Frontend {
 		if ( Schema::STATUS_DISABLED === $status ) {
 			$should_load = false;
 		} elseif ( Schema::STATUS_DRAFT === $status ) {
-			// In draft mode, only load for authorized administrators.
-			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only preview parameter check.
-			$should_load = current_user_can( 'manage_options' ) || ! empty( $_GET['tuedion_cookie_preview'] );
+			// In draft mode, only load for administrators. A query parameter alone does not open the draft.
+			$should_load = current_user_can( 'manage_options' );
 		} else {
 			// Enabled mode.
 			$should_load = true;
@@ -127,6 +126,7 @@ final class Frontend {
 			wp_register_script( 'tuedion-cookie-cookieconsent', false, array( 'tuedion-cookie-bootstrap' ), TUEDION_COOKIE_COOKIECONSENT_VERSION, true );
 			wp_register_script( 'tuedion-cookie-iframemanager', false, array( 'tuedion-cookie-bootstrap' ), TUEDION_COOKIE_IFRAMEMANAGER_VERSION, true );
 			wp_register_script( 'tuedion-cookie-consent-scope', false, array( 'tuedion-cookie-bootstrap' ), TUEDION_COOKIE_VERSION, true );
+			wp_register_script( 'tuedion-cookie-placeholder-guard', false, array( 'tuedion-cookie-bootstrap' ), TUEDION_COOKIE_VERSION, true );
 			wp_register_script( 'tuedion-cookie-event-bridge', false, array( 'tuedion-cookie-bootstrap' ), TUEDION_COOKIE_VERSION, true );
 			wp_register_script( 'tuedion-cookie-persistent-trigger', false, array( 'tuedion-cookie-bootstrap' ), TUEDION_COOKIE_VERSION, true );
 			wp_register_script( 'tuedion-cookie-gcm', false, array( 'tuedion-cookie-bootstrap' ), TUEDION_COOKIE_VERSION, true );
@@ -197,6 +197,18 @@ final class Frontend {
 				wp_script_add_data( 'tuedion-cookie-consent-scope', 'strategy', 'defer' );
 			}
 
+			// 3.9 Placeholder guard: checks embed placeholder attributes before IframeManager runs.
+			wp_enqueue_script(
+				'tuedion-cookie-placeholder-guard',
+				TUEDION_COOKIE_URL . 'assets/public/js/placeholder-guard.js',
+				array(),
+				TUEDION_COOKIE_VERSION,
+				$defer_strategy_args
+			);
+			if ( function_exists( 'wp_script_add_data' ) ) {
+				wp_script_add_data( 'tuedion-cookie-placeholder-guard', 'strategy', 'defer' );
+			}
+
 			// 4. Tuedion Event Bridge JS
 			wp_enqueue_script(
 				'tuedion-cookie-event-bridge',
@@ -213,7 +225,7 @@ final class Frontend {
 			wp_enqueue_script(
 				'tuedion-cookie-bootstrap',
 				TUEDION_COOKIE_URL . 'assets/public/js/bootstrap.js',
-				array( 'tuedion-cookie-cookieconsent', 'tuedion-cookie-consent-scope', 'tuedion-cookie-event-bridge', 'tuedion-cookie-iframemanager' ),
+				array( 'tuedion-cookie-cookieconsent', 'tuedion-cookie-consent-scope', 'tuedion-cookie-placeholder-guard', 'tuedion-cookie-event-bridge', 'tuedion-cookie-iframemanager' ),
 				TUEDION_COOKIE_VERSION,
 				$defer_strategy_args
 			);
@@ -279,6 +291,7 @@ final class Frontend {
 			'tuedion-cookie-cookieconsent',
 			'tuedion-cookie-iframemanager',
 			'tuedion-cookie-consent-scope',
+			'tuedion-cookie-placeholder-guard',
 			'tuedion-cookie-event-bridge',
 			'tuedion-cookie-bootstrap',
 			'tuedion-cookie-persistent-trigger',

@@ -809,6 +809,20 @@
 		if (!window.iframemanager) {
 			return;
 		}
+		// IframeManager inserts placeholder attributes as HTML and URLs, and
+		// post content can set them. Without the guard, no placeholder runs.
+		const placeholderGuard = window.tdccPlaceholderGuard;
+		if (!placeholderGuard) {
+			// eslint-disable-next-line no-console -- Visible setup error.
+			console.error(
+				'[Tuedion Cookie] placeholder-guard.js is missing; embeds stay blocked.'
+			);
+			return;
+		}
+		placeholderGuard.guardAll(document, {
+			thumbnails: config.videoThumbnails === true,
+			baseUrl: window.location.href,
+		});
 
 		const im = iframemanager();
 		window.tdccIframeManager = im;
@@ -1417,6 +1431,18 @@
 				const runResult = cc.run(processedConfig);
 				const markReady = function () {
 					consentApiReady = true;
+					// CookieConsent found no valid consent, for example an
+					// expired or incomplete record. Signals restored early
+					// from that record must go back to denied.
+					if (
+						typeof cc.validConsent === 'function' &&
+						!cc.validConsent() &&
+						config.mode !== 'opt-out'
+					) {
+						window.dispatchEvent(
+							new CustomEvent('tuedion:no-consent')
+						);
+					}
 					syncIframes();
 					runHeldScripts();
 				};

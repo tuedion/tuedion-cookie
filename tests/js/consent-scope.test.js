@@ -339,6 +339,21 @@ for (const [label, file] of [
 		assert.equal(scope.read('missing_cookie', 1), null);
 	});
 
+	test(label + ': parse() ignores a record after its expirationTime', () => {
+		const { scope } = load(file);
+		const record = {
+			categories: ['necessary', 'analytics'],
+			services: { analytics: ['google-analytics'] },
+			revision: 1,
+		};
+		const expired = JSON.stringify({ ...record, expirationTime: Date.now() - 1000 });
+		const valid = JSON.stringify({ ...record, expirationTime: Date.now() + 60000 });
+		assert.equal(scope.parse(expired, 1), null);
+		assert.notEqual(scope.parse(valid, 1), null);
+		// A cookie record without expirationTime still counts (the browser ends the cookie).
+		assert.notEqual(scope.parse(JSON.stringify(record), 1), null);
+	});
+
 	test(label + ': withEmbedServices() does not change its input', () => {
 		const { scope } = load(file);
 		const input = { marketing: ['facebook-pixel'] };

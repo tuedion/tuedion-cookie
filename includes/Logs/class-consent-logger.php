@@ -56,7 +56,7 @@ final class Consent_Logger {
 
 		$throttle_key = 'tdcc_rn_' . md5( $anonymized_ip );
 		$req_count    = (int) get_transient( $throttle_key );
-		if ( $req_count > 30 ) {
+		if ( $req_count >= 30 ) {
 			wp_send_json_error( array( 'message' => 'Rate limit exceeded' ), 429 );
 			return;
 		}
@@ -102,7 +102,7 @@ final class Consent_Logger {
 		// Rate limiting per anonymized IP (max 20 log submissions per minute).
 		$throttle_key = 'tdcc_rl_' . md5( $anonymized_ip );
 		$req_count    = (int) get_transient( $throttle_key );
-		if ( $req_count > 20 ) {
+		if ( $req_count >= 20 ) {
 			wp_send_json_error( array( 'message' => 'Rate limit exceeded' ), 429 );
 			return;
 		}
