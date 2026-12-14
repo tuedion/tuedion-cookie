@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-14T22:52:13+00:00\n"
+"POT-Creation-Date: 2026-12-14T23:37:14+00:00\n"
 "Project-Id-Version: Tuedion Cookie 1.6.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tuedion-cookie\n"
 "X-Domain: tuedion-cookie\n"
@@ -292,12 +292,12 @@ msgstr ""
 #: includes/Admin/Pages/class-categories-page.php:43
 #: includes/Admin/Pages/class-categories-page.php:154
 #: includes/Database/class-cookie-database-updater.php:42
-#: includes/Diagnostics/class-cookie-scanner.php:1020
-#: includes/Diagnostics/class-cookie-scanner.php:1507
-#: includes/Diagnostics/class-cookie-scanner.php:1638
-#: includes/Diagnostics/class-cookie-scanner.php:1729
-#: includes/Diagnostics/class-cookie-scanner.php:1750
-#: includes/Diagnostics/class-cookie-scanner.php:1876
+#: includes/Diagnostics/class-cookie-scanner.php:1021
+#: includes/Diagnostics/class-cookie-scanner.php:1508
+#: includes/Diagnostics/class-cookie-scanner.php:1639
+#: includes/Diagnostics/class-cookie-scanner.php:1730
+#: includes/Diagnostics/class-cookie-scanner.php:1751
+#: includes/Diagnostics/class-cookie-scanner.php:1877
 msgid "Unauthorized permission."
 msgstr ""
 
@@ -307,7 +307,7 @@ msgstr ""
 
 #: includes/Admin/Pages/class-categories-page.php:53
 #: includes/Admin/Pages/class-categories-page.php:164
-#: includes/Diagnostics/class-cookie-scanner.php:1881
+#: includes/Diagnostics/class-cookie-scanner.php:1882
 msgid "The settings were changed by another request. Reload the page and try again."
 msgstr ""
 
@@ -2783,45 +2783,45 @@ msgid "Tuedion Cookie Error"
 msgstr ""
 
 #: includes/Database/class-cookie-database-updater.php:36
-#: includes/Diagnostics/class-cookie-scanner.php:1014
+#: includes/Diagnostics/class-cookie-scanner.php:1015
 msgid "Method not allowed."
 msgstr ""
 
 #. translators: %s: Error message
-#: includes/Database/class-cookie-database-updater.php:81
+#: includes/Database/class-cookie-database-updater.php:83
 #, php-format
 msgid "Failed to download remote database: %s"
 msgstr ""
 
 #. translators: %d: HTTP status code
-#: includes/Database/class-cookie-database-updater.php:90
+#: includes/Database/class-cookie-database-updater.php:92
 #, php-format
 msgid "Remote server returned HTTP status %d."
 msgstr ""
 
-#: includes/Database/class-cookie-database-updater.php:98
+#: includes/Database/class-cookie-database-updater.php:100
 msgid "Remote response was empty."
 msgstr ""
 
-#: includes/Database/class-cookie-database-updater.php:106
+#: includes/Database/class-cookie-database-updater.php:108
 msgid "Invalid or insufficient JSON structure received."
 msgstr ""
 
-#: includes/Database/class-cookie-database-updater.php:249
+#: includes/Database/class-cookie-database-updater.php:251
 msgid "Downloaded dataset failed schema validation."
 msgstr ""
 
-#: includes/Database/class-cookie-database-updater.php:258
-#: includes/Database/class-cookie-database-updater.php:277
+#: includes/Database/class-cookie-database-updater.php:260
+#: includes/Database/class-cookie-database-updater.php:279
 msgid "Failed to write cookie definitions file to disk. Check directory permissions."
 msgstr ""
 
-#: includes/Database/class-cookie-database-updater.php:268
+#: includes/Database/class-cookie-database-updater.php:270
 msgid "Failed to encode sanitized cookie definitions."
 msgstr ""
 
 #. translators: 1: Count of records, 2: Version
-#: includes/Database/class-cookie-database-updater.php:298
+#: includes/Database/class-cookie-database-updater.php:300
 #, php-format
 msgid "Cookie definitions updated successfully. %1$d cookie patterns loaded (%2$s)."
 msgstr ""
@@ -2926,179 +2926,179 @@ msgstr ""
 msgid "The default language \"%s\" is not defined in translations."
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:118
-#: includes/Diagnostics/class-cookie-scanner.php:189
+#: includes/Diagnostics/class-cookie-scanner.php:119
+#: includes/Diagnostics/class-cookie-scanner.php:190
 msgid "Home Page"
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:124
+#: includes/Diagnostics/class-cookie-scanner.php:125
 msgid "Pages"
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:130
+#: includes/Diagnostics/class-cookie-scanner.php:131
 msgid "Blog Posts"
 msgstr ""
 
 #. translators: %s: Page title
-#: includes/Diagnostics/class-cookie-scanner.php:228
+#: includes/Diagnostics/class-cookie-scanner.php:229
 #, php-format
 msgid "Page: %s"
 msgstr ""
 
 #. translators: %s: Post title
-#: includes/Diagnostics/class-cookie-scanner.php:256
+#: includes/Diagnostics/class-cookie-scanner.php:257
 #, php-format
 msgid "Blog: %s"
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:275
+#: includes/Diagnostics/class-cookie-scanner.php:276
 #: includes/Scanner/Quick/class-content-sampler.php:110
 msgid "WooCommerce Shop"
 msgstr ""
 
 #. translators: %s: Enqueued script handle
-#: includes/Diagnostics/class-cookie-scanner.php:413
+#: includes/Diagnostics/class-cookie-scanner.php:414
 #, php-format
 msgid "Enqueued script: \"%s\""
 msgstr ""
 
 #. translators: %s: Enqueued stylesheet handle
-#: includes/Diagnostics/class-cookie-scanner.php:442
+#: includes/Diagnostics/class-cookie-scanner.php:443
 #, php-format
 msgid "Enqueued stylesheet: \"%s\""
 msgstr ""
 
 #. translators: %s: Truncated script source URL
-#: includes/Diagnostics/class-cookie-scanner.php:611
+#: includes/Diagnostics/class-cookie-scanner.php:612
 #, php-format
 msgid "Found &lt;script&gt; tag on page: \"%s\""
 msgstr ""
 
 #. translators: %s: Truncated iframe source URL
-#: includes/Diagnostics/class-cookie-scanner.php:641
+#: includes/Diagnostics/class-cookie-scanner.php:642
 #, php-format
 msgid "Found &lt;iframe&gt; embed on page: \"%s\""
 msgstr ""
 
 #. translators: %s: Inline tracking signature note
-#: includes/Diagnostics/class-cookie-scanner.php:719
+#: includes/Diagnostics/class-cookie-scanner.php:720
 #, php-format
 msgid "Detected in inline page script: %s"
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:754
+#: includes/Diagnostics/class-cookie-scanner.php:755
 msgid "Stores visitor consent preferences and revision status."
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:766
+#: includes/Diagnostics/class-cookie-scanner.php:767
 msgid "Helps WooCommerce determine when cart contents and session change."
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:775
+#: includes/Diagnostics/class-cookie-scanner.php:776
 msgid "Contains a unique code for each customer to find cart data in the database."
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:935
-#: includes/Diagnostics/class-cookie-scanner.php:945
+#: includes/Diagnostics/class-cookie-scanner.php:936
+#: includes/Diagnostics/class-cookie-scanner.php:946
 msgid "Detected Cookie"
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:939
+#: includes/Diagnostics/class-cookie-scanner.php:940
 msgid "Identified in Open Cookie Database."
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:949
+#: includes/Diagnostics/class-cookie-scanner.php:950
 msgid "Detected active on site during scanner audit."
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1028
+#: includes/Diagnostics/class-cookie-scanner.php:1029
 msgid "Payload size exceeds allowed limit."
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1034
+#: includes/Diagnostics/class-cookie-scanner.php:1035
 msgid "Invalid JSON payload received from client scanner."
 msgstr ""
 
 #. translators: %s: Matched tracking signature
-#: includes/Diagnostics/class-cookie-scanner.php:1251
+#: includes/Diagnostics/class-cookie-scanner.php:1252
 #, php-format
 msgid "Detected inline tracking snippet: %s"
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1603
+#: includes/Diagnostics/class-cookie-scanner.php:1604
 msgid "Page"
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1617
+#: includes/Diagnostics/class-cookie-scanner.php:1618
 msgid "Front Page"
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1648
+#: includes/Diagnostics/class-cookie-scanner.php:1649
 msgid "Resource marked as ignored."
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1654
+#: includes/Diagnostics/class-cookie-scanner.php:1655
 msgid "Resource restored to pending."
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1660
+#: includes/Diagnostics/class-cookie-scanner.php:1661
 msgid "Resource deleted."
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1665
+#: includes/Diagnostics/class-cookie-scanner.php:1666
 msgid "Unknown resources cleared."
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1674
+#: includes/Diagnostics/class-cookie-scanner.php:1675
 msgid "Service name cannot be empty."
 msgstr ""
 
 #. translators: %s: Service domain name
-#: includes/Diagnostics/class-cookie-scanner.php:1687
+#: includes/Diagnostics/class-cookie-scanner.php:1688
 #, php-format
 msgid "Custom service for %s"
 msgstr ""
 
 #. translators: %s: Service name
-#: includes/Diagnostics/class-cookie-scanner.php:1713
+#: includes/Diagnostics/class-cookie-scanner.php:1714
 #, php-format
 msgid "Service \"%s\" created and added to preferences."
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1719
+#: includes/Diagnostics/class-cookie-scanner.php:1720
 msgid "Invalid action specified."
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1845
+#: includes/Diagnostics/class-cookie-scanner.php:1846
 msgid "All scan findings cleared."
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1864
+#: includes/Diagnostics/class-cookie-scanner.php:1865
 msgid "All scan results, discovered cookies, and history have been cleared successfully."
 msgstr ""
 
 #. translators: %d: Number of synchronized services
-#: includes/Diagnostics/class-cookie-scanner.php:1886
+#: includes/Diagnostics/class-cookie-scanner.php:1887
 #, php-format
 msgid "%d services synchronized to cookie preferences."
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1905
+#: includes/Diagnostics/class-cookie-scanner.php:1906
 msgid "Once Weekly"
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1911
+#: includes/Diagnostics/class-cookie-scanner.php:1912
 msgid "Once Monthly"
 msgstr ""
 
 #. translators: %s: site name
-#: includes/Diagnostics/class-cookie-scanner.php:2004
+#: includes/Diagnostics/class-cookie-scanner.php:2005
 #, php-format
 msgid "[%s] Alert: New Cookies Detected by Tuedion Cookie Scanner"
 msgstr ""
 
 #. translators: 1: site name, 2: count of cookies, 3: cookie list, 4: review url
-#: includes/Diagnostics/class-cookie-scanner.php:2018
+#: includes/Diagnostics/class-cookie-scanner.php:2019
 #, php-format
 msgid ""
 "Hello,\n"
@@ -3155,64 +3155,66 @@ msgstr ""
 msgid "Both Tuedion Cookie and Google Site Kit have Google Consent Mode enabled. To avoid duplicate default states and timing conflicts, disable Consent Mode in Google Site Kit settings (Site Kit > Settings > Analytics > Consent Mode)."
 msgstr ""
 
-#: includes/Privacy/class-privacy-tools.php:53
+#: includes/Privacy/class-privacy-tools.php:57
 msgid "Cookie Consent and Privacy Choices"
 msgstr ""
 
-#: includes/Privacy/class-privacy-tools.php:54
+#: includes/Privacy/class-privacy-tools.php:58
 msgid "We use Tuedion Cookie to provide an enterprise-grade consent management banner and preference center. When you visit our website, you have full granular control over which cookie categories (Strictly Necessary, Functionality, Analytics, Marketing) you wish to permit."
 msgstr ""
 
-#: includes/Privacy/class-privacy-tools.php:55
+#: includes/Privacy/class-privacy-tools.php:59
 msgid "How We Store Your Consent"
 msgstr ""
 
-#: includes/Privacy/class-privacy-tools.php:56
-msgid "Your choices are saved in a local first-party cookie named \"cc_cookie\" on your device for up to 182 days. When consent logging is enabled by the site administrator, an anonymized record with masked IP address and timestamp is kept for legal audit compliance under GDPR Article 7(1)."
+#. translators: 1: Consent cookie name, 2: Number of days the cookie is kept.
+#: includes/Privacy/class-privacy-tools.php:63
+#, php-format
+msgid "Your choices are saved in a first-party cookie named \"%1$s\" on your device for up to %2$d days. When the site administrator turns on consent logging, a pseudonymized record is kept: a random consent ID, the IP address with its last part removed, a one-way hash of the browser user agent, your choices and the time. The site keeps it so that it can show that consent was given (GDPR Article 7(1))."
 msgstr ""
 
-#: includes/Privacy/class-privacy-tools.php:57
+#: includes/Privacy/class-privacy-tools.php:68
 msgid "Reversing or Updating Consent"
 msgstr ""
 
-#: includes/Privacy/class-privacy-tools.php:58
+#: includes/Privacy/class-privacy-tools.php:69
 msgid "Consent is always reversible. You can reopen your preferences at any time by clicking the persistent Cookie Preferences button located at the corner of your screen."
 msgstr ""
 
-#: includes/Privacy/class-privacy-tools.php:72
-#: includes/Privacy/class-privacy-tools.php:116
+#: includes/Privacy/class-privacy-tools.php:83
+#: includes/Privacy/class-privacy-tools.php:127
 msgid "Tuedion Cookie Consent Records"
 msgstr ""
 
-#: includes/Privacy/class-privacy-tools.php:91
+#: includes/Privacy/class-privacy-tools.php:102
 msgid "Cookie Consent Records"
 msgstr ""
 
-#: includes/Privacy/class-privacy-tools.php:95
+#: includes/Privacy/class-privacy-tools.php:106
 msgid "Data Architecture"
 msgstr ""
 
-#: includes/Privacy/class-privacy-tools.php:96
+#: includes/Privacy/class-privacy-tools.php:107
 msgid "Tuedion Cookie stores visitor consent choices locally in the browser (\"cc_cookie\") and records pseudonymized audit logs with masked IP addresses and UUIDs without linking records to personal email addresses."
 msgstr ""
 
-#: includes/Privacy/class-privacy-tools.php:135
+#: includes/Privacy/class-privacy-tools.php:146
 msgid "Tuedion Cookie stores consent logs pseudonymously without collecting personal email addresses; no database records are linked to this email address."
 msgstr ""
 
-#: includes/Privacy/class-privacy-tools.php:146
+#: includes/Privacy/class-privacy-tools.php:157
 msgid "Manage Cookie Preferences"
 msgstr ""
 
-#: includes/Privacy/class-privacy-tools.php:200
+#: includes/Privacy/class-privacy-tools.php:211
 msgid "This website uses cookies to personalize content, analyze traffic, and ensure you receive the best user experience. In accordance with data privacy regulations (GDPR / ePrivacy), below is a comprehensive list of all active cookies and tracking services categorized by their purpose."
 msgstr ""
 
-#: includes/Privacy/class-privacy-tools.php:207
+#: includes/Privacy/class-privacy-tools.php:218
 msgid "No third-party tracking cookies are currently active on this site."
 msgstr ""
 
-#: includes/Privacy/class-privacy-tools.php:249
+#: includes/Privacy/class-privacy-tools.php:260
 msgid "Change your consent"
 msgstr ""
 
