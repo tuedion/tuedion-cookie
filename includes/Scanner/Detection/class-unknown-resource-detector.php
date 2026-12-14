@@ -33,14 +33,14 @@ final class Unknown_Resource_Detector {
 	 *
 	 * @param string $type One of self::TYPE_*
 	 * @param string $identifier URL, cookie name, or request endpoint
-	 * @param string $firstFoundUrl Page URL where detected
+	 * @param string $first_found_url Page URL where detected
 	 * @param string $domain Hostname or domain
 	 * @return array<string, mixed>|null Returns resource record if registered as unknown, or null if known
 	 */
 	public function inspectAndRecord(
 		string $type,
 		string $identifier,
-		string $firstFoundUrl = '',
+		string $first_found_url = '',
 		string $domain = ''
 	): ?array {
 		$identifier = trim( $identifier );
@@ -48,22 +48,22 @@ final class Unknown_Resource_Detector {
 			return null;
 		}
 
-		$homeHost = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		$home_host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
 
 		if ( $domain === '' ) {
-			$parsedHost = (string) wp_parse_url( $identifier, PHP_URL_HOST );
-			$domain     = $parsedHost !== '' ? strtolower( $parsedHost ) : $homeHost;
+			$parsed_host = (string) wp_parse_url( $identifier, PHP_URL_HOST );
+			$domain     = $parsed_host !== '' ? strtolower( $parsed_host ) : $home_host;
 		} else {
 			$domain = strtolower( $domain );
 		}
 
 		// Ignore internal WordPress scripts/domains
-		if ( $domain === $homeHost || str_ends_with( $domain, '.' . $homeHost ) ) {
+		if ( $domain === $home_host || str_ends_with( $domain, '.' . $home_host ) ) {
 			return null;
 		}
 
 		// Ignore core WP / standard CDNs
-		$ignoredDomains = array(
+		$ignored_domains = array(
             // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Core WordPress emoji CDN domain ignored during audit discovery, not offloaded asset.
 			's.w.org',
 			'wordpress.org',
@@ -73,7 +73,7 @@ final class Unknown_Resource_Detector {
 			'1.gravatar.com',
 			'2.gravatar.com',
 		);
-		if ( in_array( $domain, $ignoredDomains, true ) ) {
+		if ( in_array( $domain, $ignored_domains, true ) ) {
 			return null;
 		}
 
@@ -96,7 +96,7 @@ final class Unknown_Resource_Detector {
 			'type'              => $type,
 			'identifier'        => $identifier,
 			'domain'            => $domain,
-			'first_found_url'   => $firstFoundUrl !== '' ? $firstFoundUrl : home_url( '/' ),
+			'first_found_url'   => $first_found_url !== '' ? $first_found_url : home_url( '/' ),
 			'first_detected_at' => time(),
 			'last_seen_at'      => time(),
 			'status'            => self::STATUS_PENDING,
@@ -122,9 +122,9 @@ final class Unknown_Resource_Detector {
 			$type       = (string) ( $cand['type'] ?? self::TYPE_SCRIPT );
 			$identifier = (string) ( $cand['url'] ?? $cand['name'] ?? '' );
 			$domain     = (string) ( $cand['domain'] ?? '' );
-			$sourceUrl  = (string) ( $cand['source_url'] ?? '' );
+			$source_url  = (string) ( $cand['source_url'] ?? '' );
 
-			$res = $this->inspectAndRecord( $type, $identifier, $sourceUrl, $domain );
+			$res = $this->inspectAndRecord( $type, $identifier, $source_url, $domain );
 			if ( $res !== null ) {
 				$recorded[] = $res;
 			}
@@ -136,20 +136,20 @@ final class Unknown_Resource_Detector {
 	/**
 	 * Retrieve all cataloged unknown resources.
 	 *
-	 * @param string|null $statusFilter Optional filter: 'pending', 'ignored', 'classified'
+	 * @param string|null $status_filter Optional filter: 'pending', 'ignored', 'classified'
 	 * @return list<array<string, mixed>>
 	 */
-	public function getAll( ?string $statusFilter = null ): array {
+	public function getAll( ?string $status_filter = null ): array {
 		$all = get_option( self::OPTION_KEY, array() );
 		if ( ! is_array( $all ) ) {
 			return array();
 		}
 
-		if ( $statusFilter === null ) {
+		if ( $status_filter === null ) {
 			return array_values( $all );
 		}
 
-		return array_values( array_filter( $all, static fn( array $item ): bool => ( $item['status'] ?? self::STATUS_PENDING ) === $statusFilter ) );
+		return array_values( array_filter( $all, static fn( array $item ): bool => ( $item['status'] ?? self::STATUS_PENDING ) === $status_filter ) );
 	}
 
 	/**
@@ -227,13 +227,13 @@ final class Unknown_Resource_Detector {
 	 * Checks if a domain belongs to a registered service definition.
 	 */
 	private function isKnownServiceDomain( string $domain ): bool {
-		$allServices = Service_Registry::getAll();
-		$domainLower = strtolower( $domain );
+		$all_services = Service_Registry::getAll();
+		$domain_lower = strtolower( $domain );
 
-		foreach ( $allServices as $svc ) {
-			foreach ( $svc->domains as $svcDomain ) {
-				$svcDomainLower = strtolower( $svcDomain );
-				if ( $domainLower === $svcDomainLower || str_ends_with( $domainLower, '.' . $svcDomainLower ) ) {
+		foreach ( $all_services as $svc ) {
+			foreach ( $svc->domains as $svc_domain ) {
+				$svc_domain_lower = strtolower( $svc_domain );
+				if ( $domain_lower === $svc_domain_lower || str_ends_with( $domain_lower, '.' . $svc_domain_lower ) ) {
 					return true;
 				}
 			}

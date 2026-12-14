@@ -26,9 +26,9 @@ final class Change_Watcher {
 
 	/**
 	 * @param string $plugin Plugin file path relative to wp-content/plugins
-	 * @param bool   $networkWide
+	 * @param bool   $network_wide
 	 */
-	public function onPluginActivated( string $plugin, bool $networkWide = false ): void {
+	public function onPluginActivated( string $plugin, bool $network_wide = false ): void {
 		// Ignore self-activation
 		if ( str_contains( $plugin, 'tuedion-cookie' ) ) {
 			return;
@@ -38,16 +38,16 @@ final class Change_Watcher {
 			'plugin_activated',
 			array(
 				'plugin'       => $plugin,
-				'network_wide' => $networkWide,
+				'network_wide' => $network_wide,
 			)
 		);
 	}
 
 	/**
 	 * @param string $plugin
-	 * @param bool   $networkWide
+	 * @param bool   $network_wide
 	 */
-	public function onPluginDeactivated( string $plugin, bool $networkWide = false ): void {
+	public function onPluginDeactivated( string $plugin, bool $network_wide = false ): void {
 		if ( str_contains( $plugin, 'tuedion-cookie' ) ) {
 			return;
 		}
@@ -56,7 +56,7 @@ final class Change_Watcher {
 			'plugin_deactivated',
 			array(
 				'plugin'       => $plugin,
-				'network_wide' => $networkWide,
+				'network_wide' => $network_wide,
 			)
 		);
 	}

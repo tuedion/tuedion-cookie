@@ -16,10 +16,10 @@ final class Cookie_Database_Loader {
 	/**
 	 * Load raw JSON snapshot and parse into indexed exact and wildcard collections.
 	 *
-	 * @param string $jsonPath Path to the local JSON file.
+	 * @param string $json_path Path to the local JSON file.
 	 * @return array{exact: array<string, array<string, mixed>>, wildcard: list<array<string, mixed>>, metadata: array<string, mixed>}
 	 */
-	public static function load( string $jsonPath ): array {
+	public static function load( string $json_path ): array {
 		$result = array(
 			'exact'    => array(),
 			'wildcard' => array(),
@@ -30,12 +30,12 @@ final class Cookie_Database_Loader {
 			),
 		);
 
-		if ( ! is_readable( $jsonPath ) ) {
+		if ( ! is_readable( $json_path ) ) {
 			return $result;
 		}
 
 		// Local read-only file: core JSON reader, no WP_Filesystem credentials needed on the front end.
-		$records = wp_json_file_decode( $jsonPath, array( 'associative' => true ) );
+		$records = wp_json_file_decode( $json_path, array( 'associative' => true ) );
 		if ( ! is_array( $records ) ) {
 			return $result;
 		}
@@ -49,12 +49,12 @@ final class Cookie_Database_Loader {
 				continue;
 			}
 
-			$itemsToProcess = array();
+			$items_to_process = array();
 			if ( isset( $entry[0] ) && is_array( $entry[0] ) ) {
 				$vendor = sanitize_text_field( (string) $key );
 				foreach ( $entry as $sub ) {
 					if ( is_array( $sub ) ) {
-						$itemsToProcess[] = array(
+						$items_to_process[] = array(
 							'name'        => (string) ( $sub['cookie'] ?? $sub['name'] ?? '' ),
 							'provider'    => (string) ( $sub['dataController'] ?? $sub['provider'] ?? $vendor ),
 							'category'    => (string) ( $sub['category'] ?? 'analytics' ),
@@ -68,17 +68,17 @@ final class Cookie_Database_Loader {
 					}
 				}
 			} else {
-				$itemsToProcess[] = $entry;
+				$items_to_process[] = $entry;
 			}
 
-			foreach ( $itemsToProcess as $item ) {
-				$rawName = (string) ( $item['name'] ?? $item['cookie'] ?? '' );
-				$name    = trim( $rawName );
+			foreach ( $items_to_process as $item ) {
+				$raw_name = (string) ( $item['name'] ?? $item['cookie'] ?? '' );
+				$name    = trim( $raw_name );
 				if ( $name === '' ) {
 					continue;
 				}
 
-				$isWildcard = ! empty( $item['wildcard'] )
+				$is_wildcard = ! empty( $item['wildcard'] )
 					|| ( ! empty( $item['wildcardMatch'] ) && (string) $item['wildcardMatch'] === '1' )
 					|| str_contains( $name, '*' );
 
@@ -87,14 +87,14 @@ final class Cookie_Database_Loader {
 					'provider'    => sanitize_text_field( (string) ( $item['provider'] ?? $item['dataController'] ?? 'Unknown Provider' ) ),
 					'category'    => self::normalizeCategory( (string) ( $item['category'] ?? 'analytics' ) ),
 					'domain'      => sanitize_text_field( (string) ( $item['domain'] ?? '' ) ),
-					'wildcard'    => $isWildcard,
+					'wildcard'    => $is_wildcard,
 					'description' => sanitize_text_field( (string) ( $item['description'] ?? '' ) ),
 					'retention'   => sanitize_text_field( (string) ( $item['retention'] ?? $item['retentionPeriod'] ?? 'Session' ) ),
 					'controller'  => sanitize_text_field( (string) ( $item['controller'] ?? $item['dataController'] ?? '' ) ),
 					'privacy_url' => esc_url_raw( (string) ( $item['privacy_url'] ?? $item['privacyLink'] ?? '' ) ),
 				);
 
-				if ( $isWildcard ) {
+				if ( $is_wildcard ) {
 					// Prepare regex pattern for fast matching
 					$escaped                     = preg_quote( $name, '/' );
 					$regex                       = '/^' . str_replace( '\\*', '.*', $escaped ) . '$/i';
@@ -107,12 +107,12 @@ final class Cookie_Database_Loader {
 		}
 
 		// Check for sibling metadata.json
-		$metaPath = dirname( $jsonPath ) . '/metadata.json';
+		$meta_path = dirname( $json_path ) . '/metadata.json';
 		$meta     = array();
-		if ( is_readable( $metaPath ) ) {
-			$metaDecoded = wp_json_file_decode( $metaPath, array( 'associative' => true ) );
-			if ( is_array( $metaDecoded ) ) {
-				$meta = $metaDecoded;
+		if ( is_readable( $meta_path ) ) {
+			$meta_decoded = wp_json_file_decode( $meta_path, array( 'associative' => true ) );
+			if ( is_array( $meta_decoded ) ) {
+				$meta = $meta_decoded;
 			}
 		}
 

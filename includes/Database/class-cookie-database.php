@@ -36,13 +36,13 @@ final class Cookie_Database {
 			return self::$data;
 		}
 
-		$jsonPath   = self::getDatabaseFilePath();
-		self::$data = Cookie_Database_Loader::load( $jsonPath );
+		$json_path   = self::getDatabaseFilePath();
+		self::$data = Cookie_Database_Loader::load( $json_path );
 
 		// A damaged or empty downloaded file must not leave the scanner without definitions.
-		$bundledPath = self::getBundledFilePath();
-		if ( $jsonPath !== $bundledPath && empty( self::$data['exact'] ) && empty( self::$data['wildcard'] ) ) {
-			self::$data = Cookie_Database_Loader::load( $bundledPath );
+		$bundled_path = self::getBundledFilePath();
+		if ( $json_path !== $bundled_path && empty( self::$data['exact'] ) && empty( self::$data['wildcard'] ) ) {
+			self::$data = Cookie_Database_Loader::load( $bundled_path );
 		}
 
 		// Cache in transient for 24 hours (or until manual update/cache clear)
@@ -55,9 +55,9 @@ final class Cookie_Database {
 	 * Resolve path to the cookie database JSON file (uploads directory if updated, else bundled seed).
 	 */
 	public static function getDatabaseFilePath(): string {
-		$customFile = self::getCustomStorageDir() . '/open-cookie-database.json';
-		if ( is_readable( $customFile ) ) {
-			return $customFile;
+		$custom_file = self::getCustomStorageDir() . '/open-cookie-database.json';
+		if ( is_readable( $custom_file ) ) {
+			return $custom_file;
 		}
 
 		return self::getBundledFilePath();
@@ -75,19 +75,19 @@ final class Cookie_Database {
 	 * resolved with wp_upload_dir() for the current site (per site on multisite).
 	 */
 	public static function getCustomStorageDir(): string {
-		$uploadDir = wp_upload_dir( null, false );
-		return trailingslashit( $uploadDir['basedir'] ) . 'tuedion-cookie';
+		$upload_dir = wp_upload_dir( null, false );
+		return trailingslashit( $upload_dir['basedir'] ) . 'tuedion-cookie';
 	}
 
 	/**
 	 * Find cookie metadata by name.
 	 *
-	 * @param string $cookieName
+	 * @param string $cookie_name
 	 * @return array<string, mixed>|null
 	 */
-	public static function find( string $cookieName ): ?array {
+	public static function find( string $cookie_name ): ?array {
 		$db = self::getData();
-		return Cookie_Matcher::match( $cookieName, $db['exact'], $db['wildcard'] );
+		return Cookie_Matcher::match( $cookie_name, $db['exact'], $db['wildcard'] );
 	}
 
 	/**

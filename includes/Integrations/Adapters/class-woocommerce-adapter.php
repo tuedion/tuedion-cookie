@@ -85,15 +85,15 @@ final class WooCommerce_Adapter {
 		}
 
 		if ( ! isset( $config['categories']['necessary']['services']['woocommerce'] ) ) {
-			$wcCookies = array();
+			$wc_cookies = array();
 			foreach ( self::ESSENTIAL_COOKIES as $cookie ) {
-				$wcCookies[] = array(
+				$wc_cookies[] = array(
 					'name' => $cookie['name'],
 				);
 			}
 			$config['categories']['necessary']['services']['woocommerce'] = array(
 				'label'   => 'WooCommerce',
-				'cookies' => $wcCookies,
+				'cookies' => $wc_cookies,
 			);
 		}
 
@@ -107,7 +107,7 @@ final class WooCommerce_Adapter {
 	 * @return list<string>
 	 */
 	public static function addWooCommerceExclusions( array $exclusions ): array {
-		$wcExclusions = array(
+		$wc_exclusions = array(
 			'wc-ajax=get_refreshed_fragments',
 			'wc-ajax=update_order_review',
 			'wc-ajax=checkout',
@@ -116,7 +116,7 @@ final class WooCommerce_Adapter {
 			'wc_cart_fragments_params',
 		);
 
-		foreach ( $wcExclusions as $item ) {
+		foreach ( $wc_exclusions as $item ) {
 			if ( ! in_array( $item, $exclusions, true ) ) {
 				$exclusions[] = $item;
 			}

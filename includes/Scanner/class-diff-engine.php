@@ -16,85 +16,85 @@ final class Diff_Engine {
 	/**
 	 * Compute differences between current scan findings and previous baseline findings.
 	 *
-	 * @param array<string, mixed>      $currentFindings
-	 * @param array<string, mixed>|null $previousFindings
+	 * @param array<string, mixed>      $current_findings
+	 * @param array<string, mixed>|null $previous_findings
 	 * @return array<string, mixed>
 	 */
-	public static function compute( array $currentFindings, ?array $previousFindings = null ): array {
-		if ( $previousFindings === null || empty( $previousFindings ) ) {
-			$currServices = array_keys( (array) ( $currentFindings['detected_services'] ?? array() ) );
-			$currCookies  = self::extractCookieNames( (array) ( $currentFindings['detected_cookies'] ?? array() ) );
-			$currUnknowns = self::extractUnknownIdentifiers( (array) ( $currentFindings['unknown_resources'] ?? array() ) );
+	public static function compute( array $current_findings, ?array $previous_findings = null ): array {
+		if ( $previous_findings === null || empty( $previous_findings ) ) {
+			$curr_services = array_keys( (array) ( $current_findings['detected_services'] ?? array() ) );
+			$curr_cookies  = self::extractCookieNames( (array) ( $current_findings['detected_cookies'] ?? array() ) );
+			$curr_unknowns = self::extractUnknownIdentifiers( (array) ( $current_findings['unknown_resources'] ?? array() ) );
 
 			return array(
-				'has_changes'      => ! empty( $currServices ) || ! empty( $currCookies ),
-				'new_services'     => $currServices,
+				'has_changes'      => ! empty( $curr_services ) || ! empty( $curr_cookies ),
+				'new_services'     => $curr_services,
 				'removed_services' => array(),
-				'new_cookies'      => $currCookies,
+				'new_cookies'      => $curr_cookies,
 				'removed_cookies'  => array(),
-				'new_unknowns'     => $currUnknowns,
+				'new_unknowns'     => $curr_unknowns,
 				'summary'          => sprintf(
 					/* translators: 1: service count, 2: cookie count */
 					__( 'Initial baseline: %1$d active services and %2$d cookies identified.', 'tuedion-cookie' ),
-					count( $currServices ),
-					count( $currCookies )
+					count( $curr_services ),
+					count( $curr_cookies )
 				),
 			);
 		}
 
-		$currentServices  = array_keys( (array) ( $currentFindings['detected_services'] ?? array() ) );
-		$previousServices = array_keys( (array) ( $previousFindings['detected_services'] ?? array() ) );
+		$current_services  = array_keys( (array) ( $current_findings['detected_services'] ?? array() ) );
+		$previous_services = array_keys( (array) ( $previous_findings['detected_services'] ?? array() ) );
 
-		$newServices     = array_values( array_diff( $currentServices, $previousServices ) );
-		$removedServices = array_values( array_diff( $previousServices, $currentServices ) );
+		$new_services     = array_values( array_diff( $current_services, $previous_services ) );
+		$removed_services = array_values( array_diff( $previous_services, $current_services ) );
 
-		$currentCookies  = self::extractCookieNames( (array) ( $currentFindings['detected_cookies'] ?? array() ) );
-		$previousCookies = self::extractCookieNames( (array) ( $previousFindings['detected_cookies'] ?? array() ) );
+		$current_cookies  = self::extractCookieNames( (array) ( $current_findings['detected_cookies'] ?? array() ) );
+		$previous_cookies = self::extractCookieNames( (array) ( $previous_findings['detected_cookies'] ?? array() ) );
 
-		$newCookies     = array_values( array_diff( $currentCookies, $previousCookies ) );
-		$removedCookies = array_values( array_diff( $previousCookies, $currentCookies ) );
+		$new_cookies     = array_values( array_diff( $current_cookies, $previous_cookies ) );
+		$removed_cookies = array_values( array_diff( $previous_cookies, $current_cookies ) );
 
-		$currentUnknowns  = self::extractUnknownIdentifiers( (array) ( $currentFindings['unknown_resources'] ?? array() ) );
-		$previousUnknowns = self::extractUnknownIdentifiers( (array) ( $previousFindings['unknown_resources'] ?? array() ) );
+		$current_unknowns  = self::extractUnknownIdentifiers( (array) ( $current_findings['unknown_resources'] ?? array() ) );
+		$previous_unknowns = self::extractUnknownIdentifiers( (array) ( $previous_findings['unknown_resources'] ?? array() ) );
 
-		$newUnknowns = array_values( array_diff( $currentUnknowns, $previousUnknowns ) );
+		$new_unknowns = array_values( array_diff( $current_unknowns, $previous_unknowns ) );
 
-		$hasChanges = ! empty( $newServices ) || ! empty( $removedServices ) || ! empty( $newCookies ) || ! empty( $removedCookies ) || ! empty( $newUnknowns );
+		$has_changes = ! empty( $new_services ) || ! empty( $removed_services ) || ! empty( $new_cookies ) || ! empty( $removed_cookies ) || ! empty( $new_unknowns );
 
-		$summaryParts = array();
-		if ( ! empty( $newServices ) ) {
+		$summary_parts = array();
+		if ( ! empty( $new_services ) ) {
 			/* translators: %d: count of new services */
-			$summaryParts[] = sprintf( _n( '+%d new service', '+%d new services', count( $newServices ), 'tuedion-cookie' ), count( $newServices ) );
+			$summary_parts[] = sprintf( _n( '+%d new service', '+%d new services', count( $new_services ), 'tuedion-cookie' ), count( $new_services ) );
 		}
-		if ( ! empty( $removedServices ) ) {
+		if ( ! empty( $removed_services ) ) {
 			/* translators: %d: count of removed services */
-			$summaryParts[] = sprintf( _n( '-%d removed service', '-%d removed services', count( $removedServices ), 'tuedion-cookie' ), count( $removedServices ) );
+			$summary_parts[] = sprintf( _n( '-%d removed service', '-%d removed services', count( $removed_services ), 'tuedion-cookie' ), count( $removed_services ) );
 		}
-		if ( ! empty( $newCookies ) ) {
+		if ( ! empty( $new_cookies ) ) {
 			/* translators: %d: count of new cookies */
-			$summaryParts[] = sprintf( _n( '+%d new cookie', '+%d new cookies', count( $newCookies ), 'tuedion-cookie' ), count( $newCookies ) );
+			$summary_parts[] = sprintf( _n( '+%d new cookie', '+%d new cookies', count( $new_cookies ), 'tuedion-cookie' ), count( $new_cookies ) );
 		}
-		if ( ! empty( $removedCookies ) ) {
+		if ( ! empty( $removed_cookies ) ) {
 			/* translators: %d: count of removed cookies */
-			$summaryParts[] = sprintf( _n( '-%d removed cookie', '-%d removed cookies', count( $removedCookies ), 'tuedion-cookie' ), count( $removedCookies ) );
+			$summary_parts[] = sprintf( _n( '-%d removed cookie', '-%d removed cookies', count( $removed_cookies ), 'tuedion-cookie' ), count( $removed_cookies ) );
 		}
-		if ( ! empty( $newUnknowns ) ) {
+		if ( ! empty( $new_unknowns ) ) {
 			/* translators: %d: count of new unknown resources */
-			$summaryParts[] = sprintf( _n( '+%d unknown resource', '+%d unknown resources', count( $newUnknowns ), 'tuedion-cookie' ), count( $newUnknowns ) );
+			$summary_parts[] = sprintf( _n( '+%d unknown resource', '+%d unknown resources', count( $new_unknowns ), 'tuedion-cookie' ), count( $new_unknowns ) );
 		}
 
-		$summaryText = $hasChanges
-			? implode( ', ', $summaryParts )
+		$summary_text = $has_changes
+			? implode( ', ', $summary_parts )
 			: __( 'No tracker or cookie changes detected since previous scan.', 'tuedion-cookie' );
 
 		return array(
-			'has_changes'      => $hasChanges,
-			'new_services'     => $newServices,
-			'removed_services' => $removedServices,
-			'new_cookies'      => $newCookies,
-			'removed_cookies'  => $removedCookies,
-			'new_unknowns'     => $newUnknowns,
-			'summary'          => $summaryText,
+			'has_changes'      => $has_changes,
+			'new_services'     => $new_services,
+			'removed_services' => $removed_services,
+			'new_cookies'      => $new_cookies,
+			'removed_cookies'  => $removed_cookies,
+			'new_unknowns'     => $new_unknowns,
+			'summary'          => $summary_text,
 		);
 	}
 

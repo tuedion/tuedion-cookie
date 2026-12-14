@@ -16,23 +16,23 @@ final class Confidence_Scorer {
 	/**
 	 * Compute composite confidence score (0 - 100) from list of evidence items.
 	 *
-	 * @param list<Evidence> $evidenceList
+	 * @param list<Evidence> $evidence_list
 	 * @return int
 	 */
-	public static function calculateScore( array $evidenceList ): int {
-		if ( empty( $evidenceList ) ) {
+	public static function calculateScore( array $evidence_list ): int {
+		if ( empty( $evidence_list ) ) {
 			return 0;
 		}
 
 		$total     = 0;
-		$seenTypes = array();
+		$seen_types = array();
 
-		foreach ( $evidenceList as $ev ) {
+		foreach ( $evidence_list as $ev ) {
 			// First item of each evidence type gives full weight; duplicates of same type add diminishing weight (+5)
 			$type = $ev->type;
-			if ( ! isset( $seenTypes[ $type ] ) ) {
+			if ( ! isset( $seen_types[ $type ] ) ) {
 				$total             += $ev->weight;
-				$seenTypes[ $type ] = 1;
+				$seen_types[ $type ] = 1;
 			} else {
 				$total += 5;
 			}

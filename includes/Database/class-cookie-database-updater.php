@@ -48,9 +48,9 @@ final class Cookie_Database_Updater {
 	 * @return array{success: bool, message: string, records_count?: int, version?: string}
 	 */
 	public static function downloadAndApply(): array {
-		$storageDir = Cookie_Database::getCustomStorageDir();
-		$targetFile = $storageDir . '/open-cookie-database.json';
-		$metaFile   = $storageDir . '/metadata.json';
+		$storage_dir = Cookie_Database::getCustomStorageDir();
+		$target_file = $storage_dir . '/open-cookie-database.json';
+		$meta_file   = $storage_dir . '/metadata.json';
 
 		// The request carries no site data: the default WordPress user agent would send the site URL.
 		$response = wp_safe_remote_get(
@@ -100,77 +100,77 @@ final class Cookie_Database_Updater {
 		}
 
 		// Schema validation & sanitization
-		$validItems = array();
+		$valid_items = array();
 		$seen       = array();
 
 		// The upstream Open Cookie Database is a dictionary of vendor name to a list of cookie records.
 		// A flat list of records (with a "cookie" or "name" key) is also accepted.
-		foreach ( $decoded as $vendorOrIndex => $val ) {
+		foreach ( $decoded as $vendor_or_index => $val ) {
 			if ( ! is_array( $val ) ) {
 				continue;
 			}
 
 			// Case A: Vendor grouped array of cookie definitions
 			if ( isset( $val[0] ) && is_array( $val[0] ) ) {
-				$vendorName = sanitize_text_field( (string) $vendorOrIndex );
+				$vendor_name = sanitize_text_field( (string) $vendor_or_index );
 				foreach ( $val as $item ) {
 					if ( ! is_array( $item ) ) {
 						continue;
 					}
-					$cName = trim( (string) ( $item['cookie'] ?? $item['name'] ?? '' ) );
-					if ( $cName === '' ) {
+					$c_name = trim( (string) ( $item['cookie'] ?? $item['name'] ?? '' ) );
+					if ( $c_name === '' ) {
 						continue;
 					}
-					$cLower = strtolower( $cName );
-					if ( isset( $seen[ $cLower ] ) ) {
+					$c_lower = strtolower( $c_name );
+					if ( isset( $seen[ $c_lower ] ) ) {
 						continue;
 					}
-					$seen[ $cLower ] = true;
+					$seen[ $c_lower ] = true;
 
-					$isWildcard = ( ! empty( $item['wildcardMatch'] ) && (string) $item['wildcardMatch'] === '1' )
+					$is_wildcard = ( ! empty( $item['wildcardMatch'] ) && (string) $item['wildcardMatch'] === '1' )
 						|| ! empty( $item['wildcard'] )
-						|| str_contains( $cName, '*' );
+						|| str_contains( $c_name, '*' );
 
 					$category = Cookie_Database_Loader::normalizeCategory( (string) ( $item['category'] ?? 'analytics' ) );
-					$provider = sanitize_text_field( (string) ( $item['dataController'] ?? $item['provider'] ?? $vendorName ) );
+					$provider = sanitize_text_field( (string) ( $item['dataController'] ?? $item['provider'] ?? $vendor_name ) );
 
-					$validItems[] = array(
-						'name'        => sanitize_text_field( $cName ),
+					$valid_items[] = array(
+						'name'        => sanitize_text_field( $c_name ),
 						'provider'    => $provider !== '' ? $provider : 'Unknown Provider',
 						'category'    => $category,
 						'domain'      => sanitize_text_field( (string) ( $item['domain'] ?? '' ) ),
-						'wildcard'    => $isWildcard,
+						'wildcard'    => $is_wildcard,
 						'description' => sanitize_text_field( (string) ( $item['description'] ?? '' ) ),
 						'retention'   => sanitize_text_field( (string) ( $item['retentionPeriod'] ?? $item['retention'] ?? 'Session' ) ),
-						'controller'  => sanitize_text_field( (string) ( $item['dataController'] ?? $item['controller'] ?? $vendorName ) ),
+						'controller'  => sanitize_text_field( (string) ( $item['dataController'] ?? $item['controller'] ?? $vendor_name ) ),
 						'privacy_url' => esc_url_raw( (string) ( $item['privacyLink'] ?? $item['privacy_url'] ?? '' ) ),
 					);
 				}
 			} else {
 				// Case B: Flat list of cookie objects
-				$cName = trim( (string) ( $val['cookie'] ?? $val['name'] ?? '' ) );
-				if ( $cName === '' ) {
+				$c_name = trim( (string) ( $val['cookie'] ?? $val['name'] ?? '' ) );
+				if ( $c_name === '' ) {
 					continue;
 				}
-				$cLower = strtolower( $cName );
-				if ( isset( $seen[ $cLower ] ) ) {
+				$c_lower = strtolower( $c_name );
+				if ( isset( $seen[ $c_lower ] ) ) {
 					continue;
 				}
-				$seen[ $cLower ] = true;
+				$seen[ $c_lower ] = true;
 
-				$isWildcard = ( ! empty( $val['wildcardMatch'] ) && (string) $val['wildcardMatch'] === '1' )
+				$is_wildcard = ( ! empty( $val['wildcardMatch'] ) && (string) $val['wildcardMatch'] === '1' )
 					|| ! empty( $val['wildcard'] )
-					|| str_contains( $cName, '*' );
+					|| str_contains( $c_name, '*' );
 
 				$category = Cookie_Database_Loader::normalizeCategory( (string) ( $val['category'] ?? 'analytics' ) );
 				$provider = sanitize_text_field( (string) ( $val['dataController'] ?? $val['provider'] ?? 'Unknown Provider' ) );
 
-				$validItems[] = array(
-					'name'        => sanitize_text_field( $cName ),
+				$valid_items[] = array(
+					'name'        => sanitize_text_field( $c_name ),
 					'provider'    => $provider !== '' ? $provider : 'Unknown Provider',
 					'category'    => $category,
 					'domain'      => sanitize_text_field( (string) ( $val['domain'] ?? '' ) ),
-					'wildcard'    => $isWildcard,
+					'wildcard'    => $is_wildcard,
 					'description' => sanitize_text_field( (string) ( $val['description'] ?? '' ) ),
 					'retention'   => sanitize_text_field( (string) ( $val['retentionPeriod'] ?? $val['retention'] ?? 'Session' ) ),
 					'controller'  => sanitize_text_field( (string) ( $val['dataController'] ?? $val['controller'] ?? '' ) ),
@@ -180,7 +180,7 @@ final class Cookie_Database_Updater {
 		}
 
 		// Always preserve core first-party and essential WordPress / WooCommerce cookies
-		$coreCookies = array(
+		$core_cookies = array(
 			array(
 				'name'        => 'cc_cookie',
 				'provider'    => 'Tuedion Cookie',
@@ -227,15 +227,15 @@ final class Cookie_Database_Updater {
 			),
 		);
 
-		foreach ( $coreCookies as $coreC ) {
-			$cKey = strtolower( $coreC['name'] );
-			if ( ! isset( $seen[ $cKey ] ) ) {
-				$seen[ $cKey ] = true;
-				array_unshift( $validItems, $coreC );
+		foreach ( $core_cookies as $core_c ) {
+			$c_key = strtolower( $core_c['name'] );
+			if ( ! isset( $seen[ $c_key ] ) ) {
+				$seen[ $c_key ] = true;
+				array_unshift( $valid_items, $core_c );
 			}
 		}
 
-		if ( count( $validItems ) < 10 ) {
+		if ( count( $valid_items ) < 10 ) {
 			return array(
 				'success' => false,
 				'message' => __( 'Downloaded dataset failed schema validation.', 'tuedion-cookie' ),
@@ -244,24 +244,24 @@ final class Cookie_Database_Updater {
 
 		// Write only to uploads/tuedion-cookie (resolved at runtime), never to the plugin folder.
 		$filesystem = self::getFilesystem();
-		if ( $filesystem === null || ! wp_mkdir_p( $storageDir ) ) {
+		if ( $filesystem === null || ! wp_mkdir_p( $storage_dir ) ) {
 			return array(
 				'success' => false,
 				'message' => __( 'Failed to write cookie definitions file to disk. Check directory permissions.', 'tuedion-cookie' ),
 			);
 		}
 
-		self::protectDirectory( $filesystem, $storageDir );
+		self::protectDirectory( $filesystem, $storage_dir );
 
-		$encodedJson = wp_json_encode( $validItems, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
-		if ( $encodedJson === false ) {
+		$encoded_json = wp_json_encode( $valid_items, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
+		if ( $encoded_json === false ) {
 			return array(
 				'success' => false,
 				'message' => __( 'Failed to encode sanitized cookie definitions.', 'tuedion-cookie' ),
 			);
 		}
 
-		$written = $filesystem->put_contents( $targetFile, $encodedJson, FS_CHMOD_FILE );
+		$written = $filesystem->put_contents( $target_file, $encoded_json, FS_CHMOD_FILE );
 
 		if ( ! $written ) {
 			return array(
@@ -270,16 +270,16 @@ final class Cookie_Database_Updater {
 			);
 		}
 
-		$newVersion = current_time( 'Y-m-d' );
+		$new_version = current_time( 'Y-m-d' );
 		$meta       = array(
 			'source'        => 'Open Cookie Database (GitHub)',
-			'version'       => $newVersion,
+			'version'       => $new_version,
 			'updated_at'    => gmdate( 'c' ),
 			'license'       => 'Apache-2.0',
-			'records_count' => count( $validItems ),
+			'records_count' => count( $valid_items ),
 		);
 
-		$filesystem->put_contents( $metaFile, (string) wp_json_encode( $meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ), FS_CHMOD_FILE );
+		$filesystem->put_contents( $meta_file, (string) wp_json_encode( $meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ), FS_CHMOD_FILE );
 
 		Cookie_Database::clearCache();
 
@@ -288,11 +288,11 @@ final class Cookie_Database_Updater {
 			'message'       => sprintf(
 				/* translators: 1: Count of records, 2: Version */
 				__( 'Cookie definitions updated successfully. %1$d cookie patterns loaded (%2$s).', 'tuedion-cookie' ),
-				count( $validItems ),
-				$newVersion
+				count( $valid_items ),
+				$new_version
 			),
-			'records_count' => count( $validItems ),
-			'version'       => $newVersion,
+			'records_count' => count( $valid_items ),
+			'version'       => $new_version,
 		);
 	}
 
@@ -318,16 +318,16 @@ final class Cookie_Database_Updater {
 	 * Add index.php and .htaccess guards to the storage directory when they are missing.
 	 */
 	private static function protectDirectory( \WP_Filesystem_Base $filesystem, string $dir ): void {
-		$indexFile = $dir . '/index.php';
-		if ( ! $filesystem->exists( $indexFile ) ) {
-			$filesystem->put_contents( $indexFile, "<?php\n// Silence is golden.\n", FS_CHMOD_FILE );
+		$index_file = $dir . '/index.php';
+		if ( ! $filesystem->exists( $index_file ) ) {
+			$filesystem->put_contents( $index_file, "<?php\n// Silence is golden.\n", FS_CHMOD_FILE );
 		}
 
-		$htaccessFile = $dir . '/.htaccess';
-		if ( ! $filesystem->exists( $htaccessFile ) ) {
+		$htaccess_file = $dir . '/.htaccess';
+		if ( ! $filesystem->exists( $htaccess_file ) ) {
 			$rules = "<IfModule mod_authz_core.c>\n\tRequire all denied\n</IfModule>\n"
 				. "<IfModule !mod_authz_core.c>\n\tDeny from all\n</IfModule>\n";
-			$filesystem->put_contents( $htaccessFile, $rules, FS_CHMOD_FILE );
+			$filesystem->put_contents( $htaccess_file, $rules, FS_CHMOD_FILE );
 		}
 	}
 }

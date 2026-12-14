@@ -35,21 +35,21 @@ final class Url_Discovery {
 	 * }
 	 */
 	public function discover( array $options = array() ): array {
-		$includeSitemap  = (bool) ( $options['include_sitemap'] ?? true );
-		$includeMenus    = (bool) ( $options['include_menus'] ?? true );
-		$includeCritical = (bool) ( $options['include_critical'] ?? true );
+		$include_sitemap  = (bool) ( $options['include_sitemap'] ?? true );
+		$include_menus    = (bool) ( $options['include_menus'] ?? true );
+		$include_critical = (bool) ( $options['include_critical'] ?? true );
 
-		$sitemapUrls  = $includeSitemap ? $this->discoverSitemapUrls() : array();
-		$menuUrls     = $includeMenus ? $this->discoverMenuUrls() : array();
-		$criticalUrls = $includeCritical ? $this->discoverCriticalUrls() : array();
+		$sitemap_urls  = $include_sitemap ? $this->discoverSitemapUrls() : array();
+		$menu_urls     = $include_menus ? $this->discoverMenuUrls() : array();
+		$critical_urls = $include_critical ? $this->discoverCriticalUrls() : array();
 
-		$allUrls = array_values( array_unique( array_merge( $criticalUrls, $menuUrls, $sitemapUrls ) ) );
+		$all_urls = array_values( array_unique( array_merge( $critical_urls, $menu_urls, $sitemap_urls ) ) );
 
 		return array(
-			'sitemap'  => $sitemapUrls,
-			'menus'    => $menuUrls,
-			'critical' => $criticalUrls,
-			'all'      => $allUrls,
+			'sitemap'  => $sitemap_urls,
+			'menus'    => $menu_urls,
+			'critical' => $critical_urls,
+			'all'      => $all_urls,
 		);
 	}
 
@@ -59,7 +59,7 @@ final class Url_Discovery {
 	 * @return list<string>
 	 */
 	public function discoverSitemapUrls(): array {
-		$candidateSitemaps = array(
+		$candidate_sitemaps = array(
 			home_url( '/wp-sitemap.xml' ),       // Core WP 5.5+
 			home_url( '/sitemap_index.xml' ),    // Yoast / RankMath
 			home_url( '/sitemap.xml' ),          // Standard fallback
@@ -67,9 +67,9 @@ final class Url_Discovery {
 
 		$urls = array();
 
-		foreach ( $candidateSitemaps as $sitemapUrl ) {
+		foreach ( $candidate_sitemaps as $sitemap_url ) {
 			$response = wp_safe_remote_get(
-				$sitemapUrl,
+				$sitemap_url,
 				array(
 					'timeout'     => 8,
 					'redirection' => 3,
@@ -82,8 +82,8 @@ final class Url_Discovery {
 				continue;
 			}
 
-			$statusCode = (int) wp_remote_retrieve_response_code( $response );
-			if ( $statusCode < 200 || $statusCode >= 300 ) {
+			$status_code = (int) wp_remote_retrieve_response_code( $response );
+			if ( $status_code < 200 || $status_code >= 300 ) {
 				continue;
 			}
 
@@ -108,58 +108,58 @@ final class Url_Discovery {
 	/**
 	 * Parses an XML sitemap or sitemap index string and extracts loc tags.
 	 *
-	 * @param string $xmlContent
+	 * @param string $xml_content
 	 * @return list<string>
 	 */
-	private function parseXmlSitemap( string $xmlContent ): array {
+	private function parseXmlSitemap( string $xml_content ): array {
 		$urls = array();
 
 		// Guard against XXE attacks via LIBXML_NONET and internal error tracking
-		$prevErrors = libxml_use_internal_errors( true );
+		$prev_errors = libxml_use_internal_errors( true );
 
 		try {
-			$xml = simplexml_load_string( $xmlContent, 'SimpleXMLElement', LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING );
+			$xml = simplexml_load_string( $xml_content, 'SimpleXMLElement', LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING );
 			if ( $xml === false ) {
 				return array();
 			}
 
 			// Case 1: Sitemap Index (<sitemapindex><sitemap><loc>...</loc></sitemap></sitemapindex>)
 			if ( isset( $xml->sitemap ) ) {
-				$subSitemaps = array();
-				foreach ( $xml->sitemap as $sitemapNode ) {
-					if ( isset( $sitemapNode->loc ) ) {
-						$subSitemaps[] = (string) $sitemapNode->loc;
+				$sub_sitemaps = array();
+				foreach ( $xml->sitemap as $sitemap_node ) {
+					if ( isset( $sitemap_node->loc ) ) {
+						$sub_sitemaps[] = (string) $sitemap_node->loc;
 					}
 				}
 
 				$followed = 0;
-				$homeHost = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
-				foreach ( $subSitemaps as $subUrl ) {
+				$home_host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+				foreach ( $sub_sitemaps as $sub_url ) {
 					if ( $followed >= self::MAX_SUB_SITEMAPS ) {
 						break;
 					}
 
 					// Follow only child sitemaps on this site's own host: the scanner never contacts other servers.
-					$subHost = strtolower( (string) wp_parse_url( $subUrl, PHP_URL_HOST ) );
-					if ( $subHost === '' || $subHost !== $homeHost ) {
+					$sub_host = strtolower( (string) wp_parse_url( $sub_url, PHP_URL_HOST ) );
+					if ( $sub_host === '' || $sub_host !== $home_host ) {
 						continue;
 					}
 
-					$subResponse = wp_safe_remote_get(
-						$subUrl,
+					$sub_response = wp_safe_remote_get(
+						$sub_url,
 						array(
 							'timeout'   => 5,
 							'sslverify' => (bool) apply_filters( 'tuedion_cookie_crawler_ssl_verify', true ),
 						)
 					);
 
-					if ( ! is_wp_error( $subResponse ) && wp_remote_retrieve_response_code( $subResponse ) === 200 ) {
-						$subBody = wp_remote_retrieve_body( $subResponse );
-						$subXml  = simplexml_load_string( $subBody, 'SimpleXMLElement', LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING );
-						if ( $subXml !== false && isset( $subXml->url ) ) {
-							foreach ( $subXml->url as $urlNode ) {
-								if ( isset( $urlNode->loc ) ) {
-									$urls[] = (string) $urlNode->loc;
+					if ( ! is_wp_error( $sub_response ) && wp_remote_retrieve_response_code( $sub_response ) === 200 ) {
+						$sub_body = wp_remote_retrieve_body( $sub_response );
+						$sub_xml  = simplexml_load_string( $sub_body, 'SimpleXMLElement', LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING );
+						if ( $sub_xml !== false && isset( $sub_xml->url ) ) {
+							foreach ( $sub_xml->url as $url_node ) {
+								if ( isset( $url_node->loc ) ) {
+									$urls[] = (string) $url_node->loc;
 								}
 							}
 						}
@@ -170,15 +170,15 @@ final class Url_Discovery {
 
 			// Case 2: Direct Urlset (<urlset><url><loc>...</loc></url></urlset>)
 			if ( isset( $xml->url ) ) {
-				foreach ( $xml->url as $urlNode ) {
-					if ( isset( $urlNode->loc ) ) {
-						$urls[] = (string) $urlNode->loc;
+				foreach ( $xml->url as $url_node ) {
+					if ( isset( $url_node->loc ) ) {
+						$urls[] = (string) $url_node->loc;
 					}
 				}
 			}
 		} finally {
 			libxml_clear_errors();
-			libxml_use_internal_errors( $prevErrors );
+			libxml_use_internal_errors( $prev_errors );
 		}
 
 		return $urls;
@@ -197,7 +197,7 @@ final class Url_Discovery {
 			return array();
 		}
 
-		$homeHost = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+		$home_host = (string) wp_parse_url( home_url(), PHP_URL_HOST );
 
 		foreach ( $menus as $menu ) {
 			$items = wp_get_nav_menu_items( $menu->term_id );
@@ -215,9 +215,9 @@ final class Url_Discovery {
 					continue;
 				}
 
-				$urlHost = (string) wp_parse_url( $url, PHP_URL_HOST );
+				$url_host = (string) wp_parse_url( $url, PHP_URL_HOST );
 				// Only retain menu URLs that belong to this WordPress site
-				if ( $urlHost === '' || strcasecmp( $urlHost, $homeHost ) === 0 ) {
+				if ( $url_host === '' || strcasecmp( $url_host, $home_host ) === 0 ) {
 					$urls[] = $url;
 				}
 			}
@@ -237,18 +237,18 @@ final class Url_Discovery {
 		);
 
 		// Blog / Posts page
-		$pageForPosts = (int) get_option( 'page_for_posts' );
-		if ( $pageForPosts > 0 ) {
-			$permalink = get_permalink( $pageForPosts );
+		$page_for_posts = (int) get_option( 'page_for_posts' );
+		if ( $page_for_posts > 0 ) {
+			$permalink = get_permalink( $page_for_posts );
 			if ( $permalink ) {
 				$urls[] = $permalink;
 			}
 		}
 
 		// Privacy Policy page
-		$privacyPage = (int) get_option( 'wp_page_for_privacy_policy' );
-		if ( $privacyPage > 0 ) {
-			$permalink = get_permalink( $privacyPage );
+		$privacy_page = (int) get_option( 'wp_page_for_privacy_policy' );
+		if ( $privacy_page > 0 ) {
+			$permalink = get_permalink( $privacy_page );
 			if ( $permalink ) {
 				$urls[] = $permalink;
 			}
@@ -256,11 +256,11 @@ final class Url_Discovery {
 
 		// WooCommerce core pages if active
 		if ( function_exists( 'wc_get_page_id' ) ) {
-			$wcPages = array( 'shop', 'cart', 'checkout', 'myaccount' );
-			foreach ( $wcPages as $wcKey ) {
-				$pageId = (int) wc_get_page_id( $wcKey );
-				if ( $pageId > 0 ) {
-					$permalink = get_permalink( $pageId );
+			$wc_pages = array( 'shop', 'cart', 'checkout', 'myaccount' );
+			foreach ( $wc_pages as $wc_key ) {
+				$page_id = (int) wc_get_page_id( $wc_key );
+				if ( $page_id > 0 ) {
+					$permalink = get_permalink( $page_id );
 					if ( $permalink ) {
 						$urls[] = $permalink;
 					}
@@ -269,7 +269,7 @@ final class Url_Discovery {
 		}
 
 		// Contact page heuristics (often holds Google Maps, reCAPTCHA, form trackers)
-		$contactPages = get_posts(
+		$contact_pages = get_posts(
 			array(
 				'post_type'      => 'page',
 				'post_status'    => 'publish',
@@ -278,8 +278,8 @@ final class Url_Discovery {
 			)
 		);
 
-		foreach ( $contactPages as $cPage ) {
-			$permalink = get_permalink( $cPage->ID );
+		foreach ( $contact_pages as $c_page ) {
+			$permalink = get_permalink( $c_page->ID );
 			if ( $permalink ) {
 				$urls[] = $permalink;
 			}

@@ -132,12 +132,12 @@ final class Cache_Compatibility {
 	/**
 	 * Filter comma-separated string exclusion lists (Autoptimize).
 	 *
-	 * @param mixed $excludeStr
+	 * @param mixed $exclude_str
 	 * @return string
 	 */
-	public static function filterCommaStringExclusions( mixed $excludeStr ): string {
-		$currentStr = is_string( $excludeStr ) ? $excludeStr : '';
-		$current    = array_filter( array_map( 'trim', explode( ',', $currentStr ) ) );
+	public static function filterCommaStringExclusions( mixed $exclude_str ): string {
+		$current_str = is_string( $exclude_str ) ? $exclude_str : '';
+		$current    = array_filter( array_map( 'trim', explode( ',', $current_str ) ) );
 		$merged     = array_unique( array_merge( $current, self::EXCLUDED_PATTERNS ) );
 		return implode( ', ', $merged );
 	}
@@ -166,32 +166,32 @@ final class Cache_Compatibility {
 	 * entry stays. Runs once from Migration_Runner (schema 1.0.2) and on a fresh install.
 	 */
 	public static function removeLegacyWpRocketExclusions(): void {
-		$rocketOptions = get_option( 'wp_rocket_settings' );
-		if ( ! is_array( $rocketOptions ) ) {
+		$rocket_options = get_option( 'wp_rocket_settings' );
+		if ( ! is_array( $rocket_options ) ) {
 			return;
 		}
 
 		$dirty = false;
-		foreach ( array( 'delay_js_exclusions', 'exclude_js' ) as $listKey ) {
-			if ( ! isset( $rocketOptions[ $listKey ] ) || ! is_array( $rocketOptions[ $listKey ] ) ) {
+		foreach ( array( 'delay_js_exclusions', 'exclude_js' ) as $list_key ) {
+			if ( ! isset( $rocket_options[ $list_key ] ) || ! is_array( $rocket_options[ $list_key ] ) ) {
 				continue;
 			}
 
 			$kept = array_values(
 				array_filter(
-					$rocketOptions[ $listKey ],
+					$rocket_options[ $list_key ],
 					static fn( mixed $entry ): bool => ! in_array( $entry, self::LEGACY_ROCKET_PATTERNS, true )
 				)
 			);
 
-			if ( count( $kept ) !== count( $rocketOptions[ $listKey ] ) ) {
-				$rocketOptions[ $listKey ] = $kept;
+			if ( count( $kept ) !== count( $rocket_options[ $list_key ] ) ) {
+				$rocket_options[ $list_key ] = $kept;
 				$dirty                     = true;
 			}
 		}
 
 		if ( $dirty ) {
-			update_option( 'wp_rocket_settings', $rocketOptions );
+			update_option( 'wp_rocket_settings', $rocket_options );
 		}
 	}
 
@@ -235,19 +235,19 @@ final class Cache_Compatibility {
 
 		// 8. WP-Optimize
 		if ( function_exists( 'WP_Optimize' ) ) {
-			$wpOptimize = \WP_Optimize();
-			if ( $wpOptimize && method_exists( $wpOptimize, 'get_page_cache' ) ) {
-				$pageCache = $wpOptimize->get_page_cache();
-				if ( $pageCache && method_exists( $pageCache, 'purge' ) ) {
-					$pageCache->purge();
+			$wp_optimize = \WP_Optimize();
+			if ( $wp_optimize && method_exists( $wp_optimize, 'get_page_cache' ) ) {
+				$page_cache = $wp_optimize->get_page_cache();
+				if ( $page_cache && method_exists( $page_cache, 'purge' ) ) {
+					$page_cache->purge();
 				}
 			}
 		} elseif ( class_exists( 'WP_Optimize' ) && method_exists( 'WP_Optimize', 'instance' ) ) {
-			$wpOptimize = \WP_Optimize::instance();
-			if ( $wpOptimize && method_exists( $wpOptimize, 'get_page_cache' ) ) {
-				$pageCache = $wpOptimize->get_page_cache();
-				if ( $pageCache && method_exists( $pageCache, 'purge' ) ) {
-					$pageCache->purge();
+			$wp_optimize = \WP_Optimize::instance();
+			if ( $wp_optimize && method_exists( $wp_optimize, 'get_page_cache' ) ) {
+				$page_cache = $wp_optimize->get_page_cache();
+				if ( $page_cache && method_exists( $page_cache, 'purge' ) ) {
+					$page_cache->purge();
 				}
 			}
 		}

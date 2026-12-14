@@ -100,27 +100,27 @@ final class Crawl_Planner {
 	/**
 	 * Normalizes and filters a list of candidate URLs.
 	 *
-	 * @param list<string>         $rawUrls
+	 * @param list<string>         $raw_urls
 	 * @param array<string, mixed> $rules Options: 'max_urls' (int), 'exclude_patterns'|'exclude' (list<string>), 'include_patterns'|'include' (list<string>)
 	 * @return list<string> Clean, scoped, deduplicated URLs
 	 */
-	public function planQueue( array $rawUrls, array $rules = array() ): array {
-		$maxUrls  = (int) ( $rules['max_urls'] ?? 50 );
+	public function planQueue( array $raw_urls, array $rules = array() ): array {
+		$max_urls  = (int) ( $rules['max_urls'] ?? 50 );
 		$excludes = (array) ( $rules['exclude_patterns'] ?? $rules['exclude'] ?? array() );
 		$includes = (array) ( $rules['include_patterns'] ?? $rules['include'] ?? array() );
 
 		$base     = $this->homeUrl !== '' ? $this->homeUrl : home_url();
-		$baseHost = (string) wp_parse_url( $base, PHP_URL_HOST );
+		$base_host = (string) wp_parse_url( $base, PHP_URL_HOST );
 
 		$valid = array();
 
-		foreach ( $rawUrls as $url ) {
+		foreach ( $raw_urls as $url ) {
 			$normalized = $this->normalizeUrl( $url );
 			if ( $normalized === null ) {
 				continue;
 			}
 
-			if ( ! $this->isSameHost( $normalized, $baseHost ) ) {
+			if ( ! $this->isSameHost( $normalized, $base_host ) ) {
 				continue;
 			}
 
@@ -142,7 +142,7 @@ final class Crawl_Planner {
 
 			$valid[ $normalized ] = true;
 
-			if ( count( $valid ) >= $maxUrls ) {
+			if ( count( $valid ) >= $max_urls ) {
 				break;
 			}
 		}
@@ -153,30 +153,30 @@ final class Crawl_Planner {
 	/**
 	 * Extracts internal links from an HTML response body for depth-based discovery.
 	 *
-	 * @param string $htmlContent
-	 * @param string $parentUrl
+	 * @param string $html_content
+	 * @param string $parent_url
 	 * @return list<string>
 	 */
-	public function extractInternalLinks( string $htmlContent, string $parentUrl ): array {
-		if ( empty( $htmlContent ) ) {
+	public function extractInternalLinks( string $html_content, string $parent_url ): array {
+		if ( empty( $html_content ) ) {
 			return array();
 		}
 
 		$base     = $this->homeUrl !== '' ? $this->homeUrl : home_url();
-		$baseHost = (string) wp_parse_url( $base, PHP_URL_HOST );
+		$base_host = (string) wp_parse_url( $base, PHP_URL_HOST );
 
 		$found = array();
 
 		// Match href="..."
-		if ( preg_match_all( '/<a\s+[^>]*?href=["\']([^"\']+)["\']/i', $htmlContent, $matches ) ) {
+		if ( preg_match_all( '/<a\s+[^>]*?href=["\']([^"\']+)["\']/i', $html_content, $matches ) ) {
 			foreach ( $matches[1] as $href ) {
 				$href = trim( $href );
 				if ( $href === '' || $href === '#' || str_starts_with( $href, 'javascript:' ) || str_starts_with( $href, 'mailto:' ) || str_starts_with( $href, 'tel:' ) ) {
 					continue;
 				}
 
-				$resolved = $this->resolveRelativeUrl( $href, $parentUrl );
-				if ( $resolved !== null && $this->isSameHost( $resolved, $baseHost ) && ! $this->isForbidden( $resolved ) && ! $this->hasStaticExtension( $resolved ) ) {
+				$resolved = $this->resolveRelativeUrl( $href, $parent_url );
+				if ( $resolved !== null && $this->isSameHost( $resolved, $base_host ) && ! $this->isForbidden( $resolved ) && ! $this->hasStaticExtension( $resolved ) ) {
 					$found[ $this->normalizeUrl( $resolved ) ?? $resolved ] = true;
 				}
 			}
@@ -204,24 +204,24 @@ final class Crawl_Planner {
 		$path = $parsed['path'] ?? '/';
 
 		// Filter and strip tracking query parameters
-		$queryStr = '';
+		$query_str = '';
 		if ( ! empty( $parsed['query'] ) ) {
-			parse_str( $parsed['query'], $queryArgs );
-			foreach ( self::STRIPPED_QUERY_ARGS as $stripKey ) {
-				unset( $queryArgs[ $stripKey ] );
+			parse_str( $parsed['query'], $query_args );
+			foreach ( self::STRIPPED_QUERY_ARGS as $strip_key ) {
+				unset( $query_args[ $strip_key ] );
 			}
-			if ( ! empty( $queryArgs ) ) {
-				ksort( $queryArgs );
-				$queryStr = '?' . http_build_query( $queryArgs );
+			if ( ! empty( $query_args ) ) {
+				ksort( $query_args );
+				$query_str = '?' . http_build_query( $query_args );
 			}
 		}
 
-		return $scheme . '://' . $host . $port . $path . $queryStr;
+		return $scheme . '://' . $host . $port . $path . $query_str;
 	}
 
-	private function isSameHost( string $url, string $expectedHost ): bool {
-		$urlHost = (string) wp_parse_url( $url, PHP_URL_HOST );
-		return strcasecmp( $urlHost, $expectedHost ) === 0;
+	private function isSameHost( string $url, string $expected_host ): bool {
+		$url_host = (string) wp_parse_url( $url, PHP_URL_HOST );
+		return strcasecmp( $url_host, $expected_host ) === 0;
 	}
 
 	private function isForbidden( string $url ): bool {
@@ -252,8 +252,8 @@ final class Crawl_Planner {
 	private function matchesRuleSet( string $url, array $rules ): bool {
 		$path = (string) wp_parse_url( $url, PHP_URL_PATH );
 
-		foreach ( $rules as $rawRule ) {
-			$rule = trim( $rawRule );
+		foreach ( $rules as $raw_rule ) {
+			$rule = trim( $raw_rule );
 			if ( $rule === '' ) {
 				continue;
 			}
@@ -281,19 +281,19 @@ final class Crawl_Planner {
 	/**
 	 * Resolves a relative URL against a parent base URL.
 	 */
-	private function resolveRelativeUrl( string $relative, string $baseUrl ): ?string {
+	private function resolveRelativeUrl( string $relative, string $base_url ): ?string {
 		if ( str_starts_with( $relative, 'http://' ) || str_starts_with( $relative, 'https://' ) ) {
 			return $relative;
 		}
 
-		$parsedParent = wp_parse_url( $baseUrl );
-		if ( $parsedParent === false || empty( $parsedParent['host'] ) ) {
+		$parsed_parent = wp_parse_url( $base_url );
+		if ( $parsed_parent === false || empty( $parsed_parent['host'] ) ) {
 			return null;
 		}
 
-		$scheme = $parsedParent['scheme'] ?? 'https';
-		$host   = $parsedParent['host'];
-		$port   = isset( $parsedParent['port'] ) ? ':' . $parsedParent['port'] : '';
+		$scheme = $parsed_parent['scheme'] ?? 'https';
+		$host   = $parsed_parent['host'];
+		$port   = isset( $parsed_parent['port'] ) ? ':' . $parsed_parent['port'] : '';
 		$base   = $scheme . '://' . $host . $port;
 
 		// Protocol-relative (//example.com/foo)
@@ -307,8 +307,8 @@ final class Crawl_Planner {
 		}
 
 		// Path-relative (sub/page.html)
-		$parentPath = $parsedParent['path'] ?? '/';
-		$dir        = dirname( $parentPath );
+		$parent_path = $parsed_parent['path'] ?? '/';
+		$dir        = dirname( $parent_path );
 		if ( $dir === '\\' || $dir === '.' ) {
 			$dir = '/';
 		}

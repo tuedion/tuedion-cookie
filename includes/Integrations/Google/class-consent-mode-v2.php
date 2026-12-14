@@ -49,90 +49,90 @@ final class Consent_Mode_V2 {
 		}
 
 		$settings    = Repository::getSettings();
-		$gcmSettings = $settings['gcm'] ?? Defaults::get()['gcm'];
-		$mapping     = Gcm_Mapping::getActiveMapping( $gcmSettings );
+		$gcm_settings = $settings['gcm'] ?? Defaults::get()['gcm'];
+		$mapping     = Gcm_Mapping::getActiveMapping( $gcm_settings );
 
 		// Check if visitor already has a valid consent cookie from a previous session (Early Restore)
-		$cookieName      = isset( $settings['cookie']['name'] ) ? (string) $settings['cookie']['name'] : 'cc_cookie';
-		$currentRevision = (int) ( $settings['revision'] ?? 1 );
+		$cookie_name      = isset( $settings['cookie']['name'] ) ? (string) $settings['cookie']['name'] : 'cc_cookie';
+		$current_revision = (int) ( $settings['revision'] ?? 1 );
 
-		$defaultStates = array();
+		$default_states = array();
 		foreach ( $mapping as $signal => $category ) {
 			if ( $category === 'necessary' || $signal === Gcm_Mapping::SIGNAL_SECURITY_STORAGE ) {
-				$defaultStates[ $signal ] = 'granted';
+				$default_states[ $signal ] = 'granted';
 			} else {
 				// Page-cache immunity: Non-essential signals default to denied in server HTML
 				// Valid returning visitor consent is restored early in browser JS
-				$defaultStates[ $signal ] = 'denied';
+				$default_states[ $signal ] = 'denied';
 			}
 		}
 
 		// Wait for update timeout (default 500ms)
-		$waitForUpdate                    = max( 100, min( 5000, (int) ( $gcmSettings['wait_for_update'] ?? 500 ) ) );
-		$defaultStates['wait_for_update'] = $waitForUpdate;
+		$wait_for_update                    = max( 100, min( 5000, (int) ( $gcm_settings['wait_for_update'] ?? 500 ) ) );
+		$default_states['wait_for_update'] = $wait_for_update;
 
-		$adsDataRedaction = ! empty( $gcmSettings['ads_data_redaction'] );
-		$urlPassthrough   = ! empty( $gcmSettings['url_passthrough'] );
-		$debugMode        = ! empty( $settings['advanced']['debug_mode'] );
+		$ads_data_redaction = ! empty( $gcm_settings['ads_data_redaction'] );
+		$url_passthrough   = ! empty( $gcm_settings['url_passthrough'] );
+		$debug_mode        = ! empty( $settings['advanced']['debug_mode'] );
 
-		$clientConfig = array(
+		$client_config = array(
 			'enabled'          => true,
 			'mapping'          => $mapping,
-			'debug'            => $debugMode,
-			'adsDataRedaction' => $adsDataRedaction,
-			'urlPassthrough'   => $urlPassthrough,
-			'cookieName'       => $cookieName,
-			'revision'         => $currentRevision,
+			'debug'            => $debug_mode,
+			'adsDataRedaction' => $ads_data_redaction,
+			'urlPassthrough'   => $url_passthrough,
+			'cookieName'       => $cookie_name,
+			'revision'         => $current_revision,
 		);
 
 		// Format early inline JavaScript
-		$jsonStates        = (string) wp_json_encode( $defaultStates, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
-		$jsonConfig        = (string) wp_json_encode( $clientConfig, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
-		$jsonMapping       = (string) wp_json_encode( $mapping, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
-		$escapedCookieName = esc_js( $cookieName );
+		$json_states        = (string) wp_json_encode( $default_states, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
+		$json_config        = (string) wp_json_encode( $client_config, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
+		$json_mapping       = (string) wp_json_encode( $mapping, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
+		$escaped_cookie_name = esc_js( $cookie_name );
 
-		$inlineJs  = "window.dataLayer = window.dataLayer || [];\n";
-		$inlineJs .= "function gtag(){dataLayer.push(arguments);}\n";
-		$inlineJs .= "gtag('consent', 'default', {$jsonStates});\n";
+		$inline_js  = "window.dataLayer = window.dataLayer || [];\n";
+		$inline_js .= "function gtag(){dataLayer.push(arguments);}\n";
+		$inline_js .= "gtag('consent', 'default', {$json_states});\n";
 
-		if ( $adsDataRedaction ) {
-			$inlineJs .= "gtag('set', 'ads_data_redaction', true);\n";
+		if ( $ads_data_redaction ) {
+			$inline_js .= "gtag('set', 'ads_data_redaction', true);\n";
 		}
 
-		if ( $urlPassthrough ) {
-			$inlineJs .= "gtag('set', 'url_passthrough', true);\n";
+		if ( $url_passthrough ) {
+			$inline_js .= "gtag('set', 'url_passthrough', true);\n";
 		}
 
-		$inlineJs .= "window.tuedionGcmConfig = {$jsonConfig};\n";
+		$inline_js .= "window.tuedionGcmConfig = {$json_config};\n";
 
 		// Zero-latency early consent hydration for returning visitors
-		$inlineJs .= "(function(){\n";
-		$inlineJs .= "    try {\n";
-		$inlineJs .= '        var c = document.cookie.match(/(?:^|; )\\s*' . $escapedCookieName . "\\s*=\\s*([^;]+)/);\n";
-		$inlineJs .= "        var raw = c ? decodeURIComponent(c[1]) : (window.localStorage ? window.localStorage.getItem('" . $escapedCookieName . "') : null);\n";
-		$inlineJs .= "        if (raw) {\n";
-		$inlineJs .= "            var p = JSON.parse(raw);\n";
-		$inlineJs .= '            if (p && Array.isArray(p.categories) && (p.revision === undefined || p.revision === ' . $currentRevision . ")) {\n";
-		$inlineJs .= "                var u = {};\n";
-		$inlineJs .= "                var m = {$jsonMapping};\n";
-		$inlineJs .= "                for (var s in m) {\n";
-		$inlineJs .= "                    var cat = m[s];\n";
-		$inlineJs .= "                    u[s] = (cat === 'necessary' || s === 'security_storage' || p.categories.indexOf(cat) !== -1) ? 'granted' : 'denied';\n";
-		$inlineJs .= "                }\n";
-		$inlineJs .= "                gtag('consent', 'update', u);\n";
-		$inlineJs .= "                window.dataLayer.push({event: 'tuedion_consent_update', source_event: 'early_head_restore', tuedion_accepted_categories: p.categories, consent_signals: u});\n";
-		$inlineJs .= "            }\n";
-		$inlineJs .= "        }\n";
-		$inlineJs .= "    } catch (e) {}\n";
-		$inlineJs .= "})();\n";
+		$inline_js .= "(function(){\n";
+		$inline_js .= "    try {\n";
+		$inline_js .= '        var c = document.cookie.match(/(?:^|; )\\s*' . $escaped_cookie_name . "\\s*=\\s*([^;]+)/);\n";
+		$inline_js .= "        var raw = c ? decodeURIComponent(c[1]) : (window.localStorage ? window.localStorage.getItem('" . $escaped_cookie_name . "') : null);\n";
+		$inline_js .= "        if (raw) {\n";
+		$inline_js .= "            var p = JSON.parse(raw);\n";
+		$inline_js .= '            if (p && Array.isArray(p.categories) && (p.revision === undefined || p.revision === ' . $current_revision . ")) {\n";
+		$inline_js .= "                var u = {};\n";
+		$inline_js .= "                var m = {$json_mapping};\n";
+		$inline_js .= "                for (var s in m) {\n";
+		$inline_js .= "                    var cat = m[s];\n";
+		$inline_js .= "                    u[s] = (cat === 'necessary' || s === 'security_storage' || p.categories.indexOf(cat) !== -1) ? 'granted' : 'denied';\n";
+		$inline_js .= "                }\n";
+		$inline_js .= "                gtag('consent', 'update', u);\n";
+		$inline_js .= "                window.dataLayer.push({event: 'tuedion_consent_update', source_event: 'early_head_restore', tuedion_accepted_categories: p.categories, consent_signals: u});\n";
+		$inline_js .= "            }\n";
+		$inline_js .= "        }\n";
+		$inline_js .= "    } catch (e) {}\n";
+		$inline_js .= "})();\n";
 
-		if ( $debugMode ) {
-			$inlineJs .= "console.log('[Tuedion Cookie] GCM v2 Early Default State Injected (Cache-Immune Denied Default):', {$jsonStates});\n";
+		if ( $debug_mode ) {
+			$inline_js .= "console.log('[Tuedion Cookie] GCM v2 Early Default State Injected (Cache-Immune Denied Default):', {$json_states});\n";
 		}
 
 		// Output script tag with Cloudflare and PageSpeed immunity attributes using core function
 		wp_print_inline_script_tag(
-			$inlineJs,
+			$inline_js,
 			array(
 				'id'                      => 'tuedion-cookie-gcm-default',
 				'data-cfasync'            => 'false',
@@ -145,22 +145,22 @@ final class Consent_Mode_V2 {
 	/**
 	 * Inspect existing cookie for returning visitor consent state with revision validation.
 	 *
-	 * @param string $cookieName
-	 * @param int    $currentRevision
+	 * @param string $cookie_name
+	 * @param int    $current_revision
 	 * @return array<string, mixed>|null
 	 */
-	public static function getExistingCookieConsent( string $cookieName, int $currentRevision = 1 ): ?array {
-		if ( empty( $_COOKIE[ $cookieName ] ) ) {
+	public static function getExistingCookieConsent( string $cookie_name, int $current_revision = 1 ): ?array {
+		if ( empty( $_COOKIE[ $cookie_name ] ) ) {
 			return null;
 		}
 
-		$raw     = sanitize_text_field( wp_unslash( (string) $_COOKIE[ $cookieName ] ) );
+		$raw     = sanitize_text_field( wp_unslash( (string) $_COOKIE[ $cookie_name ] ) );
 		$decoded = json_decode( $raw, true );
 
 		if ( is_array( $decoded ) && isset( $decoded['categories'] ) && is_array( $decoded['categories'] ) ) {
 			// Validate revision
-			$cookieRevision = isset( $decoded['revision'] ) ? (int) $decoded['revision'] : 1;
-			if ( $cookieRevision !== $currentRevision ) {
+			$cookie_revision = isset( $decoded['revision'] ) ? (int) $decoded['revision'] : 1;
+			if ( $cookie_revision !== $current_revision ) {
 				return null;
 			}
 

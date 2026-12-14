@@ -55,14 +55,14 @@ final class Gcm_Mapping {
 	/**
 	 * Get active signal-to-category mapping from settings or defaults.
 	 *
-	 * @param array<string, mixed>|null $gcmSettings Custom GCM settings or null to fetch from repository.
+	 * @param array<string, mixed>|null $gcm_settings Custom GCM settings or null to fetch from repository.
 	 * @return array<string, string>
 	 */
-	public static function getActiveMapping( ?array $gcmSettings = null ): array {
+	public static function getActiveMapping( ?array $gcm_settings = null ): array {
 		$defaults = self::getDefaultMapping();
 
-		if ( $gcmSettings !== null && isset( $gcmSettings['mapping'] ) && is_array( $gcmSettings['mapping'] ) ) {
-			$mapping = array_merge( $defaults, $gcmSettings['mapping'] );
+		if ( $gcm_settings !== null && isset( $gcm_settings['mapping'] ) && is_array( $gcm_settings['mapping'] ) ) {
+			$mapping = array_merge( $defaults, $gcm_settings['mapping'] );
 		} else {
 			$settings = \Tuedion\CookieConsent\Settings\Repository::getSettings();
 			$custom   = $settings['gcm']['mapping'] ?? array();

@@ -37,13 +37,13 @@ final class Site_Kit_Detector {
 		}
 
 		// Site Kit stores module settings in options
-		$analyticsSettings = get_option( 'googlesitekit_analytics-4_settings' );
-		if ( is_array( $analyticsSettings ) && ! empty( $analyticsSettings['consentModeEnabled'] ) ) {
+		$analytics_settings = get_option( 'googlesitekit_analytics-4_settings' );
+		if ( is_array( $analytics_settings ) && ! empty( $analytics_settings['consentModeEnabled'] ) ) {
 			return true;
 		}
 
-		$coreSettings = get_option( 'googlesitekit_consent_mode_settings' );
-		if ( is_array( $coreSettings ) && ! empty( $coreSettings['enabled'] ) ) {
+		$core_settings = get_option( 'googlesitekit_consent_mode_settings' );
+		if ( is_array( $core_settings ) && ! empty( $core_settings['enabled'] ) ) {
 			return true;
 		}
 
@@ -58,13 +58,13 @@ final class Site_Kit_Detector {
 	public static function getDiagnostics(): array {
 		$active     = self::isSiteKitActive();
 		$version    = defined( 'GOOGLESITEKIT_VERSION' ) ? (string) GOOGLESITEKIT_VERSION : 'Not Active';
-		$siteKitGcm = self::isSiteKitConsentModeEnabled();
+		$site_kit_gcm = self::isSiteKitConsentModeEnabled();
 
-		$hasDuplicateRisk = $active && $siteKitGcm;
-		$warningMessage   = '';
+		$has_duplicate_risk = $active && $site_kit_gcm;
+		$warning_message   = '';
 
-		if ( $hasDuplicateRisk ) {
-			$warningMessage = __(
+		if ( $has_duplicate_risk ) {
+			$warning_message = __(
 				'Both Tuedion Cookie and Google Site Kit have Google Consent Mode enabled. To avoid duplicate default states and timing conflicts, disable Consent Mode in Google Site Kit settings (Site Kit > Settings > Analytics > Consent Mode).',
 				'tuedion-cookie'
 			);
@@ -73,9 +73,9 @@ final class Site_Kit_Detector {
 		return array(
 			'active'               => $active,
 			'version'              => $version,
-			'consent_mode_enabled' => $siteKitGcm,
-			'has_duplicate_risk'   => $hasDuplicateRisk,
-			'warning_message'      => $warningMessage,
+			'consent_mode_enabled' => $site_kit_gcm,
+			'has_duplicate_risk'   => $has_duplicate_risk,
+			'warning_message'      => $warning_message,
 		);
 	}
 }

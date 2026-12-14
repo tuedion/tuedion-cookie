@@ -63,14 +63,14 @@ final class Elementor_Adapter {
 		}
 
 		if ( class_exists( '\Elementor\Plugin' ) ) {
-			$elementorEditing = false;
+			$elementor_editing = false;
 			try {
-				$elementorEditing = \Elementor\Plugin::$instance->editor->is_edit_mode() || \Elementor\Plugin::$instance->preview->is_preview_mode();
+				$elementor_editing = \Elementor\Plugin::$instance->editor->is_edit_mode() || \Elementor\Plugin::$instance->preview->is_preview_mode();
 			} catch ( \Throwable ) {
 				// Ignore if Elementor internal classes aren't ready
-				$elementorEditing = false;
+				$elementor_editing = false;
 			}
-			if ( $elementorEditing ) {
+			if ( $elementor_editing ) {
 				return $content;
 			}
 		}
@@ -95,7 +95,7 @@ final class Elementor_Adapter {
 
 		// Elementor popup/show and video click bridge — waits for jQuery safely
 		// and intercepts video overlay clicks in capture phase before Elementor creates/plays YouTube.
-		$bridgeScript = '
+		$bridge_script = '
         (function() {
             function isCategoryAccepted(cat) {
                 return window.CookieConsent && typeof window.CookieConsent.acceptedCategory === "function" && window.CookieConsent.acceptedCategory(cat);
@@ -140,6 +140,6 @@ final class Elementor_Adapter {
             }
         })();';
 
-		wp_add_inline_script( 'tuedion-cookie-bootstrap', $bridgeScript );
+		wp_add_inline_script( 'tuedion-cookie-bootstrap', $bridge_script );
 	}
 }

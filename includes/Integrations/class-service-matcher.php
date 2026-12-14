@@ -25,25 +25,25 @@ final class Service_Matcher {
 
 		// 1. Check SRC URL first (Highest confidence signal: +40)
 		if ( $src !== '' ) {
-			$srcHost      = (string) wp_parse_url( $src, PHP_URL_HOST );
-			$srcPath      = (string) wp_parse_url( $src, PHP_URL_PATH );
-			$srcHostLower = strtolower( $srcHost );
+			$src_host      = (string) wp_parse_url( $src, PHP_URL_HOST );
+			$src_path      = (string) wp_parse_url( $src, PHP_URL_PATH );
+			$src_host_lower = strtolower( $src_host );
 
-			if ( $srcHostLower !== '' ) {
+			if ( $src_host_lower !== '' ) {
 				foreach ( $services as $service ) {
 					foreach ( $service->domains as $domain ) {
-						$domainLower = strtolower( $domain );
-						$hostMatches = ( $srcHostLower === $domainLower || str_ends_with( $srcHostLower, '.' . $domainLower ) );
+						$domain_lower = strtolower( $domain );
+						$host_matches = ( $src_host_lower === $domain_lower || str_ends_with( $src_host_lower, '.' . $domain_lower ) );
 
-						if ( $hostMatches ) {
+						if ( $host_matches ) {
 							// If script has specific path patterns, check them
 							if ( ! empty( $service->scriptPatterns ) ) {
-								foreach ( $service->scriptPatterns as $pathPat ) {
-									if ( str_contains( $srcPath, $pathPat ) ) {
+								foreach ( $service->scriptPatterns as $path_pat ) {
+									if ( str_contains( $src_path, $path_pat ) ) {
 										return array(
 											'service' => $service,
 											'evidence_type' => 'script_url',
-											'matched_value' => $srcHostLower . $pathPat,
+											'matched_value' => $src_host_lower . $path_pat,
 											'weight'  => 40,
 										);
 									}
@@ -52,7 +52,7 @@ final class Service_Matcher {
 								return array(
 									'service'       => $service,
 									'evidence_type' => 'script_domain',
-									'matched_value' => $srcHostLower,
+									'matched_value' => $src_host_lower,
 									'weight'        => 40,
 								);
 							}
@@ -64,10 +64,10 @@ final class Service_Matcher {
 
 		// 2. Check WP Handle (+15 weight)
 		if ( $handle !== '' ) {
-			$handleLower = strtolower( $handle );
+			$handle_lower = strtolower( $handle );
 			foreach ( $services as $service ) {
 				foreach ( $service->wpHandles as $h ) {
-					if ( $handleLower === strtolower( $h ) ) {
+					if ( $handle_lower === strtolower( $h ) ) {
 						return array(
 							'service'       => $service,
 							'evidence_type' => 'wp_handle',
@@ -93,9 +93,9 @@ final class Service_Matcher {
 			return null;
 		}
 
-		$srcHost = strtolower( (string) wp_parse_url( $src, PHP_URL_HOST ) );
-		$srcPath = (string) wp_parse_url( $src, PHP_URL_PATH );
-		if ( $srcHost === '' ) {
+		$src_host = strtolower( (string) wp_parse_url( $src, PHP_URL_HOST ) );
+		$src_path = (string) wp_parse_url( $src, PHP_URL_PATH );
+		if ( $src_host === '' ) {
 			return null;
 		}
 
@@ -107,17 +107,17 @@ final class Service_Matcher {
 			}
 
 			foreach ( $service->domains as $domain ) {
-				$domainLower = strtolower( $domain );
-				$hostMatches = ( $srcHost === $domainLower || str_ends_with( $srcHost, '.' . $domainLower ) );
+				$domain_lower = strtolower( $domain );
+				$host_matches = ( $src_host === $domain_lower || str_ends_with( $src_host, '.' . $domain_lower ) );
 
-				if ( $hostMatches ) {
+				if ( $host_matches ) {
 					if ( ! empty( $service->iframePatterns ) ) {
 						foreach ( $service->iframePatterns as $pat ) {
-							$patLower = strtolower( $pat );
-							if ( str_contains( $patLower, '/' ) ) {
-								[$expectedHost, $expectedPath] = explode( '/', $patLower, 2 );
-								if ( ( $srcHost === $expectedHost || str_ends_with( $srcHost, '.' . $expectedHost ) )
-									&& str_contains( $srcPath, $expectedPath ) ) {
+							$pat_lower = strtolower( $pat );
+							if ( str_contains( $pat_lower, '/' ) ) {
+								[$expected_host, $expected_path] = explode( '/', $pat_lower, 2 );
+								if ( ( $src_host === $expected_host || str_ends_with( $src_host, '.' . $expected_host ) )
+									&& str_contains( $src_path, $expected_path ) ) {
 									return array(
 										'service'       => $service,
 										'evidence_type' => 'iframe_embed',
@@ -125,7 +125,7 @@ final class Service_Matcher {
 										'weight'        => 40,
 									);
 								}
-							} elseif ( $srcHost === $patLower || str_ends_with( $srcHost, '.' . $patLower ) ) {
+							} elseif ( $src_host === $pat_lower || str_ends_with( $src_host, '.' . $pat_lower ) ) {
 								return array(
 									'service'       => $service,
 									'evidence_type' => 'iframe_domain',
@@ -152,11 +152,11 @@ final class Service_Matcher {
 	/**
 	 * Match inline code snippets against known tracking signatures.
 	 *
-	 * @param string $inlineCode
+	 * @param string $inline_code
 	 * @return array{service: Service_Definition, evidence_type: string, matched_value: string, weight: int}|null
 	 */
-	public static function matchInline( string $inlineCode ): ?array {
-		if ( $inlineCode === '' ) {
+	public static function matchInline( string $inline_code ): ?array {
+		if ( $inline_code === '' ) {
 			return null;
 		}
 
@@ -164,7 +164,7 @@ final class Service_Matcher {
 
 		foreach ( $services as $service ) {
 			foreach ( $service->inlinePatterns as $pattern ) {
-				if ( str_contains( $inlineCode, $pattern ) ) {
+				if ( str_contains( $inline_code, $pattern ) ) {
 					return array(
 						'service'       => $service,
 						'evidence_type' => 'inline_signature',

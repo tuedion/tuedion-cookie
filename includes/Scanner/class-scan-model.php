@@ -83,41 +83,41 @@ final class Scan_Model {
 	 * @param array<string, mixed> $data
 	 */
 	public static function fromArray( array $data ): self {
-		$rawDiscovered   = (array) ( $data['discovered_urls'] ?? array() );
-		$cleanDiscovered = array();
-		foreach ( $rawDiscovered as $u ) {
+		$raw_discovered   = (array) ( $data['discovered_urls'] ?? array() );
+		$clean_discovered = array();
+		foreach ( $raw_discovered as $u ) {
 			if ( is_string( $u ) ) {
 				$clean = esc_url_raw( trim( $u ) );
 				if ( $clean !== '' ) {
-					$cleanDiscovered[] = $clean;
+					$clean_discovered[] = $clean;
 				}
 			}
 		}
 
-		$rawScanned   = (array) ( $data['scanned_urls'] ?? array() );
-		$cleanScanned = array();
-		foreach ( $rawScanned as $u ) {
+		$raw_scanned   = (array) ( $data['scanned_urls'] ?? array() );
+		$clean_scanned = array();
+		foreach ( $raw_scanned as $u ) {
 			if ( is_string( $u ) ) {
 				$clean = esc_url_raw( trim( $u ) );
 				if ( $clean !== '' ) {
-					$cleanScanned[] = $clean;
+					$clean_scanned[] = $clean;
 				}
 			}
 		}
 
-		$rawSettings   = (array) ( $data['settings'] ?? array() );
-		$cleanSettings = array();
-		foreach ( $rawSettings as $k => $v ) {
+		$raw_settings   = (array) ( $data['settings'] ?? array() );
+		$clean_settings = array();
+		foreach ( $raw_settings as $k => $v ) {
 			$ck = sanitize_key( (string) $k );
 			if ( $ck === '' ) {
 				continue;
 			}
 			if ( is_bool( $v ) ) {
-				$cleanSettings[ $ck ] = $v;
+				$clean_settings[ $ck ] = $v;
 			} elseif ( is_numeric( $v ) ) {
-				$cleanSettings[ $ck ] = (int) $v;
+				$clean_settings[ $ck ] = (int) $v;
 			} elseif ( is_string( $v ) ) {
-				$cleanSettings[ $ck ] = sanitize_text_field( $v );
+				$clean_settings[ $ck ] = sanitize_text_field( $v );
 			}
 		}
 
@@ -128,14 +128,14 @@ final class Scan_Model {
 			startedAt: sanitize_text_field( (string) ( $data['started_at'] ?? current_time( 'mysql' ) ) ),
 			completedAt: isset( $data['completed_at'] ) ? sanitize_text_field( (string) $data['completed_at'] ) : null,
 			durationSeconds: max( 0, (int) ( $data['duration_seconds'] ?? 0 ) ),
-			discoveredUrls: $cleanDiscovered,
-			scannedUrls: $cleanScanned,
+			discoveredUrls: $clean_discovered,
+			scannedUrls: $clean_scanned,
 			failedUrls: (array) ( $data['failed_urls'] ?? array() ),
 			detectedServices: (array) ( $data['detected_services'] ?? array() ),
 			detectedCookies: (array) ( $data['detected_cookies'] ?? array() ),
 			unknownResources: (array) ( $data['unknown_resources'] ?? array() ),
 			diff: (array) ( $data['diff'] ?? array() ),
-			settings: $cleanSettings
+			settings: $clean_settings
 		);
 	}
 

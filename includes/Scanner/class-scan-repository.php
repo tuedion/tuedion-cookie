@@ -23,10 +23,10 @@ final class Scan_Repository {
 	 * Persist a completed or in-progress scan run.
 	 */
 	public static function saveScan( Scan_Model $scan ): void {
-		$scanArray = $scan->toArray();
+		$scan_array = $scan->toArray();
 
 		// 1. Save latest scan results (non-autoloaded)
-		update_option( self::OPTION_LATEST, $scanArray, false );
+		update_option( self::OPTION_LATEST, $scan_array, false );
 
 		// 2. Append to scan history if completed or failed
 		if ( in_array( $scan->status, array( Scan_Model::STATUS_COMPLETED, Scan_Model::STATUS_FAILED ), true ) ) {
@@ -107,9 +107,9 @@ final class Scan_Repository {
 	 * Save a manual override for a service or unknown resource.
 	 *
 	 * @param string               $key Resource or service identifier
-	 * @param array<string, mixed> $overrideData e.g. ['action' => 'ignore', 'category' => 'analytics', 'notes' => '...']
+	 * @param array<string, mixed> $override_data e.g. ['action' => 'ignore', 'category' => 'analytics', 'notes' => '...']
 	 */
-	public static function setManualOverride( string $key, array $overrideData ): void {
+	public static function setManualOverride( string $key, array $override_data ): void {
 		$key = sanitize_key( $key );
 		if ( $key === '' ) {
 			return;
@@ -118,7 +118,7 @@ final class Scan_Repository {
 		$overrides         = self::getManualOverrides();
 		$overrides[ $key ] = array_merge(
 			$overrides[ $key ] ?? array(),
-			$overrideData,
+			$override_data,
 			array(
 				'updated_at' => current_time( 'mysql' ),
 			)
@@ -156,9 +156,9 @@ final class Scan_Repository {
 		}
 
 		// Apply to detected services
-		foreach ( $detectedServices as $sId => &$svc ) {
-			if ( isset( $overrides[ $sId ] ) ) {
-				$ov = $overrides[ $sId ];
+		foreach ( $detectedServices as $s_id => &$svc ) {
+			if ( isset( $overrides[ $s_id ] ) ) {
+				$ov = $overrides[ $s_id ];
 				if ( ! empty( $ov['category'] ) ) {
 					$svc['category']        = sanitize_key( $ov['category'] );
 					$svc['manual_override'] = true;
@@ -171,7 +171,7 @@ final class Scan_Repository {
 		unset( $svc );
 
 		// Apply to unknown resources (filter ignored or mapped)
-		$cleanUnknowns = array();
+		$clean_unknowns = array();
 		foreach ( $unknownResources as $res ) {
 			$id = sanitize_key( (string) ( $res['identifier'] ?? $res['domain'] ?? '' ) );
 			if ( isset( $overrides[ $id ] ) ) {
@@ -180,12 +180,12 @@ final class Scan_Repository {
 					continue; // Skipped per admin choice
 				}
 			}
-			$cleanUnknowns[] = $res;
+			$clean_unknowns[] = $res;
 		}
 
 		return array(
 			'services' => $detectedServices,
-			'unknowns' => $cleanUnknowns,
+			'unknowns' => $clean_unknowns,
 		);
 	}
 }

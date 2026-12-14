@@ -705,9 +705,9 @@ final class Service_Registry {
 			'google_recaptcha' => 'google-recaptcha',
 		);
 
-		$targetId = $aliases[ $id ] ?? null;
-		if ( $targetId !== null && isset( $all[ $targetId ] ) ) {
-			return $all[ $targetId ];
+		$target_id = $aliases[ $id ] ?? null;
+		if ( $target_id !== null && isset( $all[ $target_id ] ) ) {
+			return $all[ $target_id ];
 		}
 
 		return null;

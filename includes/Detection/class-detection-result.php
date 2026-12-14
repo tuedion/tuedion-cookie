@@ -70,8 +70,8 @@ final class Detection_Result {
 		$score = $this->getConfidenceScore();
 		$tier  = Confidence_Scorer::getLevel( $score );
 
-		$evidenceExport = array_map( static fn( Evidence $e ) => $e->toArray(), $this->evidence );
-		$sourcesExport  = array_map( static fn( Evidence $e ) => $e->label, $this->evidence );
+		$evidence_export = array_map( static fn( Evidence $e ) => $e->toArray(), $this->evidence );
+		$sources_export  = array_map( static fn( Evidence $e ) => $e->label, $this->evidence );
 
 		return array(
 			'id'               => $this->id,
@@ -85,9 +85,9 @@ final class Detection_Result {
 			'confidence_tier'  => $tier['level'],
 			'confidence_label' => $tier['label'],
 			'badge_class'      => $tier['badge_class'],
-			'evidence'         => $evidenceExport,
-			'source'           => ! empty( $sourcesExport[0] ) ? $sourcesExport[0] : $this->name,
-			'sources'          => $sourcesExport,
+			'evidence'         => $evidence_export,
+			'source'           => ! empty( $sources_export[0] ) ? $sources_export[0] : $this->name,
+			'sources'          => $sources_export,
 		);
 	}
 }

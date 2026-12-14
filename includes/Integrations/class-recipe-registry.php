@@ -68,17 +68,17 @@ final class Recipe_Registry {
 	/**
 	 * Resolve effective category for a service ID, respecting user-customized category assignments.
 	 *
-	 * @param string $serviceId
-	 * @param string $defaultCategory
+	 * @param string $service_id
+	 * @param string $default_category
 	 * @return string
 	 */
-	public static function resolveServiceCategory( string $serviceId, string $defaultCategory ): string {
+	public static function resolveServiceCategory( string $service_id, string $default_category ): string {
 		$settings           = Repository::getSettings();
-		$configuredServices = $settings['services'] ?? array();
+		$configured_services = $settings['services'] ?? array();
 
-		if ( is_array( $configuredServices ) ) {
-			foreach ( $configuredServices as $configured ) {
-				if ( is_array( $configured ) && isset( $configured['id'] ) && $configured['id'] === $serviceId ) {
+		if ( is_array( $configured_services ) ) {
+			foreach ( $configured_services as $configured ) {
+				if ( is_array( $configured ) && isset( $configured['id'] ) && $configured['id'] === $service_id ) {
 					if ( ! empty( $configured['category'] ) && is_string( $configured['category'] ) ) {
 						return sanitize_key( $configured['category'] );
 					}
@@ -86,7 +86,7 @@ final class Recipe_Registry {
 			}
 		}
 
-		return $defaultCategory;
+		return $default_category;
 	}
 
 	/**
@@ -131,23 +131,23 @@ final class Recipe_Registry {
 	/**
 	 * Collect all autoClear cookie patterns registered for a given category.
 	 *
-	 * @param string $categoryId
+	 * @param string $category_id
 	 * @return list<array{name: string}>
 	 */
-	public static function getAutoClearForCategory( string $categoryId ): array {
+	public static function getAutoClearForCategory( string $category_id ): array {
 		$recipes  = self::getAll();
 		$patterns = array();
 
 		foreach ( $recipes as $id => $recipe ) {
-			$effectiveCategory = (string) ( $recipe['category'] ?? '' );
-			if ( $effectiveCategory !== $categoryId ) {
+			$effective_category = (string) ( $recipe['category'] ?? '' );
+			if ( $effective_category !== $category_id ) {
 				continue;
 			}
 
 			if ( ! empty( $recipe['auto_clear'] ) && is_array( $recipe['auto_clear'] ) ) {
-				foreach ( $recipe['auto_clear'] as $cookiePattern ) {
+				foreach ( $recipe['auto_clear'] as $cookie_pattern ) {
 					$patterns[] = array(
-						'name' => (string) $cookiePattern,
+						'name' => (string) $cookie_pattern,
 					);
 				}
 			}

@@ -58,9 +58,9 @@ final class Forms_Adapter {
 	 */
 	public static function isCaptchaConsentRequired(): bool {
 		$recipes     = Recipe_Registry::getAll();
-		$captchaKeys = array( 'google-recaptcha', 'hcaptcha', 'cloudflare-turnstile' );
+		$captcha_keys = array( 'google-recaptcha', 'hcaptcha', 'cloudflare-turnstile' );
 
-		foreach ( $captchaKeys as $key ) {
+		foreach ( $captcha_keys as $key ) {
 			if ( isset( $recipes[ $key ] ) && ( $recipes[ $key ]['category'] ?? 'necessary' ) !== 'necessary' ) {
 				return true;
 			}
@@ -104,28 +104,28 @@ final class Forms_Adapter {
 	/**
 	 * Action callback for WPForms output.
 	 *
-	 * @param mixed $formData Form configuration array or data.
+	 * @param mixed $form_data Form configuration array or data.
 	 */
-	public static function outputWPFormsCaptchaNotice( mixed $formData = null ): void {
+	public static function outputWPFormsCaptchaNotice( mixed $form_data = null ): void {
 		if ( ! self::isCaptchaConsentRequired() ) {
 			return;
 		}
 
-		$hasCaptcha = false;
-		if ( is_array( $formData ) ) {
-			$hasCaptcha = ! empty( $formData['settings']['recaptcha'] ) || ! empty( $formData['settings']['turnstile'] ) || ! empty( $formData['settings']['hcaptcha'] );
-			if ( ! $hasCaptcha && isset( $formData['fields'] ) && is_array( $formData['fields'] ) ) {
-				foreach ( $formData['fields'] as $field ) {
+		$has_captcha = false;
+		if ( is_array( $form_data ) ) {
+			$has_captcha = ! empty( $form_data['settings']['recaptcha'] ) || ! empty( $form_data['settings']['turnstile'] ) || ! empty( $form_data['settings']['hcaptcha'] );
+			if ( ! $has_captcha && isset( $form_data['fields'] ) && is_array( $form_data['fields'] ) ) {
+				foreach ( $form_data['fields'] as $field ) {
 					$type = (string) ( $field['type'] ?? '' );
 					if ( in_array( $type, array( 'recaptcha', 'turnstile', 'hcaptcha', 'captcha' ), true ) ) {
-						$hasCaptcha = true;
+						$has_captcha = true;
 						break;
 					}
 				}
 			}
 		}
 
-		if ( $hasCaptcha ) {
+		if ( $has_captcha ) {
 			echo wp_kses_post( self::renderCaptchaNotice() );
 		}
 	}
@@ -133,16 +133,16 @@ final class Forms_Adapter {
 	/**
 	 * Filter Gravity Forms output.
 	 *
-	 * @param string $formHtml
+	 * @param string $form_html
 	 * @return string
 	 */
-	public static function filterGravityFormsOutput( string $formHtml ): string {
-		if ( self::isCaptchaConsentRequired() && str_contains( $formHtml, 'gform_recaptcha' ) ) {
+	public static function filterGravityFormsOutput( string $form_html ): string {
+		if ( self::isCaptchaConsentRequired() && str_contains( $form_html, 'gform_recaptcha' ) ) {
 			$notice = self::renderCaptchaNotice();
-			return str_replace( '<div class="ginput_recaptcha', $notice . '<div class="ginput_recaptcha', $formHtml );
+			return str_replace( '<div class="ginput_recaptcha', $notice . '<div class="ginput_recaptcha', $form_html );
 		}
 
-		return $formHtml;
+		return $form_html;
 	}
 
 	/**
@@ -155,15 +155,15 @@ final class Forms_Adapter {
 			return;
 		}
 
-		$hasCaptcha = false;
+		$has_captcha = false;
 		if ( is_object( $form ) && isset( $form->form_fields ) ) {
-			$fieldsJson = is_string( $form->form_fields ) ? $form->form_fields : (string) wp_json_encode( $form->form_fields );
-			if ( stripos( $fieldsJson, 'recaptcha' ) !== false || stripos( $fieldsJson, 'turnstile' ) !== false || stripos( $fieldsJson, 'hcaptcha' ) !== false ) {
-				$hasCaptcha = true;
+			$fields_json = is_string( $form->form_fields ) ? $form->form_fields : (string) wp_json_encode( $form->form_fields );
+			if ( stripos( $fields_json, 'recaptcha' ) !== false || stripos( $fields_json, 'turnstile' ) !== false || stripos( $fields_json, 'hcaptcha' ) !== false ) {
+				$has_captcha = true;
 			}
 		}
 
-		if ( $hasCaptcha ) {
+		if ( $has_captcha ) {
 			echo wp_kses_post( self::renderCaptchaNotice() );
 		}
 	}
