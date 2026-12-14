@@ -27,7 +27,7 @@ function tdcc_uninstall_single_site(): void {
 		return;
 	}
 
-	// Options (Settings\Schema, Core\MigrationRunner, I18n\TranslationManager, Diagnostics\CookieScanner, Scanner\*).
+	// Options (Settings\Schema, Core\Migration_Runner, I18n\Translation_Manager, Diagnostics\Cookie_Scanner, Scanner\*).
 	$options = array(
 		'tuedion_cookie_settings',
 		'tuedion_cookie_schema_version',
@@ -50,7 +50,7 @@ function tdcc_uninstall_single_site(): void {
 	delete_transient( 'tuedion_cookie_activation_redirect' );
 	delete_transient( 'tdcc_scanner_results' );
 
-	// Scheduled events (Logs\LogCleaner::CRON_HOOK, Diagnostics\CookieScanner::CRON_HOOK).
+	// Scheduled events (Logs\Log_Cleaner::CRON_HOOK, Diagnostics\Cookie_Scanner::CRON_HOOK).
 	wp_clear_scheduled_hook( 'tuedion_cookie_daily_log_cleanup' );
 	wp_clear_scheduled_hook( 'tdcc_scheduled_cookie_scan' );
 
@@ -67,7 +67,7 @@ function tdcc_uninstall_single_site(): void {
 			)
 		);
 
-		// Consent logs table (Logs\ConsentLogTable).
+		// Consent logs table (Logs\Consent_Log_Table).
 		$tableName = esc_sql( $wpdb->prefix . 'tuedion_consent_logs' );
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name escaped and cannot be parameterized in SQL.
 		$wpdb->query( "DROP TABLE IF EXISTS {$tableName}" );

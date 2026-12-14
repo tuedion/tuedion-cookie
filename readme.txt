@@ -151,6 +151,7 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 * Uninstall: "Delete all data on uninstall" now also removes the scanner options (scan history, manual overrides, unknown resources, change detection, known cookies), the activation redirect transient and both scheduled events. On multisite each site follows its own setting; before, the main site setting decided for every site.
 * Multisite: Network activation, deactivation and uninstall now reach every site (the site list was limited to 100) and switch back to the original site after each one.
 * Developers: The library script and style handles are renamed with the plugin prefix: cookieconsent-vendor is now tuedion-cookie-cookieconsent, iframemanager-vendor is now tuedion-cookie-iframemanager. In the default bundle mode they are empty aliases of the bundle; code that lists the old names as a dependency must use the new names.
+* Developers: PHP classes follow the WordPress naming style: Iframe_Enforcer in includes/Consent/class-iframe-enforcer.php, and so on. Namespaces do not change. The old names Tuedion\CookieConsent\Consent\IframeEnforcer, Tuedion\CookieConsent\Consent\ScriptEnforcer and Tuedion\CookieConsent\Integrations\CustomRecipeManager still work through class_alias() with a deprecation notice. They will be removed in 2.0.0.
 * Developers: The filter tuedion_cookie_immune_script_handles, documented in the README, now takes effect. Before this version the plugin did not apply it. Each item passes through sanitize_key(), so use lowercase handles. A result that is not an array falls back to the built-in list, and the built-in handles always stay immune.
 * Fix: Settings > Translations > "Reset to defaults" stopped with a fatal error (a class import was missing). It now removes the custom translations as intended.
 * Fix: Diagnostics > Google Consent Mode showed "marketing" for every signal. It now shows the active mapping.
@@ -321,7 +322,7 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 == Upgrade Notice ==
 
 = 1.6.0 =
-Requires WordPress 6.9 or later. Updates CookieConsent to 3.3.1 and IframeManager to 1.3.0. Downloaded cookie definitions now live in wp-content/uploads/tuedion-cookie/.
+Requires WordPress 6.9 or later. Updates CookieConsent to 3.3.1 and IframeManager to 1.3.0. Downloaded cookie definitions now live in wp-content/uploads/tuedion-cookie/. Developers: PHP class names changed to the WordPress style (for example Iframe_Enforcer). The old class names keep working with a deprecation notice until 2.0.0.
 
 == Copyright & Credits ==
 

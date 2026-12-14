@@ -109,12 +109,12 @@ tuedion-cookie/
 │       └── iframemanager/ # Upstream Orest Bida IframeManager v1.3.0 (unmodified release files)
 ├── includes/
 │   ├── Admin/             # Admin menus, dashboard pages, wizard, settings
-│   ├── Consent/           # Frontend controller, IframeEnforcer, ScriptEnforcer
+│   ├── Consent/           # Frontend controller, Iframe_Enforcer, Script_Enforcer (class-*.php files)
 │   ├── Core/              # Plugin bootstrap, autoloader, lifecycle hooks
 │   ├── Diagnostics/       # Scanner, system profiler, debugger
 │   ├── I18n/              # Language dictionaries, translation manager
-│   ├── Integrations/      # Adapters (Elementor, WooCommerce, Forms, CacheCompatibility)
-│   │   └── Google/        # ConsentModeV2 implementation
+│   ├── Integrations/      # Adapters (Elementor, WooCommerce, Forms, Cache_Compatibility)
+│   │   └── Google/        # Consent_Mode_V2 implementation
 │   ├── Logs/              # Audit logger, CSV exporter, retention cleaner
 │   └── Settings/          # Repository, defaults, validator
 ├── languages/             # .po/.mo localization files
@@ -207,9 +207,9 @@ window.addEventListener('tuedion:consent', function(event) {
 ### Server-Side PHP Filters
 ```php
 // Enforce custom iframes in any custom post type or template
-$safe_html = \Tuedion\CookieConsent\Consent\IframeEnforcer::enforce($custom_html);
+$safe_html = \Tuedion\CookieConsent\Consent\Iframe_Enforcer::enforce($custom_html);
 
-// Add custom bypass handles to ScriptEnforcer
+// Add custom bypass handles to Script_Enforcer
 add_filter('tuedion_cookie_immune_script_handles', function(array $handles): array {
     $handles[] = 'my-essential-script';
     return $handles;
@@ -240,6 +240,7 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 * **Uninstall:** "Delete all data on uninstall" now also removes the scanner options (scan history, manual overrides, unknown resources, change detection, known cookies), the activation redirect transient and both scheduled events. On multisite each site follows its own setting; before, the main site setting decided for every site.
 * **Multisite:** Network activation, deactivation and uninstall now reach every site (the site list was limited to 100) and switch back to the original site after each one.
 * **Developers:** The library script and style handles are renamed with the plugin prefix: cookieconsent-vendor is now tuedion-cookie-cookieconsent, iframemanager-vendor is now tuedion-cookie-iframemanager. In the default bundle mode they are empty aliases of the bundle; code that lists the old names as a dependency must use the new names.
+* **Developers:** PHP classes follow the WordPress naming style: `Iframe_Enforcer` in `includes/Consent/class-iframe-enforcer.php`, and so on. Namespaces do not change. The old names `Tuedion\CookieConsent\Consent\IframeEnforcer`, `Tuedion\CookieConsent\Consent\ScriptEnforcer` and `Tuedion\CookieConsent\Integrations\CustomRecipeManager` still work through `class_alias()` with a deprecation notice. They will be removed in 2.0.0.
 * **Developers:** The filter tuedion_cookie_immune_script_handles, documented in the README, now takes effect. Before this version the plugin did not apply it. Each item passes through sanitize_key(), so use lowercase handles. A result that is not an array falls back to the built-in list, and the built-in handles always stay immune.
 * **Fix:** Settings > Translations > "Reset to defaults" stopped with a fatal error (a class import was missing). It now removes the custom translations as intended.
 * **Fix:** Diagnostics > Google Consent Mode showed "marketing" for every signal. It now shows the active mapping.

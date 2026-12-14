@@ -37,7 +37,7 @@ define( 'TUEDION_COOKIE_COOKIECONSENT_VERSION', '3.3.1' );
 define( 'TUEDION_COOKIE_IFRAMEMANAGER_VERSION', '1.3.0' );
 
 // Autoloader
-require_once TUEDION_COOKIE_PATH . 'includes/Core/Autoloader.php';
+require_once TUEDION_COOKIE_PATH . 'includes/Core/class-autoloader.php';
 Core\Autoloader::register();
 
 // Activation & Deactivation hooks
