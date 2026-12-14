@@ -126,6 +126,7 @@ final class Frontend {
 			// Register aliases/dummy scripts for vendor handles so Elementor and theme scripts don't break or double-enqueue.
 			wp_register_script( 'tuedion-cookie-cookieconsent', false, array( 'tuedion-cookie-bootstrap' ), TUEDION_COOKIE_COOKIECONSENT_VERSION, true );
 			wp_register_script( 'tuedion-cookie-iframemanager', false, array( 'tuedion-cookie-bootstrap' ), TUEDION_COOKIE_IFRAMEMANAGER_VERSION, true );
+			wp_register_script( 'tuedion-cookie-consent-scope', false, array( 'tuedion-cookie-bootstrap' ), TUEDION_COOKIE_VERSION, true );
 			wp_register_script( 'tuedion-cookie-event-bridge', false, array( 'tuedion-cookie-bootstrap' ), TUEDION_COOKIE_VERSION, true );
 			wp_register_script( 'tuedion-cookie-persistent-trigger', false, array( 'tuedion-cookie-bootstrap' ), TUEDION_COOKIE_VERSION, true );
 			wp_register_script( 'tuedion-cookie-gcm', false, array( 'tuedion-cookie-bootstrap' ), TUEDION_COOKIE_VERSION, true );
@@ -184,6 +185,18 @@ final class Frontend {
 				wp_script_add_data( 'tuedion-cookie-iframemanager', 'strategy', 'defer' );
 			}
 
+			// 3.8 Consent rules shared by the bootstrap and Google Consent Mode.
+			wp_enqueue_script(
+				'tuedion-cookie-consent-scope',
+				TUEDION_COOKIE_URL . 'assets/public/js/consent-scope.js',
+				array(),
+				TUEDION_COOKIE_VERSION,
+				$defer_strategy_args
+			);
+			if ( function_exists( 'wp_script_add_data' ) ) {
+				wp_script_add_data( 'tuedion-cookie-consent-scope', 'strategy', 'defer' );
+			}
+
 			// 4. Tuedion Event Bridge JS
 			wp_enqueue_script(
 				'tuedion-cookie-event-bridge',
@@ -200,7 +213,7 @@ final class Frontend {
 			wp_enqueue_script(
 				'tuedion-cookie-bootstrap',
 				TUEDION_COOKIE_URL . 'assets/public/js/bootstrap.js',
-				array( 'tuedion-cookie-cookieconsent', 'tuedion-cookie-event-bridge', 'tuedion-cookie-iframemanager' ),
+				array( 'tuedion-cookie-cookieconsent', 'tuedion-cookie-consent-scope', 'tuedion-cookie-event-bridge', 'tuedion-cookie-iframemanager' ),
 				TUEDION_COOKIE_VERSION,
 				$defer_strategy_args
 			);
@@ -222,7 +235,7 @@ final class Frontend {
 				wp_enqueue_script(
 					'tuedion-cookie-gcm',
 					TUEDION_COOKIE_URL . 'assets/public/js/google-consent-mode.js',
-					array( 'tuedion-cookie-event-bridge' ),
+					array( 'tuedion-cookie-consent-scope', 'tuedion-cookie-event-bridge' ),
 					TUEDION_COOKIE_VERSION,
 					$defer_strategy_args
 				);
@@ -265,6 +278,7 @@ final class Frontend {
 		$our_scripts = array(
 			'tuedion-cookie-cookieconsent',
 			'tuedion-cookie-iframemanager',
+			'tuedion-cookie-consent-scope',
 			'tuedion-cookie-event-bridge',
 			'tuedion-cookie-bootstrap',
 			'tuedion-cookie-persistent-trigger',

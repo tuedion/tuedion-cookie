@@ -37,6 +37,7 @@ final class Script_Inventory {
 		'react-dom',
 		'tuedion-cookie-cookieconsent',
 		'tuedion-cookie-iframemanager',
+		'tuedion-cookie-consent-scope',
 		'tuedion-cookie-event-bridge',
 		'tuedion-cookie-bootstrap',
 		'tuedion-cookie-persistent-trigger',

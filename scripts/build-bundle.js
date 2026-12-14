@@ -5,6 +5,8 @@
  * Builds the two production files that the plugin loads when debug mode is off:
  *   assets/public/js/tuedion-cookie.bundle.min.js
  *   assets/public/css/tuedion-cookie.bundle.min.css
+ * and the minified consent rules that the Google Consent Mode head script prints inline:
+ *   assets/public/js/consent-scope.min.js
  *
  * Every input is shipped, readable, inside the plugin:
  *   - assets/vendor/cookieconsent/<version>/  upstream dist files, copied byte for byte
@@ -30,6 +32,8 @@ const ROOT = path.resolve(__dirname, '..');
 const MAIN_FILE = 'tuedion-cookie.php';
 const OUT_JS = 'assets/public/js/tuedion-cookie.bundle.min.js';
 const OUT_CSS = 'assets/public/css/tuedion-cookie.bundle.min.css';
+const SCOPE_SRC = 'assets/public/js/consent-scope.js';
+const OUT_SCOPE = 'assets/public/js/consent-scope.min.js';
 
 // The minifier must not introduce newer syntax than the sources use.
 const JS_TARGET = 'es2017';
@@ -67,15 +71,16 @@ function readVersions() {
 }
 
 /**
- * Source lists in bundle order. This is the order of the 1.5.x production bundle:
- * libraries first, then the event bridge, the Google Consent Mode bridge, the bootstrap
- * and the persistent trigger.
+ * Source lists in bundle order: libraries first, then the consent rules, the event
+ * bridge, the Google Consent Mode bridge, the bootstrap and the persistent trigger.
+ * The consent rules come before the two files that use them.
  */
 function sourceLists(v) {
     return {
         js: [
             { file: 'assets/vendor/cookieconsent/' + v.cookieconsent + '/cookieconsent.umd.js', minify: false },
             { file: 'assets/vendor/iframemanager/' + v.iframemanager + '/iframemanager.js', minify: false },
+            { file: SCOPE_SRC, minify: true },
             { file: 'assets/public/js/event-bridge.js', minify: true },
             { file: 'assets/public/js/google-consent-mode.js', minify: true },
             { file: 'assets/public/js/bootstrap.js', minify: true },
@@ -135,7 +140,18 @@ function build() {
     const cssBanner = '/*! Tuedion Cookie Unified Stylesheet v' + v.plugin + ' | (c) Tuedion | ' + credits + ' | ' + sourceNote + ' */';
     const css = [cssBanner].concat(cssParts).join('\n') + '\n';
 
-    return { versions: v, lists: lists, outputs: [{ file: OUT_JS, content: js }, { file: OUT_CSS, content: css }] };
+    const scopeBanner = '/*! Tuedion Cookie consent rules v' + v.plugin + ' | Readable source: ' + SCOPE_SRC + ' | Build: scripts/build-bundle.js */';
+    const scope = scopeBanner + '\n' + minifyJs(readText(SCOPE_SRC).trim(), SCOPE_SRC) + '\n';
+
+    return {
+        versions: v,
+        lists: lists,
+        outputs: [
+            { file: OUT_JS, content: js },
+            { file: OUT_CSS, content: css },
+            { file: OUT_SCOPE, content: scope },
+        ],
+    };
 }
 
 function writeOutputs(result) {

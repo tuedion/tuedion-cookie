@@ -70,6 +70,13 @@ final class Migration_Runner {
 		// 1.0.2 (plugin 1.6.0): stop writing WP Rocket settings and remove the entries older versions wrote.
 		if ( version_compare( $from_version, '1.0.2', '<' ) ) {
 			Cache_Compatibility::remove_legacy_wp_rocket_exclusions();
+
+			// Privacy fix: before 1.6.0, a click on a video or map placeholder stored consent for the whole
+			// marketing category. A new consent revision makes CookieConsent ask every visitor once again.
+			// update_settings() also clears the compiled configuration and the page caches.
+			$settings             = Repository::get_settings();
+			$settings['revision'] = max( 1, (int) ( $settings['revision'] ?? 1 ) ) + 1;
+			Repository::update_settings( $settings );
 		}
 	}
 }

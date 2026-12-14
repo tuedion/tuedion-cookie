@@ -8,55 +8,27 @@
 	'use strict';
 
 	const gcmConfig = window.tuedionGcmConfig || null;
-	if (!gcmConfig || !gcmConfig.enabled) {
+	// consent-scope.js holds the decision rules. Without it, no update is sent
+	// and the denied defaults from the page head stay in force.
+	const scope = window.tdccConsentScope || null;
+	if (!gcmConfig || !gcmConfig.enabled || !scope) {
 		return;
 	}
 
 	const mapping = gcmConfig.mapping || {};
+	const categoryServices = scope.withEmbedServices(
+		gcmConfig.categoryServices || {}
+	);
 	const isDebug = Boolean(gcmConfig.debug);
 
 	/**
-	 * Compute GCM v2 update payload based on accepted category list.
-	 *
-	 * @param {string[]} acceptedCategories
-	 * @return {Object.<string, string>} Consent signals for gtag('consent', 'update').
-	 */
-	function buildUpdatePayload(acceptedCategories) {
-		const payload = {};
-
-		for (const signal in mapping) {
-			if (!Object.prototype.hasOwnProperty.call(mapping, signal)) {
-				continue;
-			}
-
-			const category = mapping[signal];
-
-			// security_storage is always granted
-			if (signal === 'security_storage' || category === 'necessary') {
-				payload[signal] = 'granted';
-				continue;
-			}
-
-			if (
-				acceptedCategories &&
-				acceptedCategories.indexOf(category) !== -1
-			) {
-				payload[signal] = 'granted';
-			} else {
-				payload[signal] = 'denied';
-			}
-		}
-
-		return payload;
-	}
-
-	/**
 	 * Dispatch consent update to Google tags and Google Tag Manager.
+	 * The signals come from the accepted services (consent-scope.js).
 	 *
-	 * @param {string[]} acceptedCategories
-	 * @param {string}   sourceEvent
+	 * @param {Object} consent     Normalized consent record, or null.
+	 * @param {string} sourceEvent Event that caused the update.
 	 */
-	function updateGoogleConsent(acceptedCategories, sourceEvent) {
+	function updateGoogleConsent(consent, sourceEvent) {
 		if (typeof window.gtag !== 'function') {
 			window.dataLayer = window.dataLayer || [];
 			window.gtag = function () {
@@ -64,17 +36,27 @@
 			};
 		}
 
-		const updatePayload = buildUpdatePayload(acceptedCategories);
+		const updatePayload = scope.gcmSignals(
+			consent,
+			mapping,
+			categoryServices
+		);
 
 		// 1. Core gtag update
 		window.gtag('consent', 'update', updatePayload);
 
-		// 2. Push event for Google Tag Manager (GTM) custom triggers
+		// 2. Push event for Google Tag Manager (GTM) custom triggers.
+		// The category list uses the same rule as the signals: a category that is
+		// accepted only for a video or map embed is not in it.
 		window.dataLayer = window.dataLayer || [];
 		window.dataLayer.push({
 			event: 'tuedion_consent_update',
 			source_event: sourceEvent,
-			tuedion_accepted_categories: acceptedCategories,
+			tuedion_accepted_categories: scope.signalCategories(
+				consent,
+				categoryServices
+			),
+			tuedion_accepted_services: consent ? consent.services : {},
 			consent_signals: updatePayload,
 		});
 
@@ -95,61 +77,25 @@
 	 * without polluting full-page static HTML caches.
 	 */
 	function restoreExistingConsent() {
-		const cookieName = gcmConfig.cookieName || 'cc_cookie';
 		const expectedRevision =
 			typeof gcmConfig.revision === 'number' ? gcmConfig.revision : 1;
-
-		let raw = '';
-		const match = document.cookie.match(
-			new RegExp(
-				'(?:^|; )' +
-					cookieName.replace(/([.$?*|{}()[\]\\/+^])/g, '\\$1') +
-					'=([^;]*)'
-			)
+		// read() returns null for a missing record and for one from another revision.
+		const consent = scope.read(
+			gcmConfig.cookieName || 'cc_cookie',
+			expectedRevision
 		);
-		if (match) {
-			try {
-				raw = decodeURIComponent(match[1]);
-			} catch {
-				raw = match[1];
+		if (!consent) {
+			if (isDebug) {
+				// eslint-disable-next-line no-console -- Debug mode only.
+				console.log(
+					'[Tuedion Cookie] GCM: No valid consent for revision ' +
+						expectedRevision +
+						'. Defaults stay denied.'
+				);
 			}
-		} else if (window.localStorage) {
-			try {
-				raw = window.localStorage.getItem(cookieName) || '';
-			} catch {}
-		}
-
-		if (!raw) {
 			return;
 		}
-
-		try {
-			const parsed = JSON.parse(raw);
-			// Validate policy revision
-			if (
-				parsed &&
-				typeof parsed === 'object' &&
-				Array.isArray(parsed.categories)
-			) {
-				if (
-					typeof parsed.revision === 'number' &&
-					parsed.revision !== expectedRevision
-				) {
-					if (isDebug) {
-						// eslint-disable-next-line no-console -- Debug mode only.
-						console.log(
-							'[Tuedion Cookie] GCM: Cookie revision outdated (' +
-								parsed.revision +
-								' vs ' +
-								expectedRevision +
-								'). Awaiting renewed consent.'
-						);
-					}
-					return;
-				}
-				updateGoogleConsent(parsed.categories, 'early_restore');
-			}
-		} catch {}
+		updateGoogleConsent(consent, 'early_restore');
 	}
 
 	restoreExistingConsent();
@@ -161,22 +107,20 @@
 	 */
 	function onConsentEvent(e) {
 		const detail = e.detail || {};
-		const cookie = detail.cookie || {};
-		let categories = cookie.categories || [];
+		let consent = scope.normalize(detail.cookie);
 
 		// Fallback to CookieConsent API if detail is empty
 		if (
-			(!categories || categories.length === 0) &&
+			(!consent || consent.categories.length === 0) &&
 			window.CookieConsent &&
 			typeof window.CookieConsent.getUserPreferences === 'function'
 		) {
-			const prefs = window.CookieConsent.getUserPreferences();
-			if (prefs && prefs.acceptedCategories) {
-				categories = prefs.acceptedCategories;
-			}
+			consent = scope.normalize(
+				window.CookieConsent.getUserPreferences()
+			);
 		}
 
-		updateGoogleConsent(categories, e.type);
+		updateGoogleConsent(consent, e.type);
 	}
 
 	// Listen strictly to single-channel native CustomEvents to prevent duplicate updates

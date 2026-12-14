@@ -37,6 +37,7 @@ final class Script_Enforcer {
 		'tuedion-cookie-cookieconsent',
 		'tuedion-cookie-iframemanager',
 		'tuedion-cookie-public',
+		'tuedion-cookie-consent-scope',
 		'tuedion-cookie-event-bridge',
 		'tuedion-cookie-bootstrap',
 		'tuedion-cookie-persistent-trigger',

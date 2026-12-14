@@ -1,0 +1,225 @@
+/**
+ * Unit tests for assets/public/js/consent-scope.js.
+ *
+ * Run: npm test (node --test, no extra packages).
+ * The file is loaded in a VM context with a small window and document stub.
+ */
+
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const SOURCE = path.join(
+	__dirname,
+	'..',
+	'..',
+	'assets',
+	'public',
+	'js',
+	'consent-scope.js'
+);
+const MINIFIED = path.join(
+	__dirname,
+	'..',
+	'..',
+	'assets',
+	'public',
+	'js',
+	'consent-scope.min.js'
+);
+
+function load(file, cookie) {
+	const store = {};
+	const window = {
+		localStorage: {
+			getItem: (k) => (k in store ? store[k] : null),
+			setItem: (k, v) => {
+				store[k] = String(v);
+			},
+		},
+	};
+	const context = {
+		window,
+		document: { cookie: cookie || '' },
+	};
+	vm.createContext(context);
+	vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
+	return { scope: window.tdccConsentScope, window, context };
+}
+
+// Default plugin setup: marketing has the Facebook Pixel, analytics has GA4.
+const DEFINED = {
+	necessary: [],
+	functionality: [],
+	analytics: ['google-analytics'],
+	marketing: ['facebook-pixel'],
+};
+const MAPPING = {
+	ad_storage: 'marketing',
+	ad_user_data: 'marketing',
+	ad_personalization: 'marketing',
+	analytics_storage: 'analytics',
+	functionality_storage: 'functionality',
+	personalization_storage: 'functionality',
+	security_storage: 'necessary',
+};
+const ALL_CATEGORIES = ['necessary', 'functionality', 'analytics', 'marketing'];
+
+for (const [label, file] of [
+	['source', SOURCE],
+	['minified build', MINIFIED],
+]) {
+	test(label + ': only YouTube accepted keeps every ad signal denied', () => {
+		const { scope } = load(file);
+		const defs = scope.withEmbedServices(DEFINED);
+		// What CookieConsent stores after acceptService(['youtube'], 'marketing').
+		const consent = scope.normalize({
+			categories: ['necessary', 'marketing'],
+			services: { marketing: ['youtube'] },
+		});
+		const signals = scope.gcmSignals(consent, MAPPING, defs);
+		assert.equal(signals.ad_storage, 'denied');
+		assert.equal(signals.ad_user_data, 'denied');
+		assert.equal(signals.ad_personalization, 'denied');
+		assert.equal(signals.analytics_storage, 'denied');
+		assert.equal(signals.security_storage, 'granted');
+		assert.deepEqual([...scope.signalCategories(consent, defs)], ['necessary']);
+		assert.equal(scope.isServiceAccepted(consent, 'marketing', 'youtube'), true);
+		assert.equal(
+			scope.isServiceAccepted(consent, 'marketing', 'facebook-pixel'),
+			false
+		);
+		assert.equal(scope.isServiceAccepted(consent, 'marketing', 'vimeo'), false);
+		assert.equal(scope.allowsCategoryScripts(consent, 'marketing', defs), false);
+	});
+
+	test(label + ': every embed unlocked one by one still keeps ad signals denied', () => {
+		const { scope } = load(file);
+		const defs = scope.withEmbedServices(DEFINED);
+		const consent = scope.normalize({
+			categories: ['necessary', 'marketing'],
+			services: { marketing: ['youtube', 'vimeo', 'google-maps'] },
+		});
+		const signals = scope.gcmSignals(consent, MAPPING, defs);
+		assert.equal(signals.ad_storage, 'denied');
+		assert.equal(scope.allowsCategoryScripts(consent, 'marketing', defs), false);
+	});
+
+	test(label + ': an accepted ad service grants the ad signals', () => {
+		const { scope } = load(file);
+		const defs = scope.withEmbedServices(DEFINED);
+		const consent = scope.normalize({
+			categories: ['necessary', 'marketing'],
+			services: { marketing: ['facebook-pixel'] },
+		});
+		const signals = scope.gcmSignals(consent, MAPPING, defs);
+		assert.equal(signals.ad_storage, 'granted');
+		assert.equal(signals.ad_user_data, 'granted');
+		assert.equal(signals.ad_personalization, 'granted');
+		assert.equal(signals.analytics_storage, 'denied');
+		assert.equal(scope.isServiceAccepted(consent, 'marketing', 'youtube'), false);
+	});
+
+	test(label + ': Accept all grants every signal and every category', () => {
+		const { scope } = load(file);
+		const defs = scope.withEmbedServices(DEFINED);
+		const consent = scope.normalize({
+			categories: ALL_CATEGORIES,
+			services: {
+				necessary: [],
+				functionality: [],
+				analytics: ['google-analytics'],
+				marketing: ['facebook-pixel', 'google-maps', 'youtube', 'vimeo'],
+			},
+		});
+		const signals = scope.gcmSignals(consent, MAPPING, defs);
+		for (const signal of Object.keys(MAPPING)) {
+			assert.equal(signals[signal], 'granted', signal);
+		}
+		for (const category of ALL_CATEGORIES) {
+			assert.equal(
+				scope.allowsCategoryScripts(consent, category, defs),
+				true,
+				category
+			);
+		}
+	});
+
+	test(label + ': a category without services follows the category', () => {
+		const { scope } = load(file);
+		const defs = scope.withEmbedServices(DEFINED);
+		const consent = scope.normalize({
+			categories: ['necessary', 'functionality'],
+			services: { functionality: [] },
+		});
+		const signals = scope.gcmSignals(consent, MAPPING, defs);
+		assert.equal(signals.functionality_storage, 'granted');
+		assert.equal(signals.personalization_storage, 'granted');
+		assert.equal(signals.ad_storage, 'denied');
+	});
+
+	test(label + ': marketing with only embed services needs Accept all', () => {
+		const { scope } = load(file);
+		const defs = scope.withEmbedServices({
+			necessary: [],
+			analytics: [],
+			marketing: [],
+		});
+		const onlyEmbeds = scope.normalize({
+			categories: ['necessary', 'marketing'],
+			services: { marketing: ['youtube', 'vimeo', 'google-maps'] },
+		});
+		assert.equal(
+			scope.gcmSignals(onlyEmbeds, MAPPING, defs).ad_storage,
+			'denied'
+		);
+		const all = scope.normalize({
+			categories: ['necessary', 'analytics', 'marketing'],
+			services: {
+				analytics: [],
+				marketing: ['youtube', 'vimeo', 'google-maps'],
+			},
+		});
+		assert.equal(scope.gcmSignals(all, MAPPING, defs).ad_storage, 'granted');
+	});
+
+	test(label + ': no consent denies everything except security', () => {
+		const { scope } = load(file);
+		const defs = scope.withEmbedServices(DEFINED);
+		const signals = scope.gcmSignals(null, MAPPING, defs);
+		assert.equal(signals.security_storage, 'granted');
+		assert.equal(signals.ad_storage, 'denied');
+		assert.equal(signals.analytics_storage, 'denied');
+	});
+
+	test(label + ': read() checks the revision', () => {
+		const value = encodeURIComponent(
+			JSON.stringify({
+				categories: ['necessary', 'marketing'],
+				services: { marketing: ['youtube'] },
+				revision: 1,
+			})
+		);
+		const { scope } = load(file, 'other=1; cc_cookie=' + value);
+		assert.equal(scope.read('cc_cookie', 2), null);
+		const consent = scope.read('cc_cookie', 1);
+		assert.deepEqual([...consent.categories], ['necessary', 'marketing']);
+		assert.deepEqual([...consent.services.marketing], ['youtube']);
+		assert.equal(scope.read('missing_cookie', 1), null);
+	});
+
+	test(label + ': withEmbedServices() does not change its input', () => {
+		const { scope } = load(file);
+		const input = { marketing: ['facebook-pixel'] };
+		const result = scope.withEmbedServices(input);
+		assert.deepEqual(input, { marketing: ['facebook-pixel'] });
+		assert.deepEqual(
+			[...result.marketing],
+			['facebook-pixel', 'google-maps', 'youtube', 'vimeo']
+		);
+	});
+}

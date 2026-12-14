@@ -105,8 +105,24 @@ final class Elementor_Adapter {
 		// and intercepts video overlay clicks in capture phase before Elementor creates/plays YouTube.
 		$bridge_script = '
         (function() {
-            function isCategoryAccepted(cat) {
-                return window.CookieConsent && typeof window.CookieConsent.acceptedCategory === "function" && window.CookieConsent.acceptedCategory(cat);
+            // Consent is per service: a YouTube video needs the youtube service, a Vimeo video the vimeo service.
+            // Other providers need the whole marketing category.
+            function isVideoAllowed(widget) {
+                var api = window.TuedionCookie;
+                if (!api || typeof api.isServiceAccepted !== "function" || typeof api.isCategoryAllowed !== "function") {
+                    return false;
+                }
+                var type = "";
+                try {
+                    var settings = JSON.parse((widget && widget.getAttribute("data-settings")) || "{}");
+                    type = String(settings.video_type || "");
+                } catch (err) {
+                    type = "";
+                }
+                if (type === "youtube" || type === "vimeo") {
+                    return api.isServiceAccepted(type, "marketing");
+                }
+                return api.isCategoryAllowed("marketing");
             }
 
             function interceptElementorVideoClicks() {
@@ -116,7 +132,7 @@ final class Elementor_Adapter {
 
                     // Strictly match play button or overlay inside an Elementor video widget
                     var videoOverlay = target.closest(".elementor-widget-video .elementor-custom-embed-play, .elementor-widget-video .elementor-custom-embed-image-overlay");
-                    if (videoOverlay && !isCategoryAccepted("marketing")) {
+                    if (videoOverlay && !isVideoAllowed(videoOverlay.closest(".elementor-widget-video"))) {
                         e.preventDefault();
                         e.stopPropagation();
                         if (window.CookieConsent && typeof window.CookieConsent.showPreferences === "function") {

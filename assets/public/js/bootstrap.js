@@ -9,13 +9,27 @@
 	'use strict';
 
 	const config = window.tuedionCookieConfig || {};
+	// Consent rules shared with Google Consent Mode (consent-scope.js).
+	const scope = window.tdccConsentScope || null;
 	let lastAcceptedCategories = [];
 	let lastAcceptedServices = {};
+	// True after CookieConsent has read the consent record. Before that, the
+	// cookie is read directly.
+	let consentApiReady = false;
 
 	if (config.disableModal) {
 		// eslint-disable-next-line no-console -- Debug switch ?tdcc_disable_modal=1: tell the developer why no banner shows.
 		console.warn(
 			'[Tuedion Cookie Telemetry] Modal & CookieConsent execution bypassed (?tdcc_disable_modal=1).'
+		);
+		return;
+	}
+
+	if (!scope) {
+		// Fail closed: blocked scripts and embeds stay blocked.
+		// eslint-disable-next-line no-console -- Report a broken install to the site owner.
+		console.error(
+			'[Tuedion Cookie] consent-scope.js did not load. Consent features are off.'
 		);
 		return;
 	}
@@ -89,56 +103,248 @@
 	setupPostMessageProtection();
 
 	/**
-	 * Instant consent checker reading directly from cc_cookie.
-	 * Operates synchronously before CookieConsent UMD finishes booting.
-	 * Supports both whole-category and service-level checks.
+	 * Defined services per category, as CookieConsent sees them (with the
+	 * embed services that prepareConfig() adds to marketing).
 	 *
-	 * @param {string} [service] Service ID. Without it, only the marketing category is checked.
+	 * @return {Object.<string, string[]>} Category ID => service IDs.
+	 */
+	function categoryServices() {
+		const map = {};
+		const categories = config.categories || {};
+		for (const id in categories) {
+			if (Object.prototype.hasOwnProperty.call(categories, id)) {
+				const services = categories[id] && categories[id].services;
+				map[id] =
+					services && typeof services === 'object'
+						? Object.keys(services)
+						: [];
+			}
+		}
+		return scope.withEmbedServices(map);
+	}
+
+	/**
+	 * The visitor's consent record. Before CookieConsent has started, it is read
+	 * from the cookie, and a record from another revision does not count.
+	 *
+	 * @return {Object|null} Normalized consent record, or null.
+	 */
+	function currentConsent() {
+		const cc = window.CookieConsent;
+		if (
+			consentApiReady &&
+			cc &&
+			typeof cc.getUserPreferences === 'function'
+		) {
+			if (
+				typeof cc.validConsent === 'function' &&
+				!cc.validConsent() &&
+				config.mode !== 'opt-out'
+			) {
+				return null;
+			}
+			return scope.normalize(cc.getUserPreferences());
+		}
+		const cookie = config.cookie || {};
+		return scope.read(
+			cookie.name || 'cc_cookie',
+			typeof config.revision === 'number' ? config.revision : undefined
+		);
+	}
+
+	/**
+	 * Whether the visitor accepted the service.
+	 *
+	 * @param {string} service  Service ID.
+	 * @param {string} category Category ID.
+	 * @return {boolean} True when the service is accepted.
+	 */
+	function isServiceAccepted(service, category) {
+		return scope.isServiceAccepted(currentConsent(), category, service);
+	}
+
+	/**
+	 * Whether consent covers the whole category, so that scripts without a
+	 * data-service attribute may run (consent-scope.js allowsCategoryScripts).
+	 *
+	 * @param {string} category Category ID.
+	 * @return {boolean} True when the category is allowed as a whole.
+	 */
+	function isCategoryAllowed(category) {
+		return scope.allowsCategoryScripts(
+			currentConsent(),
+			category,
+			categoryServices()
+		);
+	}
+
+	/**
+	 * Whether embeds may load. Consent is per service: accepting one video
+	 * service does not open the other embed services.
+	 *
+	 * @param {string} [service] Embed service ID. Without it: whether every embed service is accepted.
 	 * @return {boolean} Whether the visitor accepted it.
 	 */
 	function hasMarketingConsent(service) {
-		if (
-			window.CookieConsent &&
-			typeof window.CookieConsent.acceptedCategory === 'function'
-		) {
-			if (window.CookieConsent.acceptedCategory('marketing')) {
-				return true;
-			}
-			if (
-				service &&
-				typeof window.CookieConsent.acceptedService === 'function'
-			) {
-				return window.CookieConsent.acceptedService(
-					service,
-					'marketing'
-				);
-			}
+		if (service) {
+			return isServiceAccepted(service, 'marketing');
 		}
-		try {
-			const match = document.cookie.match(
-				/(?:^|;)\s*cc_cookie\s*=\s*([^;]+)/
-			);
-			if (!match) {
+		const embeds = scope.EMBED_SERVICES;
+		for (let i = 0; i < embeds.length; i++) {
+			if (!isServiceAccepted(embeds[i], 'marketing')) {
 				return false;
 			}
-			const val = JSON.parse(decodeURIComponent(match[1]));
-			if (
-				Array.isArray(val.categories) &&
-				val.categories.indexOf('marketing') !== -1
-			) {
-				return true;
-			}
-			if (
-				service &&
-				val.services &&
-				Array.isArray(val.services.marketing)
-			) {
-				return val.services.marketing.indexOf(service) !== -1;
-			}
-			return false;
-		} catch {
+		}
+		return true;
+	}
+
+	/**
+	 * Accept one service from a placeholder button. The services that the
+	 * visitor accepted before in the category stay accepted. The category as a
+	 * whole is never accepted here.
+	 *
+	 * @param {string} service  Service ID.
+	 * @param {string} category Category ID.
+	 * @return {boolean} False when CookieConsent does not know the service or category.
+	 */
+	function acceptPlaceholderService(service, category) {
+		const cc = window.CookieConsent;
+		if (
+			!service ||
+			!category ||
+			!cc ||
+			typeof cc.acceptService !== 'function'
+		) {
 			return false;
 		}
+		const prefs =
+			typeof cc.getUserPreferences === 'function'
+				? cc.getUserPreferences()
+				: null;
+		const current =
+			prefs &&
+			prefs.acceptedServices &&
+			Array.isArray(prefs.acceptedServices[category])
+				? prefs.acceptedServices[category]
+				: [];
+		const wanted =
+			current.indexOf(service) === -1
+				? current.concat([service])
+				: current.slice();
+		// acceptService() returns false for an unknown service or category and
+		// undefined after it has saved the choice.
+		return cc.acceptService(wanted, category) !== false;
+	}
+
+	/**
+	 * Scripts with data-category but without data-service, in a category that
+	 * has services. CookieConsent runs such a script as soon as one service of
+	 * its category is accepted, for example one video. They are taken from
+	 * CookieConsent and run only when the whole category is allowed.
+	 */
+	const heldScripts = [];
+
+	/**
+	 * Take the scripts described above from CookieConsent. Call before run().
+	 *
+	 * @param {Object} cfg Processed CookieConsent configuration.
+	 */
+	function holdCategoryScripts(cfg) {
+		const categories = (cfg && cfg.categories) || {};
+		const nodes = document.querySelectorAll(
+			'script[type="text/plain"][data-category]:not([data-service])'
+		);
+		for (let i = 0; i < nodes.length; i++) {
+			const el = nodes[i];
+			const category = el.getAttribute('data-category') || '';
+			const definition = Object.prototype.hasOwnProperty.call(
+				categories,
+				category
+			)
+				? categories[category]
+				: null;
+			// Negated categories ("!marketing"), read-only categories and
+			// categories without services stay with CookieConsent.
+			if (
+				!definition ||
+				definition.readOnly ||
+				!definition.services ||
+				Object.keys(definition.services).length === 0
+			) {
+				continue;
+			}
+			el.removeAttribute('data-category');
+			el.setAttribute('data-tdcc-held-category', category);
+			heldScripts.push({ el, category, done: false });
+		}
+	}
+
+	/**
+	 * Replace a held script with a runnable copy, as CookieConsent does.
+	 *
+	 * @param {HTMLScriptElement} el   Held script element.
+	 * @param {function(): void}  done Called when the next script may start.
+	 */
+	function activateHeldScript(el, done) {
+		const script = document.createElement('script');
+		const originalType = el.getAttribute('data-type');
+		const dataSrc = el.getAttribute('data-src');
+		const skip = [
+			'type',
+			'data-type',
+			'data-src',
+			'data-tdcc-held-category',
+		];
+		for (let i = 0; i < el.attributes.length; i++) {
+			const attr = el.attributes[i];
+			if (skip.indexOf(attr.name) === -1) {
+				script.setAttribute(attr.name, attr.value);
+			}
+		}
+		if (originalType) {
+			script.type = originalType;
+		}
+		if (dataSrc) {
+			script.src = dataSrc;
+		}
+		script.textContent = el.textContent;
+		const src = script.getAttribute('src');
+		// External classic scripts run one after another, so their order stays.
+		const waits =
+			!!src &&
+			(!originalType ||
+				originalType === 'text/javascript' ||
+				originalType === 'module');
+		if (waits) {
+			script.onload = done;
+			script.onerror = done;
+		}
+		if (el.parentNode) {
+			el.parentNode.replaceChild(script, el);
+		}
+		if (!waits || !script.parentNode) {
+			done();
+		}
+	}
+
+	/**
+	 * Run the held scripts whose category is now allowed as a whole.
+	 */
+	function runHeldScripts() {
+		const ready = heldScripts.filter(function (item) {
+			return !item.done && isCategoryAllowed(item.category);
+		});
+		let index = 0;
+		function next() {
+			if (index >= ready.length) {
+				return;
+			}
+			const item = ready[index];
+			index++;
+			item.done = true;
+			activateHeldScript(item.el, next);
+		}
+		next();
 	}
 
 	/**
@@ -534,44 +740,12 @@
 			return;
 		}
 
-		const isMarketingAccepted =
-			window.CookieConsent.acceptedCategory('marketing');
-
-		if (isMarketingAccepted) {
-			window.tdccIframeManager.acceptService('all');
-			return;
-		}
-
-		// Granular service-level consent check (Google Maps, YouTube, Vimeo)
-		const knownServices = ['youtube', 'vimeo', 'google-maps'];
+		// Per service only. CookieConsent marks marketing as accepted when one
+		// embed service is accepted; that must not load the other embeds.
+		const knownServices = scope.EMBED_SERVICES;
 		for (let s = 0; s < knownServices.length; s++) {
 			const svc = knownServices[s];
-			let isSvcAccepted = false;
-
-			if (typeof window.CookieConsent.acceptedService === 'function') {
-				isSvcAccepted = window.CookieConsent.acceptedService(
-					svc,
-					'marketing'
-				);
-			}
-
-			if (!isSvcAccepted) {
-				const prefs =
-					typeof window.CookieConsent.getUserPreferences ===
-					'function'
-						? window.CookieConsent.getUserPreferences()
-						: null;
-				const acceptedMap =
-					(prefs &&
-						prefs.acceptedServices &&
-						prefs.acceptedServices.marketing) ||
-					[];
-				isSvcAccepted =
-					Array.isArray(acceptedMap) &&
-					acceptedMap.indexOf(svc) !== -1;
-			}
-
-			if (isSvcAccepted) {
+			if (isServiceAccepted(svc, 'marketing')) {
 				window.tdccIframeManager.acceptService(svc);
 			} else {
 				window.tdccIframeManager.rejectService(svc);
@@ -626,27 +800,15 @@
 		im.run({
 			currLang: currentLang,
 			onChange(data) {
-				if (data.eventSource && data.eventSource.type === 'click') {
-					if (window.CookieConsent) {
-						const curMarketing =
-							(window.CookieConsent.getUserPreferences &&
-								window.CookieConsent.getUserPreferences()
-									.acceptedServices &&
-								window.CookieConsent.getUserPreferences()
-									.acceptedServices.marketing) ||
-							[];
-						const updated = curMarketing.slice();
-						for (let i = 0; i < data.changedServices.length; i++) {
-							if (
-								updated.indexOf(data.changedServices[i]) === -1
-							) {
-								updated.push(data.changedServices[i]);
-							}
-						}
-						window.CookieConsent.acceptService(
-							updated,
-							'marketing'
-						);
+				// "Always allow" on a placeholder: record consent for these services only.
+				if (
+					data.eventSource &&
+					data.eventSource.type === 'click' &&
+					data.eventSource.action === 'accept'
+				) {
+					const changed = data.changedServices || [];
+					for (let i = 0; i < changed.length; i++) {
+						acceptPlaceholderService(changed[i], 'marketing');
 					}
 				}
 			},
@@ -821,15 +983,11 @@
 			},
 		});
 
-		// If marketing or individual services are already accepted in current session, synchronize immediately
-		if (hasMarketingConsent()) {
-			im.acceptService('all');
-		} else {
-			const knownServices = ['youtube', 'vimeo', 'google-maps'];
-			for (let ks = 0; ks < knownServices.length; ks++) {
-				if (hasMarketingConsent(knownServices[ks])) {
-					im.acceptService(knownServices[ks]);
-				}
+		// Load the embeds whose service the visitor accepted before.
+		const knownServices = scope.EMBED_SERVICES;
+		for (let ks = 0; ks < knownServices.length; ks++) {
+			if (hasMarketingConsent(knownServices[ks])) {
+				im.acceptService(knownServices[ks]);
 			}
 		}
 	}
@@ -845,24 +1003,10 @@
 				const parentDiv = imLoadBtn.closest('div[data-service]');
 				const serviceName = parentDiv
 					? parentDiv.getAttribute('data-service')
-					: 'youtube';
-				if (typeof window.CookieConsent.acceptService === 'function') {
-					const accepted = window.CookieConsent.acceptService(
-						serviceName,
-						'marketing'
-					);
-					if (
-						!accepted &&
-						typeof window.CookieConsent.acceptCategory ===
-							'function'
-					) {
-						window.CookieConsent.acceptCategory('marketing');
-					}
-				} else if (
-					typeof window.CookieConsent.acceptCategory === 'function'
-				) {
-					window.CookieConsent.acceptCategory('marketing');
-				}
+					: '';
+				// The service of this placeholder only. There is no fallback to
+				// the whole category.
+				acceptPlaceholderService(serviceName, 'marketing');
 
 				// Resilient fallback: ensure iframe container becomes visible even if onload is delayed
 				if (parentDiv) {
@@ -884,17 +1028,9 @@
 				const cat = unlockBtn.getAttribute('data-tdcc-unlock-category');
 				const svc = unlockBtn.getAttribute('data-tdcc-service');
 				if (window.CookieConsent) {
-					if (
-						svc &&
-						typeof window.CookieConsent.acceptService === 'function'
-					) {
-						const okSvc = window.CookieConsent.acceptService(
-							svc,
-							cat
-						);
-						if (!okSvc && cat) {
-							window.CookieConsent.acceptCategory(cat);
-						}
+					if (svc) {
+						// A service button accepts its service only, never the category.
+						acceptPlaceholderService(svc, cat);
 					} else if (cat) {
 						window.CookieConsent.acceptCategory(cat);
 					}
@@ -1029,6 +1165,7 @@
 
 	// Preserve and wire upstream callbacks to Tuedion Event Bridge
 	config.onFirstConsent = function (detail) {
+		consentApiReady = true;
 		lastAcceptedCategories =
 			(detail.cookie && detail.cookie.categories) || [];
 		lastAcceptedServices = cloneServices(
@@ -1045,9 +1182,11 @@
 
 		logConsent('first_consent', detail);
 		syncIframes();
+		runHeldScripts();
 	};
 
 	config.onConsent = function (detail) {
+		consentApiReady = true;
 		lastAcceptedCategories =
 			(detail.cookie && detail.cookie.categories) || [];
 		lastAcceptedServices = cloneServices(
@@ -1059,9 +1198,11 @@
 		}
 
 		syncIframes();
+		runHeldScripts();
 	};
 
 	config.onChange = function (detail) {
+		consentApiReady = true;
 		const currentCategories =
 			(detail.cookie && detail.cookie.categories) || [];
 		const currentServices = (detail.cookie && detail.cookie.services) || {};
@@ -1123,6 +1264,7 @@
 		}
 
 		syncIframes();
+		runHeldScripts();
 	};
 
 	// Public namespace reference
@@ -1137,6 +1279,10 @@
 		},
 		activateIframes: syncIframes,
 		syncIframes,
+		isServiceAccepted(service, category) {
+			return isServiceAccepted(service, category || 'marketing');
+		},
+		isCategoryAllowed,
 		showPreferences() {
 			if (window.CookieConsent) {
 				window.CookieConsent.showPreferences();
@@ -1189,15 +1335,17 @@
 			) {
 				cfg.categories.marketing.services = {};
 			}
-			const defaultServices = {
-				'google-maps': { label: 'Google Maps' },
-				youtube: { label: 'YouTube' },
-				vimeo: { label: 'Vimeo' },
+			const labels = {
+				'google-maps': 'Google Maps',
+				youtube: 'YouTube',
+				vimeo: 'Vimeo',
 			};
-			for (const dKey in defaultServices) {
-				if (!cfg.categories.marketing.services[dKey]) {
-					cfg.categories.marketing.services[dKey] =
-						defaultServices[dKey];
+			const embeds = scope.EMBED_SERVICES;
+			for (let i = 0; i < embeds.length; i++) {
+				if (!cfg.categories.marketing.services[embeds[i]]) {
+					cfg.categories.marketing.services[embeds[i]] = {
+						label: labels[embeds[i]] || embeds[i],
+					};
 				}
 			}
 		}
@@ -1220,7 +1368,18 @@
 						processedConfig
 					);
 				}
+				holdCategoryScripts(processedConfig);
 				const runResult = cc.run(processedConfig);
+				const markReady = function () {
+					consentApiReady = true;
+					syncIframes();
+					runHeldScripts();
+				};
+				if (runResult && typeof runResult.then === 'function') {
+					runResult.then(markReady);
+				} else {
+					markReady();
+				}
 				if (runResult && typeof runResult.catch === 'function') {
 					runResult.catch(function (err) {
 						// eslint-disable-next-line no-console -- Report a failed CookieConsent start.

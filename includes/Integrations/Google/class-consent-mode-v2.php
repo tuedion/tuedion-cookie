@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Tuedion\CookieConsent\Integrations\Google;
 
 use Tuedion\CookieConsent\Consent\Frontend;
+use Tuedion\CookieConsent\Settings\Compiler;
 use Tuedion\CookieConsent\Settings\Defaults;
 use Tuedion\CookieConsent\Settings\Repository;
 
@@ -91,15 +92,17 @@ final class Consent_Mode_V2 {
 			'urlPassthrough'   => $url_passthrough,
 			'cookieName'       => $cookie_name,
 			'revision'         => $current_revision,
+			// Signals are derived from the accepted services (consent-scope.js), so the client needs the defined services.
+			'categoryServices' => self::get_category_services(),
 		);
 
 		// Format early inline JavaScript.
-		$json_states         = (string) wp_json_encode( $default_states, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
-		$json_config         = (string) wp_json_encode( $client_config, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
-		$json_mapping        = (string) wp_json_encode( $mapping, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
-		$escaped_cookie_name = esc_js( $cookie_name );
+		$json_states = (string) wp_json_encode( $default_states, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
+		$json_config = (string) wp_json_encode( $client_config, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
 
-		$inline_js  = "window.dataLayer = window.dataLayer || [];\n";
+		// The consent rules (consent-scope.js) come first, so the early restore below uses the same rules as the bundle.
+		$inline_js  = self::get_consent_scope_script() . "\n";
+		$inline_js .= "window.dataLayer = window.dataLayer || [];\n";
 		$inline_js .= "function gtag(){dataLayer.push(arguments);}\n";
 		$inline_js .= "gtag('consent', 'default', {$json_states});\n";
 
@@ -113,24 +116,17 @@ final class Consent_Mode_V2 {
 
 		$inline_js .= "window.tuedionGcmConfig = {$json_config};\n";
 
-		// Zero-latency early consent hydration for returning visitors.
+		// Zero-latency early consent hydration for returning visitors. A record from another revision is ignored.
 		$inline_js .= "(function(){\n";
 		$inline_js .= "    try {\n";
-		$inline_js .= '        var c = document.cookie.match(/(?:^|; )\\s*' . $escaped_cookie_name . "\\s*=\\s*([^;]+)/);\n";
-		$inline_js .= "        var raw = c ? decodeURIComponent(c[1]) : (window.localStorage ? window.localStorage.getItem('" . $escaped_cookie_name . "') : null);\n";
-		$inline_js .= "        if (raw) {\n";
-		$inline_js .= "            var p = JSON.parse(raw);\n";
-		$inline_js .= '            if (p && Array.isArray(p.categories) && (p.revision === undefined || p.revision === ' . $current_revision . ")) {\n";
-		$inline_js .= "                var u = {};\n";
-		$inline_js .= "                var m = {$json_mapping};\n";
-		$inline_js .= "                for (var s in m) {\n";
-		$inline_js .= "                    var cat = m[s];\n";
-		$inline_js .= "                    u[s] = (cat === 'necessary' || s === 'security_storage' || p.categories.indexOf(cat) !== -1) ? 'granted' : 'denied';\n";
-		$inline_js .= "                }\n";
-		$inline_js .= "                gtag('consent', 'update', u);\n";
-		$inline_js .= "                window.dataLayer.push({event: 'tuedion_consent_update', source_event: 'early_head_restore', tuedion_accepted_categories: p.categories, consent_signals: u});\n";
-		$inline_js .= "            }\n";
-		$inline_js .= "        }\n";
+		$inline_js .= "        var scope = window.tdccConsentScope, cfg = window.tuedionGcmConfig;\n";
+		$inline_js .= "        if (!scope || !cfg) { return; }\n";
+		$inline_js .= "        var consent = scope.read(cfg.cookieName, cfg.revision);\n";
+		$inline_js .= "        if (!consent) { return; }\n";
+		$inline_js .= "        var defs = scope.withEmbedServices(cfg.categoryServices || {});\n";
+		$inline_js .= "        var u = scope.gcmSignals(consent, cfg.mapping, defs);\n";
+		$inline_js .= "        gtag('consent', 'update', u);\n";
+		$inline_js .= "        window.dataLayer.push({event: 'tuedion_consent_update', source_event: 'early_head_restore', tuedion_accepted_categories: scope.signalCategories(consent, defs), tuedion_accepted_services: consent.services, consent_signals: u});\n";
 		$inline_js .= "    } catch (e) {}\n";
 		$inline_js .= "})();\n";
 
@@ -148,6 +144,37 @@ final class Consent_Mode_V2 {
 				'data-rocketignore'       => 'true',
 			)
 		);
+	}
+
+	/**
+	 * Defined services per category, as the CookieConsent configuration lists them.
+	 * The client adds the embed services to marketing (consent-scope.js withEmbedServices()).
+	 *
+	 * @return array<string, string[]> Category ID => service IDs.
+	 */
+	private static function get_category_services(): array {
+		$compiled = Compiler::compile();
+		$result   = array();
+		foreach ( (array) ( $compiled['categories'] ?? array() ) as $category_id => $category ) {
+			$services                        = is_array( $category ) ? (array) ( $category['services'] ?? array() ) : array();
+			$result[ (string) $category_id ] = array_map( 'strval', array_keys( $services ) );
+		}
+		return $result;
+	}
+
+	/**
+	 * The minified consent-scope.js (built by scripts/build-bundle.js) for the inline head script.
+	 * When the file is missing, the early restore does nothing and the denied defaults stay.
+	 */
+	private static function get_consent_scope_script(): string {
+		static $code = null;
+		if ( null === $code ) {
+			$code = '';
+			if ( is_readable( plugin_dir_path( TUEDION_COOKIE_FILE ) . 'assets/public/js/consent-scope.min.js' ) ) {
+				$code = (string) file_get_contents( plugin_dir_path( TUEDION_COOKIE_FILE ) . 'assets/public/js/consent-scope.min.js' );
+			}
+		}
+		return $code;
 	}
 
 	/**

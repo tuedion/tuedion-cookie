@@ -18,6 +18,7 @@
     "lint:js": "eslint assets",
     "lint:css": "stylelint \"assets/**/*.css\"",
     "start": "node scripts/build-bundle.js --watch",
+    "test": "node --test tests/js/",
     "zip": "npm run check:bundle && git archive --format=zip --prefix=tuedion-cookie/ -o tuedion-cookie.zip HEAD"
   },
   "devDependencies": {

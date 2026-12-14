@@ -46,6 +46,7 @@ Built natively on top of Orest Bida’s high-performance [vanilla-cookieconsent]
 - Injects early `<head>` default signals (priority 0) before any tracker script evaluates.
 - Native gtag updates for `ad_storage`, `analytics_storage`, `ad_user_data`, and `ad_personalization`.
 - Fires custom GTM dataLayer event: `tuedion_consent_update`.
+- Signals follow the accepted services: unlocking one YouTube, Vimeo or Google Maps embed leaves `ad_storage`, `ad_user_data` and `ad_personalization` denied.
 - Automatic detection and collision warning if Google Site Kit or other plugins inject redundant consent defaults.
 
 ### 5. Persistent Floating Privacy Trigger (built to WCAG 2.2 AA criteria)
@@ -203,6 +204,10 @@ window.CookieConsent.showPreferences();
 // Re-synchronize managed iframes after dynamic DOM injection
 window.TuedionCookie.activateIframes();
 
+// Consent is per service: one accepted video service does not open the category
+window.TuedionCookie.isServiceAccepted('youtube', 'marketing');
+window.TuedionCookie.isCategoryAllowed('marketing'); // every service of the category accepted
+
 // Listen for consent changes via Tuedion Event Bridge
 window.addEventListener('tuedion:consent', function(event) {
     console.log('Consent saved:', event.detail);
@@ -232,6 +237,8 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 ## 📝 Changelog
 
 ### = 1.6.0 =
+* **Privacy fix:** The "Accept Cookies & Watch" and "Always allow" buttons on a video or map placeholder now accept only that service, for example YouTube. Before this version such a click could accept the whole marketing category: other marketing services such as the Facebook Pixel loaded, and the Google Consent Mode signals ad_storage, ad_user_data and ad_personalization became granted. Embeds now load per accepted service, and the Google Consent Mode signals come from the accepted services. The update raises the consent revision by one, so every visitor sees the consent banner once again.
+* **Behavior change:** A blocked script that names a category but no service (data-category without data-service) now runs only when the visitor accepts every service of that category, for example with "Accept all". A category that holds only video and map embeds counts as accepted for such scripts only when every category is accepted. Before this version the script ran as soon as one service of its category was accepted. To tie a script to one service, add data-service, or pass the service to Script_Enforcer::script_tag() or wrap_inline_script().
 * **Privacy:** Video placeholders no longer load thumbnails from third parties by default. Before this version every YouTube placeholder loaded its cover from i3.ytimg.com and every Vimeo placeholder from vumbnail.com before consent, so visitor IP addresses reached Google and the vumbnail.com operator. A new setting, "YouTube Thumbnails Before Consent" (off by default), shows the YouTube cover from i.ytimg.com. Vimeo thumbnails are removed.
 * **WP Rocket:** The plugin no longer writes its exclusion list into WP Rocket's saved settings (wp_rocket_settings). The rocket_delay_js_exclusions and rocket_exclude_js filters keep the plugin files out of delay and minification. A one-time upgrade step removes the 22 entries that earlier versions added; entries you added yourself stay. Earlier versions also removed matching entries from WP Rocket's "Excluded JavaScript Files" for defer; the upgrade cannot restore those, so check that list if you had added one of the plugin's own file names to it.
 * **Libraries:** Updated CookieConsent from 3.1.0 to 3.3.1 and IframeManager from 1.2.5 to 1.3.0. The plugin always runs CookieConsent in opt-in mode, so the opt-out change in CookieConsent 3.2.1 does not apply.
@@ -247,6 +254,7 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 * **Developers:** The library script and style handles are renamed with the plugin prefix: cookieconsent-vendor is now tuedion-cookie-cookieconsent, iframemanager-vendor is now tuedion-cookie-iframemanager. In the default bundle mode they are empty aliases of the bundle; code that lists the old names as a dependency must use the new names.
 * **Developers:** PHP classes follow the WordPress naming style: `Iframe_Enforcer` in `includes/Consent/class-iframe-enforcer.php`, and so on. Namespaces do not change. The old names `Tuedion\CookieConsent\Consent\IframeEnforcer`, `Tuedion\CookieConsent\Consent\ScriptEnforcer` and `Tuedion\CookieConsent\Integrations\CustomRecipeManager` still work through `class_alias()` with a deprecation notice. They will be removed in 2.0.0.
 * **Developers:** PHP method names follow the WordPress naming style. The public helpers `Script_Enforcer::scriptTag()`, `Script_Enforcer::wrapInlineScript()` and `Custom_Recipe_Manager::registerRecipe()` are now `script_tag()`, `wrap_inline_script()` and `register_recipe()`. The old method names still work with a deprecation notice until 2.0.0.
+* **Developers:** The new file assets/public/js/consent-scope.js (handle tuedion-cookie-consent-scope) holds the consent rules for the bootstrap and Google Consent Mode. New helpers: window.TuedionCookie.isServiceAccepted(service, category) and window.TuedionCookie.isCategoryAllowed(category). The tuedion_consent_update dataLayer event now lists in tuedion_accepted_categories only the categories whose Google Consent Mode signals are granted, and adds tuedion_accepted_services.
 * **Developers:** The filter tuedion_cookie_immune_script_handles, documented in the README, now takes effect. Before this version the plugin did not apply it. Each item passes through sanitize_key(), so use lowercase handles. A result that is not an array falls back to the built-in list, and the built-in handles always stay immune.
 * **Fix:** Settings > Translations > "Reset to defaults" stopped with a fatal error (a class import was missing). It now removes the custom translations as intended.
 * **Fix:** Diagnostics > Google Consent Mode showed "marketing" for every signal. It now shows the active mapping.
