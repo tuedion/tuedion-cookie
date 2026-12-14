@@ -439,6 +439,14 @@
             }
         }
 
+        // iframemanager 1.3+ ignores run() after the first call unless reset() runs first.
+        // reset() without an argument clears only the internal state and keeps the DOM, so a
+        // repeated run() works as in 1.2.x and picks up placeholders added after page load.
+        if (initIframeManager.hasRun && typeof im.reset === 'function') {
+            im.reset();
+        }
+        initIframeManager.hasRun = true;
+
         im.run({
             currLang: currentLang,
             onChange: function (data) {

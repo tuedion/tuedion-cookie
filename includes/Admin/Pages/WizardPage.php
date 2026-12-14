@@ -93,7 +93,15 @@ final class WizardPage
                             <?php echo esc_html__('This wizard configures your site for professional consent management in 2 minutes. We will set up starter cookie categories, banner appearance, and compliance behavior.', 'tuedion-cookie'); ?>
                         </p>
                         <div class="tdcc-highlight-box">
-                            <strong><?php echo esc_html__('Built on Orest Bida Vanilla CookieConsent (v3.1.0):', 'tuedion-cookie'); ?></strong>
+                            <strong>
+                                <?php
+                                printf(
+                                    /* translators: %s: CookieConsent library version */
+                                    esc_html__('Built on Orest Bida Vanilla CookieConsent (v%s):', 'tuedion-cookie'),
+                                    esc_html(TUEDION_COOKIE_COOKIECONSENT_VERSION)
+                                );
+                                ?>
+                            </strong>
                             <p><?php echo esc_html__('High performance, zero remote tracking dependencies, accessible and GDPR/ePrivacy ready.', 'tuedion-cookie'); ?></p>
                         </div>
                         <div class="tdcc-wizard-actions">

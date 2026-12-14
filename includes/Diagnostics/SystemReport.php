@@ -30,7 +30,8 @@ final class SystemReport
         return [
             'plugin_version'        => TUEDION_COOKIE_VERSION,
             'schema_version'        => (string) get_option(Schema::SCHEMA_VERSION_OPTION, 'not_installed'),
-            'bundled_cookieconsent' => '3.1.0',
+            'bundled_cookieconsent' => TUEDION_COOKIE_COOKIECONSENT_VERSION,
+            'bundled_iframemanager' => TUEDION_COOKIE_IFRAMEMANAGER_VERSION,
             'script_blocking'       => !empty($advanced['script_blocking']) ? 'Active (Deny-Before-Consent)' : 'Disabled',
             'iframe_blocking'       => !empty($advanced['iframe_blocking']) ? 'Active (Placeholder Mode)' : 'Disabled',
             'reload_on_revoke'      => !empty($advanced['reload_on_revoke']) ? 'Enabled' : 'Disabled',

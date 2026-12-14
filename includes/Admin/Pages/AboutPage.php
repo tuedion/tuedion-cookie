@@ -39,7 +39,14 @@ final class AboutPage
             <div class="tdcc-card">
                 <h2><?php echo esc_html__('Open-Source Attribution & Upstream Library', 'tuedion-cookie'); ?></h2>
                 <p>
-                    <?php echo esc_html__('This plugin integrates vanilla-cookieconsent v3.1.0 created by Orest Bida.', 'tuedion-cookie'); ?>
+                    <?php
+                    printf(
+                        /* translators: 1: CookieConsent library version, 2: IframeManager library version */
+                        esc_html__('This plugin integrates vanilla-cookieconsent v%1$s and IframeManager v%2$s, created by Orest Bida.', 'tuedion-cookie'),
+                        esc_html(TUEDION_COOKIE_COOKIECONSENT_VERSION),
+                        esc_html(TUEDION_COOKIE_IFRAMEMANAGER_VERSION)
+                    );
+                    ?>
                 </p>
                 <table class="widefat striped" role="presentation">
                     <tbody>
@@ -53,7 +60,11 @@ final class AboutPage
                         </tr>
                         <tr>
                             <th scope="row"><?php echo esc_html__('Bundled Version', 'tuedion-cookie'); ?></th>
-                            <td><code>3.1.0</code></td>
+                            <td><code><?php echo esc_html(TUEDION_COOKIE_COOKIECONSENT_VERSION); ?></code></td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><?php echo esc_html__('IframeManager', 'tuedion-cookie'); ?></th>
+                            <td><a href="https://github.com/orestbida/iframemanager" target="_blank" rel="noopener noreferrer">orestbida/iframemanager</a> <code><?php echo esc_html(TUEDION_COOKIE_IFRAMEMANAGER_VERSION); ?></code></td>
                         </tr>
                         <tr>
                             <th scope="row"><?php echo esc_html__('Upstream License', 'tuedion-cookie'); ?></th>

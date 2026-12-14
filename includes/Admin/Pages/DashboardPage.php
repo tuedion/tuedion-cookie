@@ -168,7 +168,16 @@ final class DashboardPage
                     <tbody>
                         <tr>
                             <td><span class="dashicons dashicons-yes-alt tdcc-icon-success"></span> <strong><?php echo esc_html__('Bundled Engine', 'tuedion-cookie'); ?></strong></td>
-                            <td>Orest Bida Vanilla CookieConsent 3.1.0 (Local package verified)</td>
+                            <td>
+                                <?php
+                                printf(
+                                    /* translators: 1: CookieConsent library version, 2: IframeManager library version */
+                                    esc_html__('Orest Bida CookieConsent %1$s and IframeManager %2$s (bundled locally)', 'tuedion-cookie'),
+                                    esc_html(TUEDION_COOKIE_COOKIECONSENT_VERSION),
+                                    esc_html(TUEDION_COOKIE_IFRAMEMANAGER_VERSION)
+                                );
+                                ?>
+                            </td>
                         </tr>
                         <tr>
                             <td><span class="dashicons dashicons-yes-alt tdcc-icon-success"></span> <strong><?php echo esc_html__('Strictly Necessary Category', 'tuedion-cookie'); ?></strong></td>

@@ -62,7 +62,7 @@ final class Compiler
     }
 
     /**
-     * Compile settings into a deterministic Orest Bida CookieConsent v3.1.0 config object.
+     * Compile settings into a deterministic Orest Bida CookieConsent v3 config object.
      *
      * @param array<string, mixed>|null $settings Custom settings array or null to fetch from Repository.
      * @param bool $forceRecompile If true, bypasses transient cache.
@@ -318,7 +318,7 @@ final class Compiler
             $languageConfig['autoDetect'] = $autoDetectSetting;
         }
 
-        // 5. Assemble final CookieConsent 3.1.0 runtime object
+        // 5. Assemble final CookieConsent v3 runtime object
         $config = [
             'mode'                   => 'opt-in',
             'autoShow'               => true,

@@ -189,7 +189,13 @@ final class DiagnosticsPage
                 <div class="tdcc-card">
                     <h2><?php echo esc_html__('Compiled Runtime Configuration (window.tuedionCookieConfig)', 'tuedion-cookie'); ?></h2>
                     <p class="description">
-                        <?php echo esc_html__('This JSON payload is injected into the document head and consumed by Orest Bida vanilla-cookieconsent v3.1.0.', 'tuedion-cookie'); ?>
+                        <?php
+                        printf(
+                            /* translators: %s: CookieConsent library version */
+                            esc_html__('This JSON payload is injected into the document head and consumed by Orest Bida vanilla-cookieconsent v%s.', 'tuedion-cookie'),
+                            esc_html(TUEDION_COOKIE_COOKIECONSENT_VERSION)
+                        );
+                        ?>
                     </p>
 
                     <?php if (!empty($configReport['issues'])): ?>

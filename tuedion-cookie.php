@@ -3,7 +3,7 @@
  * Plugin Name:       Tuedion Cookie
  * Plugin URI:        https://github.com/tuedion/tuedion-cookie
  * Description:       A professional WordPress integration of Orest Bida's CookieConsent library by Tuedion.
- * Version:           1.5.2
+ * Version:           1.6.0
  * Requires at least: 6.9
  * Requires PHP:      8.2
  * Author:            Tuedion
@@ -23,7 +23,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Core constants
-define('TUEDION_COOKIE_VERSION', '1.5.2');
+define('TUEDION_COOKIE_VERSION', '1.6.0');
 define('TUEDION_COOKIE_FILE', __FILE__);
 define('TUEDION_COOKIE_PATH', plugin_dir_path(__FILE__));
 define('TUEDION_COOKIE_URL', plugin_dir_url(__FILE__));
@@ -33,8 +33,8 @@ define('TUEDION_COOKIE_MIN_WP', '6.9');
 
 // Bundled third-party library versions. Each value is also the folder name under assets/vendor/.
 // scripts/build-bundle.js reads these values, so change them only together with the vendor folders.
-define('TUEDION_COOKIE_COOKIECONSENT_VERSION', '3.1.0');
-define('TUEDION_COOKIE_IFRAMEMANAGER_VERSION', '1.2.5');
+define('TUEDION_COOKIE_COOKIECONSENT_VERSION', '3.3.1');
+define('TUEDION_COOKIE_IFRAMEMANAGER_VERSION', '1.3.0');
 
 // Autoloader
 require_once TUEDION_COOKIE_PATH . 'includes/Core/Autoloader.php';

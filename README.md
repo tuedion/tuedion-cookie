@@ -2,14 +2,14 @@
 
 [![WordPress Version](https://img.shields.io/badge/WordPress-%3E%3D%206.9-blue.svg?style=flat-square&logo=wordpress)](https://wordpress.org)
 [![PHP Version](https://img.shields.io/badge/PHP-%3E%3D%208.2-777bb4.svg?style=flat-square&logo=php)](https://php.net)
-[![Stable Release](https://img.shields.io/badge/version-1.5.2-success.svg?style=flat-square)](https://github.com/tuedion/tuedion-cookie)
+[![Stable Release](https://img.shields.io/badge/version-1.6.0-success.svg?style=flat-square)](https://github.com/tuedion/tuedion-cookie)
 [![Accessibility](https://img.shields.io/badge/WCAG-2.2%20AA%20Compliant-green.svg?style=flat-square)](https://www.w3.org/WAI/standards-guidelines/wcag/)
 [![Google Consent Mode](https://img.shields.io/badge/Google%20Consent%20Mode-v2%20Ready-F4B400.svg?style=flat-square&logo=google)](https://developers.google.com/tag-platform/security/guides/consent)
 [![License](https://img.shields.io/badge/License-GPLv2%20or%20later-orange.svg?style=flat-square)](https://www.gnu.org/licenses/gpl-2.0.html)
 
 **Tuedion Cookie** is an enterprise-grade, privacy-first WordPress plugin that gives site owners, agencies, and developers complete control over visitor consent management, tracker blocking, and legal compliance (GDPR, ePrivacy, CCPA).
 
-Built natively on top of Orest Bida’s high-performance [vanilla-cookieconsent](https://github.com/orestbida/cookieconsent) (v3.1.0) and [iframemanager](https://github.com/orestbida/iframemanager) (v1.2.5), Tuedion Cookie delivers a lightweight, lightning-fast frontend footprint (**< 25KB gzipped combined**) with zero external cloud subscriptions or vendor lock-in.
+Built natively on top of Orest Bida’s high-performance [vanilla-cookieconsent](https://github.com/orestbida/cookieconsent) (v3.3.1) and [iframemanager](https://github.com/orestbida/iframemanager) (v1.3.0), Tuedion Cookie delivers a lightweight, lightning-fast frontend footprint (**< 25KB gzipped combined**) with zero external cloud subscriptions or vendor lock-in.
 
 ---
 
@@ -104,8 +104,8 @@ tuedion-cookie/
 │   │   ├── css/           # tuedion-cookie.css (theme overrides & Elementor rules) + built bundle
 │   │   └── js/            # bootstrap.js, event-bridge.js, google-consent-mode.js, persistent-trigger.js + built bundle
 │   └── vendor/
-│       ├── cookieconsent/ # Upstream Orest Bida CookieConsent v3.1.0
-│       └── iframemanager/ # Upstream Orest Bida IframeManager v1.2.5
+│       ├── cookieconsent/ # Upstream Orest Bida CookieConsent v3.3.1 (unmodified release files)
+│       └── iframemanager/ # Upstream Orest Bida IframeManager v1.3.0 (unmodified release files)
 ├── includes/
 │   ├── Admin/             # Admin menus, dashboard pages, wizard, settings
 │   ├── Consent/           # Frontend controller, IframeEnforcer, ScriptEnforcer
@@ -186,7 +186,12 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 
 ## 📝 Changelog
 
-### = 1.5.2 =
+### = 1.6.0 =
+* **Libraries:** Updated CookieConsent from 3.1.0 to 3.3.1 and IframeManager from 1.2.5 to 1.3.0. The plugin always runs CookieConsent in opt-in mode, so the opt-out change in CookieConsent 3.2.1 does not apply.
+* **Fix:** IframeManager 1.3 ignores a second run() call. The plugin now calls reset() before it runs IframeManager again for iframes added after page load (popups, AJAX content), so those iframes still get a consent placeholder.
+* **Compatibility:** Tested up to WordPress 7.2.
+* **Admin:** The About, Dashboard, Diagnostics and Wizard screens and the system report read the bundled library versions from one constant. The About screen now lists IframeManager.
+* **Licensing:** THIRD-PARTY-NOTICES.md now covers IframeManager, and its LICENSE file ships with the plugin.
 * **Requirement:** WordPress 6.9 or later is now required. Full-page script and iframe blocking uses the core template enhancement output buffer (wp_template_enhancement_output_buffer). The plugin no longer opens a page-wide output buffer with ob_start().
 * **Storage:** The "Update Cookie DB" download is saved to wp-content/uploads/tuedion-cookie/ instead of the plugin folder, with index.php and .htaccess guards. The bundled seed file stays read-only and is used as the fallback.
 * **Fix:** The cookie database is read with wp_json_file_decode(), so it no longer depends on WP_Filesystem credentials on the front end.

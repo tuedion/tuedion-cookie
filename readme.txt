@@ -3,9 +3,9 @@ Contributors: tuedion
 Donate link: https://tuedion.com
 Tags: cookie, consent, gdpr, privacy, cookieconsent
 Requires at least: 6.9
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.5.2
+Stable tag: 1.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -13,7 +13,7 @@ Fast, local-first cookie consent with Google Consent Mode v2, script & iframe bl
 
 == Description ==
 
-Tuedion Cookie gives site owners and enterprise administrators complete control over visitor consent management on WordPress. Built on top of Orest Bida's lightweight and high-performance vanilla-cookieconsent (v3.1.0) library, it empowers sites to manage cookies, scripts, iframes, and privacy compliance without heavy dependencies, bloated cloud scripts, or third-party subscription lock-in.
+Tuedion Cookie gives site owners and enterprise administrators complete control over visitor consent management on WordPress. Built on top of Orest Bida's lightweight and high-performance vanilla-cookieconsent (v3.3.1) and IframeManager (v1.3.0) libraries, it empowers sites to manage cookies, scripts, iframes, and privacy compliance without heavy dependencies, bloated cloud scripts, or third-party subscription lock-in.
 
 = Key Features =
 
@@ -53,7 +53,7 @@ You can use the shortcode `[tuedion_cookie_policy_link]` or add the attribute `d
 Yes. GTM integration is supported either by managing tags with Google Consent Mode v2 built-in checks, or by listening for the custom event `tuedion_consent_update`.
 
 = Why does the plugin require WordPress 6.9 or later? =
-To block scripts and iframes that a theme or another plugin prints directly into the page, Tuedion Cookie filters the final page HTML. Since version 1.5.2 it does this only through the template enhancement output buffer that WordPress 6.9 added to core. The plugin no longer opens an output buffer of its own. On older WordPress versions this blocking could not work, so the plugin does not start there and shows a notice to administrators instead.
+To block scripts and iframes that a theme or another plugin prints directly into the page, Tuedion Cookie filters the final page HTML. Since version 1.6.0 it does this only through the template enhancement output buffer that WordPress 6.9 added to core. The plugin no longer opens an output buffer of its own. On older WordPress versions this blocking could not work, so the plugin does not start there and shows a notice to administrators instead.
 
 == External services ==
 
@@ -127,7 +127,12 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 
 == Changelog ==
 
-= 1.5.2 =
+= 1.6.0 =
+* Libraries: Updated CookieConsent from 3.1.0 to 3.3.1 and IframeManager from 1.2.5 to 1.3.0. The plugin always runs CookieConsent in opt-in mode, so the opt-out change in CookieConsent 3.2.1 does not apply.
+* Fix: IframeManager 1.3 ignores a second run() call. The plugin now calls reset() before it runs IframeManager again for iframes added after page load (popups, AJAX content), so those iframes still get a consent placeholder.
+* Compatibility: Tested up to WordPress 7.2.
+* Admin: The About, Dashboard, Diagnostics and Wizard screens and the system report read the bundled library versions from one constant. The About screen now lists IframeManager.
+* Licensing: THIRD-PARTY-NOTICES.md now covers IframeManager, and its LICENSE file ships with the plugin.
 * Requirement: WordPress 6.9 or later is now required. Full-page script and iframe blocking uses the core template enhancement output buffer (wp_template_enhancement_output_buffer). The plugin no longer opens a page-wide output buffer with ob_start().
 * Storage: The "Update Cookie DB" download is saved to wp-content/uploads/tuedion-cookie/ instead of the plugin folder, with index.php and .htaccess guards. The bundled seed file stays read-only and is used as the fallback.
 * Fix: The cookie database is read with wp_json_file_decode(), so it no longer depends on WP_Filesystem credentials on the front end.
@@ -289,21 +294,28 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 * Universal caching compatibility across 12 WordPress performance plugins and Cloudflare Rocket Loader.
 * Diagnostics platform featuring Config Inspector, Script Tracker Inventory, and Support Report Exporter.
 
+== Upgrade Notice ==
+
+= 1.6.0 =
+Requires WordPress 6.9 or later. Updates CookieConsent to 3.3.1 and IframeManager to 1.3.0. Downloaded cookie definitions now live in wp-content/uploads/tuedion-cookie/.
+
 == Copyright & Credits ==
 
 This plugin incorporates and bundles open-source software under separate copyright and license conditions:
 
-* CookieConsent (vanilla-cookieconsent) v3.1.0
+* CookieConsent (vanilla-cookieconsent) v3.3.1
   * Author: Orest Bida
   * Source: https://github.com/orestbida/cookieconsent
   * License: MIT License (https://opensource.org/licenses/MIT)
-  * Copyright (c) 2024 Orest Bida
+  * Copyright (c) 2020-2025 Orest Bida
+  * Bundled files: assets/vendor/cookieconsent/3.3.1/
 
-* Iframemanager v1.2.5
+* IframeManager v1.3.0
   * Author: Orest Bida
   * Source: https://github.com/orestbida/iframemanager
   * License: MIT License (https://opensource.org/licenses/MIT)
-  * Copyright (c) Orest Bida
+  * Copyright (c) 2021-2023 Orest Bida
+  * Bundled files: assets/vendor/iframemanager/1.3.0/
 
 * Open Cookie Database
   * Author: Jan Kwakman and contributors
