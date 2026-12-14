@@ -7,9 +7,11 @@
  * the output from before the change. It uses only Node.js, Docker and git.
  *
  * Usage (from the plugin root, with "npx @wordpress/env start" running):
- *   node scripts/baseline.js dist                Copy the current tree (index included) to dist/tuedion-cookie.
- *   node scripts/baseline.js capture <label>     Run "dist", reset the site, run every scenario,
- *                                                write scripts/baseline/out/<label>/.
+ *   node scripts/baseline.js dist [ref]          Copy the current tree (index included), or a git ref, to dist/tuedion-cookie.
+ *   node scripts/baseline.js capture <label> [ref]
+ *                                                Run "dist", reset the site, run every scenario,
+ *                                                write scripts/baseline/out/<label>/. With a ref (for example HEAD),
+ *                                                the work tree can change while the capture runs.
  *   node scripts/baseline.js compare <a> <b>     Compare two captures. Exit code 1 if they differ.
  *
  * Stage new files with "git add" first: "dist" copies tracked and staged files only.
@@ -295,9 +297,10 @@ function formBody(fields, submit) {
 // Commands
 // ---------------------------------------------------------------------------
 
-function cmdDist() {
+function cmdDist(givenRef) {
 	// "git stash create" writes a commit object of the index and work tree without touching either.
-	const ref = run('git', ['stash', 'create'], { cwd: ROOT }).trim() || 'HEAD';
+	const ref = givenRef || run('git', ['stash', 'create'], { cwd: ROOT }).trim() || 'HEAD';
+	const sha = run('git', ['rev-parse', '--short', `${ref}^{commit}`], { cwd: ROOT }).trim();
 	fs.mkdirSync(DIST_DIR, { recursive: true });
 	// Empty the folder but keep it: wp-env mounts this exact directory.
 	for (const entry of fs.readdirSync(DIST_DIR)) {
@@ -308,14 +311,15 @@ function cmdDist() {
 	// Relative paths: GNU tar reads "D:" in an absolute Windows path as a remote host name.
 	run('tar', ['-xf', 'release.tar', '-C', 'tuedion-cookie'], { cwd: path.dirname(DIST_DIR) });
 	fs.rmSync(tarFile);
-	console.log(`dist: ${ref === 'HEAD' ? 'HEAD' : 'work tree'} copied to dist/tuedion-cookie`);
+	console.log(`dist: ${givenRef ? `${givenRef} (${sha})` : `work tree (${sha})`} copied to dist/tuedion-cookie`);
+	return sha;
 }
 
-async function cmdCapture(label) {
+async function cmdCapture(label, givenRef) {
 	if (!label || !/^[\w.-]+$/.test(label)) {
 		throw new Error('Give a label: letters, digits, dot, dash or underscore.');
 	}
-	cmdDist();
+	const sha = cmdDist(givenRef);
 	await sleep(2500); // Let OPcache see the new file times.
 
 	const outDir = path.join(OUT_ROOT, label);
@@ -430,6 +434,7 @@ async function cmdCapture(label) {
 	}
 
 	// 10. Every POST form on every plugin page, submitted unchanged, in a fixed order.
+	//     The settings are read once per page: each WP-CLI call costs seconds on a Windows bind mount.
 	let formIndex = 0;
 	for (const slug of ADMIN_PAGES) {
 		const page = await admin.request(`/wp-admin/admin.php?page=${slug}`);
@@ -447,8 +452,10 @@ async function cmdCapture(label) {
 				});
 				admin.store(real);
 				save(`form-${id}.html`, `HTTP ${real.status}\n\n${await real.text()}`);
-				save(`form-${id}-settings.json`, wp(['option', 'get', 'tuedion_cookie_settings', '--format=json']));
 			}
+		}
+		if (forms.length) {
+			save(`form-${slug}-settings-after.json`, wp(['option', 'get', 'tuedion_cookie_settings', '--format=json']));
 		}
 	}
 
@@ -475,7 +482,8 @@ async function cmdCapture(label) {
 	save('wp-debug-log.txt', log.split('\n').map((l) => l.replace(/^\[[^\]]+\]\s*/, '')).join('\n'));
 
 	const files = fs.readdirSync(outDir);
-	console.log(`capture "${label}": ${files.length} files in scripts/baseline/out/${label}`);
+	fs.writeFileSync(path.join(OUT_ROOT, `${label}.commit`), `${sha}\n`);
+	console.log(`capture "${label}" of ${sha}: ${files.length} files in scripts/baseline/out/${label}`);
 }
 
 function cmdCompare(a, b) {
@@ -509,13 +517,13 @@ function cmdCompare(a, b) {
 async function main() {
 	const [command, ...args] = process.argv.slice(2);
 	if (command === 'dist') {
-		cmdDist();
+		cmdDist(args[0]);
 	} else if (command === 'capture') {
-		await cmdCapture(args[0]);
+		await cmdCapture(args[0], args[1]);
 	} else if (command === 'compare') {
 		cmdCompare(args[0], args[1]);
 	} else {
-		console.log('Usage: node scripts/baseline.js dist | capture <label> | compare <a> <b>');
+		console.log('Usage: node scripts/baseline.js dist [ref] | capture <label> [ref] | compare <a> <b>');
 		process.exitCode = 2;
 	}
 }
