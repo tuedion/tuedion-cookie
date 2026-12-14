@@ -17,13 +17,13 @@ final class Autoloader
         spl_autoload_register([self::class, 'autoload']);
     }
 
-    public static function autoload(string $class): void
+    public static function autoload(string $className): void
     {
-        if (!str_starts_with($class, self::PREFIX)) {
+        if (!str_starts_with($className, self::PREFIX)) {
             return;
         }
 
-        $relativeClass = substr($class, strlen(self::PREFIX));
+        $relativeClass = substr($className, strlen(self::PREFIX));
         $file = TUEDION_COOKIE_PATH . 'includes/' . str_replace('\\', '/', $relativeClass) . '.php';
 
         if (is_file($file)) {

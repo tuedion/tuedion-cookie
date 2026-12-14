@@ -563,10 +563,9 @@ final class CookieTableBuilder
      *
      * @param string $categoryId
      * @param string $langCode
-     * @param bool $includeAll When false, only cookies active for the current visitor context are declared.
      * @return array{caption: string, headers: array<string, string>, body: list<array<string, string>>}|null
      */
-    public static function build(string $categoryId, string $langCode, bool $includeAll = false): ?array
+    public static function build(string $categoryId, string $langCode): ?array
     {
         $lang = strtolower($langCode);
         $headers = self::HEADERS[$lang] ?? self::HEADERS['en'];
@@ -794,4 +793,3 @@ final class CookieTableBuilder
         ];
     }
 }
-

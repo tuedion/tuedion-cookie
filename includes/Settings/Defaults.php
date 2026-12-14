@@ -41,14 +41,14 @@ final class Defaults
             ],
             'trigger'     => [
                 'enabled'           => true,
-                'mode'              => 'both', // 'icon', 'text', 'both'
+                'mode'              => 'both', // One of: icon, text, both.
                 'position'          => 'bottom-left',
                 'offset_x'          => 20,
                 'offset_y'          => 20,
                 'mobile_position'   => 'bottom-left',
                 'mobile_offset_x'   => 16,
                 'mobile_offset_y'   => 16,
-                'visibility_policy' => 'after_choice', // 'after_choice', 'always'
+                'visibility_policy' => 'after_choice', // One of: after_choice, always.
                 'path_exclusions'   => '',
                 'aria_label'        => '',
             ],

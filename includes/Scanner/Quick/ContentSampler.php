@@ -34,7 +34,7 @@ final class ContentSampler
         int $sampleLimit = 20,
         string $param = 'tdcc_audit=1'
     ): array {
-        // Normalize if called with an options array: sample(['targets' => [...], 'strategy' => ...])
+        // Normalize if the first argument is an options array with targets, strategy or sample size keys.
         if (isset($targetTypes['targets']) || isset($targetTypes['strategy']) || isset($targetTypes['sample_size']) || isset($targetTypes['sample_limit'])) {
             $strategy    = (string) ($targetTypes['strategy'] ?? $strategy);
             $sampleLimit = (int) ($targetTypes['sample_size'] ?? $targetTypes['sample_limit'] ?? $sampleLimit);
@@ -112,7 +112,7 @@ final class ContentSampler
             // Query posts for this type
             $fetchSlots = $perTypeSlots;
             if ($typeSlug === 'page' && $frontPageId > 0) {
-                $fetchSlots++;
+                ++$fetchSlots;
             }
 
             $queryArgs = [

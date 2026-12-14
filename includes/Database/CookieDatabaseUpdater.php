@@ -103,8 +103,8 @@ final class CookieDatabaseUpdater
         $validItems = [];
         $seen = [];
 
-        // Upstream Open Cookie Database is grouped by vendor: { "Vendor Name": [ { "cookie": "...", ... } ] }
-        // Alternatively, support flat list format: [ { "cookie": "...", ... } ] or [ { "name": "...", ... } ]
+        // The upstream Open Cookie Database is a dictionary of vendor name to a list of cookie records.
+        // A flat list of records (with a "cookie" or "name" key) is also accepted.
         foreach ($decoded as $vendorOrIndex => $val) {
             if (!is_array($val)) {
                 continue;

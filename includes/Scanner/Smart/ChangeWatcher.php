@@ -22,7 +22,7 @@ final class ChangeWatcher
     {
         add_action('activated_plugin', [$this, 'onPluginActivated'], 10, 2);
         add_action('deactivated_plugin', [$this, 'onPluginDeactivated'], 10, 2);
-        add_action('after_switch_theme', [$this, 'onThemeSwitched'], 10, 2);
+        add_action('after_switch_theme', [$this, 'onThemeSwitched'], 10, 0);
     }
 
     /**
@@ -59,13 +59,12 @@ final class ChangeWatcher
     }
 
     /**
-     * @param string $newThemeName
-     * @param \WP_Theme $newTheme
+     * Record a theme switch. after_switch_theme passes the previous theme, so the new theme is read directly.
      */
-    public function onThemeSwitched(string $newThemeName, \WP_Theme $newTheme): void
+    public function onThemeSwitched(): void
     {
         $this->recordChange('theme_switched', [
-            'theme' => $newThemeName,
+            'theme' => (string) wp_get_theme()->get('Name'),
         ]);
     }
 

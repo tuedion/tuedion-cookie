@@ -42,7 +42,7 @@ final class MigrationRunner
         $installedVersion = get_option(Schema::SCHEMA_VERSION_OPTION, '0.0.0');
 
         if (version_compare((string) $installedVersion, TUEDION_COOKIE_SCHEMA_VERSION, '<')) {
-            self::runMigrations((string) $installedVersion, TUEDION_COOKIE_SCHEMA_VERSION);
+            self::runMigrations((string) $installedVersion);
             update_option(Schema::SCHEMA_VERSION_OPTION, TUEDION_COOKIE_SCHEMA_VERSION);
         }
     }
@@ -50,7 +50,7 @@ final class MigrationRunner
     /**
      * Sequential migration executor.
      */
-    private static function runMigrations(string $fromVersion, string $toVersion): void
+    private static function runMigrations(string $fromVersion): void
     {
         if (version_compare($fromVersion, '1.0.1', '<')) {
             $settings = Repository::getSettings();

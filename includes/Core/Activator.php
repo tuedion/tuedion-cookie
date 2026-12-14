@@ -38,9 +38,8 @@ final class Activator
      * Handle site initialization on Multisite network when a new subsite is created.
      *
      * @param mixed $newSite
-     * @param array<string, mixed> $args
      */
-    public static function onNewSiteCreated(mixed $newSite, array $args = []): void
+    public static function onNewSiteCreated(mixed $newSite): void
     {
         if (!is_object($newSite) || !isset($newSite->blog_id)) {
             return;
@@ -97,4 +96,3 @@ final class Activator
         }
     }
 }
-

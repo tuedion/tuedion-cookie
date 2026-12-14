@@ -309,7 +309,7 @@ final class TranslationManager
 
             if (!empty($cleanPack)) {
                 $sanitized[$code] = $cleanPack;
-                $count++;
+                ++$count;
             }
         }
 

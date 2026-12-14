@@ -201,7 +201,7 @@ final class Profiler
         $blockedCount = 0;
         foreach (self::$scriptEvents as $ev) {
             if ($ev['action'] === 'BLOCKED') {
-                $blockedCount++;
+                ++$blockedCount;
             }
         }
 
@@ -267,7 +267,7 @@ final class Profiler
                     <span style="font-size:14px;">🛡️</span> Tuedion Pro Telemetry
                 </span>
                 <div style="display:flex;align-items:center;gap:8px;">
-                    <span style="background:#0284c7;color:#fff;padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600;"><?php echo esc_html((string)$summary['elapsed_ms']); ?> ms</span>
+                    <span style="background:#0284c7;color:#fff;padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600;"><?php echo esc_html((string) $summary['elapsed_ms']); ?> ms</span>
                     <span style="color:#94a3b8;font-size:11px;">▼ click to toggle</span>
                 </div>
             </div>
@@ -276,20 +276,20 @@ final class Profiler
                     <div style="background:#090d16;padding:8px;border-radius:6px;border:1px solid #1e293b;">
                         <div style="color:#94a3b8;font-size:10px;text-transform:uppercase;">Scripts Blocked</div>
                         <div style="font-size:18px;font-weight:700;color:<?php echo $summary['scripts_blocked'] > 0 ? '#fbbf24' : '#34d399'; ?>;">
-                            <?php echo esc_html((string)$summary['scripts_blocked']); ?> <span style="font-size:12px;color:#64748b;">/ <?php echo esc_html((string)$summary['scripts_total']); ?></span>
+                            <?php echo esc_html((string) $summary['scripts_blocked']); ?> <span style="font-size:12px;color:#64748b;">/ <?php echo esc_html((string) $summary['scripts_total']); ?></span>
                         </div>
                     </div>
                     <div style="background:#090d16;padding:8px;border-radius:6px;border:1px solid #1e293b;">
                         <div style="color:#94a3b8;font-size:10px;text-transform:uppercase;">Iframes Blocked</div>
                         <div style="font-size:18px;font-weight:700;color:<?php echo $summary['iframes_blocked'] > 0 ? '#38bdf8' : '#34d399'; ?>;">
-                            <?php echo esc_html((string)$summary['iframes_blocked']); ?>
+                            <?php echo esc_html((string) $summary['iframes_blocked']); ?>
                         </div>
                     </div>
                 </div>
 
                 <div style="margin-bottom:12px;background:#090d16;padding:8px 10px;border-radius:6px;border:1px solid #1e293b;font-size:11px;">
                     <div style="color:#94a3b8;margin-bottom:2px;"><strong>Cache / Delayer:</strong> <?php echo esc_html($cachePlugins); ?></div>
-                    <div style="color:#94a3b8;"><strong>Peak PHP Memory:</strong> <?php echo esc_html((string)$summary['peak_memory_mb']); ?> MB</div>
+                    <div style="color:#94a3b8;"><strong>Peak PHP Memory:</strong> <?php echo esc_html((string) $summary['peak_memory_mb']); ?> MB</div>
                 </div>
 
                 <!-- Isolation Switches -->

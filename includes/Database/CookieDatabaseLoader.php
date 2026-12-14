@@ -44,7 +44,7 @@ final class CookieDatabaseLoader
         $exact = [];
         $wildcard = [];
 
-        // Support both flat array: [ { "name": ... } ] and nested vendor dictionary: { "Vendor": [ { "cookie": ... } ] }
+        // Two formats are supported: a flat list of cookie records, and a dictionary of vendor name to a list of cookie records.
         foreach ($records as $key => $entry) {
             if (!is_array($entry)) {
                 continue;
@@ -60,7 +60,7 @@ final class CookieDatabaseLoader
                             'provider'    => (string) ($sub['dataController'] ?? $sub['provider'] ?? $vendor),
                             'category'    => (string) ($sub['category'] ?? 'analytics'),
                             'domain'      => (string) ($sub['domain'] ?? ''),
-                            'wildcard'    => !empty($sub['wildcardMatch']) && (string) $sub['wildcardMatch'] === '1' || !empty($sub['wildcard']),
+                            'wildcard'    => (!empty($sub['wildcardMatch']) && (string) $sub['wildcardMatch'] === '1') || !empty($sub['wildcard']),
                             'description' => (string) ($sub['description'] ?? ''),
                             'retention'   => (string) ($sub['retentionPeriod'] ?? $sub['retention'] ?? 'Session'),
                             'controller'  => (string) ($sub['dataController'] ?? $sub['controller'] ?? $vendor),

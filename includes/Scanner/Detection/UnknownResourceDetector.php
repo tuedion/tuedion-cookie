@@ -205,25 +205,25 @@ final class UnknownResourceDetector
     /**
      * Save or merge a single unknown resource record.
      *
-     * @param array<string, mixed> $resource
+     * @param array<string, mixed> $record
      */
-    private function saveResource(array $resource): void
+    private function saveResource(array $record): void
     {
         $all = get_option(self::OPTION_KEY, []);
         if (!is_array($all)) {
             $all = [];
         }
 
-        $id = $resource['id'];
+        $id = $record['id'];
 
         if (isset($all[$id])) {
             // Preserve user-configured status and update last seen
             $all[$id]['last_seen_at'] = time();
-            if (empty($all[$id]['first_found_url']) && !empty($resource['first_found_url'])) {
-                $all[$id]['first_found_url'] = $resource['first_found_url'];
+            if (empty($all[$id]['first_found_url']) && !empty($record['first_found_url'])) {
+                $all[$id]['first_found_url'] = $record['first_found_url'];
             }
         } else {
-            $all[$id] = $resource;
+            $all[$id] = $record;
         }
 
         update_option(self::OPTION_KEY, $all, false);

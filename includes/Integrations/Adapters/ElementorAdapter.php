@@ -33,7 +33,7 @@ final class ElementorAdapter
     public static function register(): void
     {
         // Hook into Elementor widget content rendering
-        add_filter('elementor/widget/render_content', [self::class, 'filterWidgetContent'], 20, 2);
+        add_filter('elementor/widget/render_content', [self::class, 'filterWidgetContent'], 20, 1);
 
         // Inject Elementor dynamic popup/modal bridge script
         add_action('wp_enqueue_scripts', [self::class, 'enqueueElementorBridge'], 50);
@@ -51,10 +51,9 @@ final class ElementorAdapter
      * Intercept and rewrite iframe embeds inside Elementor widgets.
      *
      * @param string $content
-     * @param mixed $widget Elementor widget instance (or null in tests)
      * @return string
      */
-    public static function filterWidgetContent(string $content, mixed $widget = null): string
+    public static function filterWidgetContent(string $content): string
     {
         // If content has no iframe tag, return fast
         if (!str_contains($content, '<iframe')) {
@@ -67,12 +66,15 @@ final class ElementorAdapter
         }
 
         if (class_exists('\Elementor\Plugin')) {
+            $elementorEditing = false;
             try {
-                if (\Elementor\Plugin::$instance->editor->is_edit_mode() || \Elementor\Plugin::$instance->preview->is_preview_mode()) {
-                    return $content;
-                }
+                $elementorEditing = \Elementor\Plugin::$instance->editor->is_edit_mode() || \Elementor\Plugin::$instance->preview->is_preview_mode();
             } catch (\Throwable) {
                 // Ignore if Elementor internal classes aren't ready
+                $elementorEditing = false;
+            }
+            if ($elementorEditing) {
+                return $content;
             }
         }
 

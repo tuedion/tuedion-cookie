@@ -282,7 +282,8 @@ final class ConsentLogsPage
         fprintf($out, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
         // Header row
-        fputcsv($out, ['ID', 'Consent UUID', 'Action', 'Categories', 'Services', 'Revision', 'Masked IP', 'User Agent Hash', 'Timestamp UTC']);
+        // The escape character is passed explicitly ('' = RFC 4180); PHP 8.4 deprecates the implicit default.
+        fputcsv($out, ['ID', 'Consent UUID', 'Action', 'Categories', 'Services', 'Revision', 'Masked IP', 'User Agent Hash', 'Timestamp UTC'], ',', '"', '');
 
         foreach ($rows as $row) {
             fputcsv($out, [
@@ -295,7 +296,7 @@ final class ConsentLogsPage
                 self::escapeCsvFormula($row['anonymized_ip']),
                 self::escapeCsvFormula($row['user_agent_hash']),
                 self::escapeCsvFormula($row['created_at']),
-            ]);
+            ], ',', '"', '');
         }
 
         // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Streaming directly to php://output for CSV download.

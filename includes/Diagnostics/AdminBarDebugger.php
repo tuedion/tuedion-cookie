@@ -58,7 +58,7 @@ final class AdminBarDebugger
                 'parent' => $rootId,
                 'id'     => $rootId . '-uuid',
                 'title'  => $uuidTitle,
-                'href'   => admin_url('admin.php?page=tuedion-cookie-logs&s=' . urlencode($consent['consent_uuid'])),
+                'href'   => admin_url('admin.php?page=tuedion-cookie-logs&s=' . rawurlencode($consent['consent_uuid'])),
             ]);
         }
 

@@ -54,7 +54,7 @@ final class ConsentStateInspector
                 $consentUuid = (string) ($decoded['consentId'] ?? '');
                 $cookieRevision = (int) ($decoded['revision'] ?? 0);
 
-                // CookieConsent 3.x stores services as {"category": ["svc1", "svc2"]}
+                // CookieConsent 3.x stores services as an object: category name to a list of service names.
                 $rawServices = $decoded['services'] ?? [];
                 if (is_array($rawServices)) {
                     foreach ($rawServices as $catServices) {

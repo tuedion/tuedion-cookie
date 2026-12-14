@@ -159,7 +159,7 @@ final class ConsentLogger
         global $wpdb;
         $tableName = ConsentLogTable::getTableName();
 
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom consent log table; no WordPress API exists for it. Values are passed as $wpdb->insert() data.
         $inserted = $wpdb->insert(
             $tableName,
             [
@@ -239,17 +239,17 @@ final class ConsentLogger
         // Count total matching
         $countSql = "SELECT COUNT(*) FROM {$tableName} WHERE {$whereClause}";
         if (!empty($params)) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom log table; SQL is built from fixed fragments with placeholders and values are bound by prepare(); the table name is $wpdb->prefix plus a constant.
             $total = (int) $wpdb->get_var($wpdb->prepare($countSql, $params));
         } else {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom log table; SQL is built from fixed fragments with placeholders and values are bound by prepare(); the table name is $wpdb->prefix plus a constant.
             $total = (int) $wpdb->get_var($countSql);
         }
 
         // Fetch paginated items
         $dataSql = "SELECT * FROM {$tableName} WHERE {$whereClause} ORDER BY id DESC LIMIT %d OFFSET %d";
         $fetchParams = array_merge($params, [$perPage, $offset]);
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom log table; SQL is built from fixed fragments with placeholders and values are bound by prepare(); the table name is $wpdb->prefix plus a constant.
         $items = (array) $wpdb->get_results($wpdb->prepare($dataSql, $fetchParams), ARRAY_A);
 
         return [

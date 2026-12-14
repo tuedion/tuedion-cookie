@@ -59,7 +59,6 @@ final class WizardPage
             wp_safe_redirect($redirectUrl);
             exit;
         }
-        return;
     }
 
     public static function render(): void

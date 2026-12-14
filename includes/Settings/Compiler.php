@@ -56,8 +56,15 @@ final class Compiler
         }
 
         if (isset($wpdb) && $wpdb instanceof \wpdb) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-            $wpdb->query("DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_tdcc_runtime_cfg_%' OR option_name LIKE '_transient_timeout_tdcc_runtime_cfg_%'");
+            // Per-language keys of every past version; delete_transient() above cannot list them all.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Cache invalidation itself; there is nothing to cache.
+            $wpdb->query(
+                $wpdb->prepare(
+                    "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
+                    $wpdb->esc_like('_transient_tdcc_runtime_cfg_') . '%',
+                    $wpdb->esc_like('_transient_timeout_tdcc_runtime_cfg_') . '%'
+                )
+            );
         }
     }
 
@@ -348,4 +355,3 @@ final class Compiler
         return $finalConfig;
     }
 }
-

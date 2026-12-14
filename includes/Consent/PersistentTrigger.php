@@ -29,7 +29,7 @@ final class PersistentTrigger
         $currentUri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '/';
         $currentPath = wp_parse_url($currentUri, PHP_URL_PATH) ?: '/';
 
-        $lines = explode("\n", str_replace("\r", "", $exclusions));
+        $lines = explode("\n", str_replace("\r", '', $exclusions));
         foreach ($lines as $line) {
             $pattern = trim($line);
             if (empty($pattern)) {
@@ -94,9 +94,6 @@ final class PersistentTrigger
         $ariaLabel = !empty($trigger['aria_label']) ? $trigger['aria_label'] : $defaultText;
         $isRtl = ($lang === 'ar' || is_rtl());
 
-        // Modern inline cookie SVG icon
-        $svgIcon = '<svg class="tdcc-trigger-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5"></path><path d="M8.5 8.5v.01"></path><path d="M7 14v.01"></path><path d="M11 17v.01"></path><path d="M15 13v.01"></path></svg>';
-
         ?>
         <div id="tdcc-persistent-trigger-wrapper"
              class="tdcc-trigger-wrapper tdcc-pos-<?php echo esc_attr($pos); ?> tdcc-mob-pos-<?php echo esc_attr($mobilePos); ?><?php echo $isRtl ? ' tdcc-rtl' : ''; ?>"
@@ -108,7 +105,7 @@ final class PersistentTrigger
                     class="tdcc-persistent-trigger tdcc-mode-<?php echo esc_attr($mode); ?>"
                     aria-label="<?php echo esc_attr($ariaLabel); ?>">
                 <?php if ($mode === 'icon' || $mode === 'both'): ?>
-                    <span class="tdcc-trigger-icon" aria-hidden="true"><?php echo $svgIcon; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                    <span class="tdcc-trigger-icon" aria-hidden="true"><svg class="tdcc-trigger-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5"></path><path d="M8.5 8.5v.01"></path><path d="M7 14v.01"></path><path d="M11 17v.01"></path><path d="M15 13v.01"></path></svg></span>
                 <?php endif; ?>
                 <?php if ($mode === 'text' || $mode === 'both'): ?>
                     <span class="tdcc-trigger-text"><?php echo esc_html($defaultText); ?></span>

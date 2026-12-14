@@ -111,11 +111,11 @@ final class ConsentModeV2
         // Zero-latency early consent hydration for returning visitors
         $inlineJs .= "(function(){\n";
         $inlineJs .= "    try {\n";
-        $inlineJs .= "        var c = document.cookie.match(/(?:^|; )\\s*" . $escapedCookieName . "\\s*=\\s*([^;]+)/);\n";
+        $inlineJs .= '        var c = document.cookie.match(/(?:^|; )\\s*' . $escapedCookieName . "\\s*=\\s*([^;]+)/);\n";
         $inlineJs .= "        var raw = c ? decodeURIComponent(c[1]) : (window.localStorage ? window.localStorage.getItem('" . $escapedCookieName . "') : null);\n";
         $inlineJs .= "        if (raw) {\n";
         $inlineJs .= "            var p = JSON.parse(raw);\n";
-        $inlineJs .= "            if (p && Array.isArray(p.categories) && (p.revision === undefined || p.revision === " . $currentRevision . ")) {\n";
+        $inlineJs .= '            if (p && Array.isArray(p.categories) && (p.revision === undefined || p.revision === ' . $currentRevision . ")) {\n";
         $inlineJs .= "                var u = {};\n";
         $inlineJs .= "                var m = {$jsonMapping};\n";
         $inlineJs .= "                for (var s in m) {\n";

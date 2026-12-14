@@ -145,6 +145,9 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 * Compatibility: Tested up to WordPress 7.2.
 * Admin: The About, Dashboard, Diagnostics and Wizard screens and the system report read the bundled library versions from one constant. The About screen now lists IframeManager.
 * Licensing: THIRD-PARTY-NOTICES.md now covers IframeManager, and its LICENSE file ships with the plugin.
+* Fix: The "theme switched" entry of the site change watcher recorded the previous theme name, because after_switch_theme passes the old theme. It now records the new theme.
+* Compatibility: The consent log CSV export passes the CSV escape character explicitly, as PHP 8.4 requires. The file now follows RFC 4180: a backslash in a value is an ordinary character.
+* Standards: The PHP code passes WordPress Coding Standards 3.4 (security, database, escaping, i18n and WordPress API rules; PSR-12 layout kept) and PHPCompatibilityWP for PHP 8.2 and later. Unused hook arguments were removed, and every remaining phpcs:ignore states its reason.
 * Uninstall: "Delete all data on uninstall" now also removes the scanner options (scan history, manual overrides, unknown resources, change detection, known cookies), the activation redirect transient and both scheduled events. On multisite each site follows its own setting; before, the main site setting decided for every site.
 * Multisite: Network activation, deactivation and uninstall now reach every site (the site list was limited to 100) and switch back to the original site after each one.
 * Developers: The library script and style handles are renamed with the plugin prefix: cookieconsent-vendor is now tuedion-cookie-cookieconsent, iframemanager-vendor is now tuedion-cookie-iframemanager. In the default bundle mode they are empty aliases of the bundle; code that lists the old names as a dependency must use the new names.

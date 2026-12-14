@@ -161,7 +161,7 @@ final class UrlDiscovery
                             }
                         }
                     }
-                    $followed++;
+                    ++$followed;
                 }
             }
 

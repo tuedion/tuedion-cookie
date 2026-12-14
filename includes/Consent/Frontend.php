@@ -217,7 +217,7 @@ final class Frontend
         }
 
         // Apply script loader tag filter to guarantee defer and immunity attributes
-        add_filter('script_loader_tag', [self::class, 'excludeScriptsFromOptimization'], 10, 3);
+        add_filter('script_loader_tag', [self::class, 'excludeScriptsFromOptimization'], 10, 2);
 
         // 8. Compile and inject deterministic runtime configuration
         $config = Compiler::compile();
@@ -239,10 +239,10 @@ final class Frontend
     }
 
     /**
-     * Prevent caching/optimization plugins (like WP Rocket, Autoptimize, Litespeed) 
+     * Prevent caching/optimization plugins (like WP Rocket, Autoptimize, Litespeed)
      * from delaying or breaking the core consent logic while guaranteeing defer.
      */
-    public static function excludeScriptsFromOptimization(string $tag, string $handle, string $src): string
+    public static function excludeScriptsFromOptimization(string $tag, string $handle): string
     {
         $ourScripts = [
             'tuedion-cookie-cookieconsent',

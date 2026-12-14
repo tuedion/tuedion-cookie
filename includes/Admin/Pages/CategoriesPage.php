@@ -254,7 +254,7 @@ final class CategoriesPage
             $settings = Repository::getSettings();
             $defaults = \Tuedion\CookieConsent\Settings\Defaults::get();
             $settings['categories'] = $defaults['categories'];
-            
+
             $val = Validator::validate($settings);
             if ($val['valid']) {
                 Repository::updateSettings($val['sanitized']);

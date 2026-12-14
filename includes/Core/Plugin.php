@@ -79,7 +79,7 @@ final class Plugin
         }
 
         if (is_multisite()) {
-            add_action('wp_initialize_site', [Activator::class, 'onNewSiteCreated'], 10, 2);
+            add_action('wp_initialize_site', [Activator::class, 'onNewSiteCreated'], 10, 1);
         }
 
         // Register frontend consent loader

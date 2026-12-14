@@ -23,7 +23,7 @@ final class IframeEnforcer
         add_filter('the_content', [self::class, 'enforceContentIframes'], 20);
         add_filter('widget_text', [self::class, 'enforceContentIframes'], 20);
         add_filter('embed_oembed_html', [self::class, 'enforceContentIframes'], 20);
-        add_filter('render_block', [self::class, 'enforceBlockIframes'], 20, 2);
+        add_filter('render_block', [self::class, 'enforceBlockIframes'], 20, 1);
         add_filter('elementor/frontend/the_content', [self::class, 'enforceContentIframes'], 20);
 
         // Full-page pass through the core template enhancement output buffer (WordPress 6.9+).
@@ -50,12 +50,15 @@ final class IframeEnforcer
 
         // Exclude Elementor visual editor & preview
         if (class_exists('\Elementor\Plugin')) {
+            $elementorEditing = false;
             try {
-                if (\Elementor\Plugin::$instance->editor->is_edit_mode() || \Elementor\Plugin::$instance->preview->is_preview_mode()) {
-                    return false;
-                }
+                $elementorEditing = \Elementor\Plugin::$instance->editor->is_edit_mode() || \Elementor\Plugin::$instance->preview->is_preview_mode();
             } catch (\Throwable) {
                 // Ignore if Elementor internal classes aren't available
+                $elementorEditing = false;
+            }
+            if ($elementorEditing) {
+                return false;
             }
         }
 
@@ -101,10 +104,9 @@ final class IframeEnforcer
      * Filter Gutenberg block output if it contains an iframe.
      *
      * @param string $blockContent
-     * @param array<string, mixed> $block
      * @return string
      */
-    public static function enforceBlockIframes(string $blockContent, array $block): string
+    public static function enforceBlockIframes(string $blockContent): string
     {
         if (empty($blockContent) || !str_contains($blockContent, '<iframe')) {
             return $blockContent;
@@ -310,14 +312,12 @@ final class IframeEnforcer
         $titleAttr = '';
         if (preg_match('/\btitle\s*=\s*(["\'])(.*?)\1/i', $attributesStr, $titleMatch)) {
             $titleAttr = sprintf(' data-title="%s"', esc_attr(trim($titleMatch[2])));
-        } else {
-            if ($serviceId === 'youtube') {
+        } elseif ($serviceId === 'youtube') {
                 $titleAttr = ' data-title="YouTube"';
             } elseif ($serviceId === 'vimeo') {
                 $titleAttr = ' data-title="Vimeo"';
             } elseif ($serviceId === 'google-maps') {
                 $titleAttr = ' data-title="Google Maps"';
-            }
         }
 
         $paramsAttr = '';

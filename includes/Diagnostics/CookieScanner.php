@@ -920,7 +920,7 @@ final class CookieScanner
                 'cookies'  => $cleanCookies,
             ];
 
-            $addedCount++;
+            ++$addedCount;
         }
 
         if ($addedCount > 0) {
@@ -1511,6 +1511,7 @@ final class CookieScanner
                     ];
                 }
             }
+        // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- Keep the targets planned before the error; the front page fallback below runs when none were planned.
         } catch (\Throwable $e) {
             // Planning error caught; fall back cleanly
         }
@@ -1668,7 +1669,8 @@ final class CookieScanner
                 }
                 $sId = strtolower((string) ($svc['id'] ?? ''));
                 // If service is itself an auth cookie or WP core service, omit it
-                if (str_starts_with($sId, 'wordpress_') || str_starts_with($sId, 'wp-settings-') || $sId === 'wordpress') {
+                // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- Lowercase cookie name prefixes set by WordPress core, not prose.
+        if (str_starts_with($sId, 'wordpress_') || str_starts_with($sId, 'wp-settings-') || $sId === 'wordpress') {
                     $settingsModified = true;
                     continue;
                 }

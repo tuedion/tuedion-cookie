@@ -23,10 +23,10 @@ final class FormsAdapter
         add_filter('wpcf7_form_elements', [self::class, 'filterContactForm7Elements']);
 
         // WPForms
-        add_action('wpforms_frontend_output', [self::class, 'outputWPFormsCaptchaNotice'], 20, 2);
+        add_action('wpforms_frontend_output', [self::class, 'outputWPFormsCaptchaNotice'], 20, 1);
 
         // Gravity Forms
-        add_filter('gform_get_form_filter', [self::class, 'filterGravityFormsOutput'], 20, 2);
+        add_filter('gform_get_form_filter', [self::class, 'filterGravityFormsOutput'], 20, 1);
 
         // Fluent Forms
         add_action('fluentform/form_element_start', [self::class, 'outputFluentFormsCaptchaNotice'], 20, 1);
@@ -111,9 +111,8 @@ final class FormsAdapter
      * Action callback for WPForms output.
      *
      * @param mixed $formData Form configuration array or data.
-     * @param mixed $form Form post object or null.
      */
-    public static function outputWPFormsCaptchaNotice(mixed $formData = null, mixed $form = null): void
+    public static function outputWPFormsCaptchaNotice(mixed $formData = null): void
     {
         if (!self::isCaptchaConsentRequired()) {
             return;
@@ -142,10 +141,9 @@ final class FormsAdapter
      * Filter Gravity Forms output.
      *
      * @param string $formHtml
-     * @param mixed $form
      * @return string
      */
-    public static function filterGravityFormsOutput(string $formHtml, mixed $form = null): string
+    public static function filterGravityFormsOutput(string $formHtml): string
     {
         if (self::isCaptchaConsentRequired() && str_contains($formHtml, 'gform_recaptcha')) {
             $notice = self::renderCaptchaNotice();

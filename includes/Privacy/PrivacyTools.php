@@ -74,11 +74,12 @@ final class PrivacyTools
     /**
      * Personal data exporter callback.
      *
-     * @param string $emailAddress
-     * @param int $page
+     * WordPress calls it with the email address and page number. Consent records are keyed by a random
+     * consent ID and a masked IP address, never by email, so neither argument is used.
+     *
      * @return array{data: list<array<string, mixed>>, done: bool}
      */
-    public static function exportConsentData(string $emailAddress, int $page = 1): array
+    public static function exportConsentData(): array
     {
         $exportItems = [
             [
@@ -119,11 +120,12 @@ final class PrivacyTools
     /**
      * Personal data eraser callback.
      *
-     * @param string $emailAddress
-     * @param int $page
+     * WordPress calls it with the email address and page number. Consent records are keyed by a random
+     * consent ID and a masked IP address, never by email, so neither argument is used.
+     *
      * @return array{items_removed: bool, items_retained: bool, messages: list<string>, done: bool}
      */
-    public static function eraseConsentData(string $emailAddress, int $page = 1): array
+    public static function eraseConsentData(): array
     {
         return [
             'items_removed'  => false,

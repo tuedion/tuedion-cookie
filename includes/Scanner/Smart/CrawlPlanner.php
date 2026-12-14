@@ -244,11 +244,9 @@ final class CrawlPlanner
                 if (str_starts_with($path, $rule)) {
                     return true;
                 }
-            } else {
+            } elseif (str_contains($url, $rule)) {
                 // Keyword / Substring match
-                if (str_contains($url, $rule)) {
-                    return true;
-                }
+                return true;
             }
         }
 
@@ -258,13 +256,13 @@ final class CrawlPlanner
     /**
      * Resolves a relative URL against a parent base URL.
      */
-    private function resolveRelativeUrl(string $relative, string $parent): ?string
+    private function resolveRelativeUrl(string $relative, string $baseUrl): ?string
     {
         if (str_starts_with($relative, 'http://') || str_starts_with($relative, 'https://')) {
             return $relative;
         }
 
-        $parsedParent = wp_parse_url($parent);
+        $parsedParent = wp_parse_url($baseUrl);
         if ($parsedParent === false || empty($parsedParent['host'])) {
             return null;
         }

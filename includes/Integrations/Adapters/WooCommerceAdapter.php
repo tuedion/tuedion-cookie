@@ -47,7 +47,7 @@ final class WooCommerceAdapter
         }
 
         // Always add essential cookies to the necessary category manifest
-        add_filter('tuedion_cookie_public_config', [self::class, 'injectEssentialCookies'], 10, 2);
+        add_filter('tuedion_cookie_public_config', [self::class, 'injectEssentialCookies'], 10, 1);
 
         // Exclude WooCommerce AJAX endpoints from any script deferral/delays
         add_filter('tuedion_cookie_cache_exclusions', [self::class, 'addWooCommerceExclusions']);
@@ -76,10 +76,9 @@ final class WooCommerceAdapter
      * in Orest Bida CookieConsent configuration.
      *
      * @param array<string, mixed> $config
-     * @param array<string, mixed> $settings
      * @return array<string, mixed>
      */
-    public static function injectEssentialCookies(array $config, array $settings = []): array
+    public static function injectEssentialCookies(array $config): array
     {
         if (!self::isActive() || !isset($config['categories']['necessary'])) {
             return $config;

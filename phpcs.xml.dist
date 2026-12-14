@@ -72,6 +72,16 @@
         <exclude name="NormalizedArrays.Arrays.CommaAfterLast"/>
         <exclude name="NormalizedArrays.Arrays.ArrayBraceSpacing"/>
         <exclude name="Squiz.PHP.EmbeddedPhp"/>
+        <!-- WordPress puts spaces inside parentheses and brackets: func( $a ), $a[ $key ], ( (int) $x ). -->
+        <exclude name="WordPress.WhiteSpace.CastStructureSpacing"/>
+        <exclude name="WordPress.Arrays.ArrayKeySpacingRestrictions"/>
+        <exclude name="Squiz.Functions.FunctionDeclarationArgumentSpacing.SpacingAfterOpen"/>
+        <exclude name="Squiz.Functions.FunctionDeclarationArgumentSpacing.SpacingBeforeClose"/>
+        <!-- Template alternative syntax: "if ($x):" and "else:" without a space before the colon. -->
+        <exclude name="Squiz.ControlStructures.ControlSignature.SpaceAfterCloseParenthesis"/>
+        <exclude name="Squiz.ControlStructures.ControlSignature.SpaceAfterKeyword"/>
+        <!-- Indent depth is counted in tabs; this code base indents with 4 spaces. -->
+        <exclude name="Generic.WhiteSpace.ScopeIndent"/>
         <!-- Condition order and short ternary are style choices. -->
         <exclude name="WordPress.PHP.YodaConditions"/>
         <exclude name="Universal.Operators.DisallowShortTernary"/>
