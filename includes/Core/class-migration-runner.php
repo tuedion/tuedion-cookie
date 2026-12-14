@@ -22,7 +22,7 @@ final class Migration_Runner {
 
 		\Tuedion\CookieConsent\Logs\Consent_Log_Table::install();
 
-		if ( $current_version === false ) {
+		if ( false === $current_version ) {
 			Repository::initialize_defaults();
 			add_option( Schema::SCHEMA_VERSION_OPTION, TUEDION_COOKIE_SCHEMA_VERSION, '', 'no' );
 			add_option( 'tuedion_cookie_activated_at', current_time( 'mysql' ), '', 'no' );

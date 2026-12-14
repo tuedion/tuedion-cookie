@@ -92,7 +92,7 @@ final class Forms_Adapter {
 			if ( str_contains( $elements, 'wpcf7-submit' ) ) {
 				$notice   = self::render_captcha_notice();
 				$replaced = preg_replace( '/(<(?:input|button)[^>]*class=["\'][^"\']*wpcf7-submit)/i', $notice . '$1', $elements, 1 );
-				if ( is_string( $replaced ) && $replaced !== '' ) {
+				if ( is_string( $replaced ) && '' !== $replaced ) {
 					return $replaced;
 				}
 			}

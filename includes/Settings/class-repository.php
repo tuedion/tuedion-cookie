@@ -18,7 +18,7 @@ final class Repository {
 	 * @return array<string, mixed>
 	 */
 	public static function get_settings(): array {
-		if ( self::$cached_settings !== null ) {
+		if ( null !== self::$cached_settings ) {
 			return self::$cached_settings;
 		}
 
@@ -33,16 +33,16 @@ final class Repository {
 			foreach ( $stored['services'] as &$svc ) {
 				if ( is_array( $svc ) && isset( $svc['category'] ) ) {
 					$cat = (string) $svc['category'];
-					if ( $cat === 'functional' ) {
+					if ( 'functional' === $cat ) {
 						$svc['category'] = 'functionality';
 						$healed          = true;
-					} elseif ( $cat === 'essential' || $cat === 'strictly-necessary' ) {
+					} elseif ( 'essential' === $cat || 'strictly-necessary' === $cat ) {
 						$svc['category'] = 'necessary';
 						$healed          = true;
-					} elseif ( $cat === 'statistics' || $cat === 'stats' ) {
+					} elseif ( 'statistics' === $cat || 'stats' === $cat ) {
 						$svc['category'] = 'analytics';
 						$healed          = true;
-					} elseif ( $cat === 'advertising' || $cat === 'ads' ) {
+					} elseif ( 'advertising' === $cat || 'ads' === $cat ) {
 						$svc['category'] = 'marketing';
 						$healed          = true;
 					}
@@ -63,7 +63,7 @@ final class Repository {
 
 		// Numerically indexed lists must be replaced as a whole,
 		// otherwise deleting a category leaves the trailing default element in place.
-		if ( $stored_categories !== null ) {
+		if ( null !== $stored_categories ) {
 			$merged['categories'] = $stored_categories;
 		}
 
@@ -71,7 +71,7 @@ final class Repository {
 		if ( empty( $merged['categories'] ) || ! is_array( $merged['categories'] ) ) {
 			$merged['categories'] = $defaults['categories'];
 		}
-		if ( $stored_services !== null ) {
+		if ( null !== $stored_services ) {
 			$merged['services'] = $stored_services;
 		}
 
@@ -90,13 +90,13 @@ final class Repository {
 			foreach ( $settings['services'] as &$svc ) {
 				if ( is_array( $svc ) && isset( $svc['category'] ) ) {
 					$cat = (string) $svc['category'];
-					if ( $cat === 'functional' ) {
+					if ( 'functional' === $cat ) {
 						$svc['category'] = 'functionality';
-					} elseif ( $cat === 'essential' || $cat === 'strictly-necessary' ) {
+					} elseif ( 'essential' === $cat || 'strictly-necessary' === $cat ) {
 						$svc['category'] = 'necessary';
-					} elseif ( $cat === 'statistics' || $cat === 'stats' ) {
+					} elseif ( 'statistics' === $cat || 'stats' === $cat ) {
 						$svc['category'] = 'analytics';
-					} elseif ( $cat === 'advertising' || $cat === 'ads' ) {
+					} elseif ( 'advertising' === $cat || 'ads' === $cat ) {
 						$svc['category'] = 'marketing';
 					}
 				}
@@ -111,7 +111,7 @@ final class Repository {
 		// Trigger central action on successful settings save to flush page caches
 		do_action( 'tuedion_cookie_settings_saved', $settings );
 
-		return $updated !== false;
+		return false !== $updated;
 	}
 
 	/**

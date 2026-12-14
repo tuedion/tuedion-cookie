@@ -21,7 +21,7 @@ final class Plugin {
 	private bool $booted           = false;
 
 	public static function instance(): self {
-		if ( self::$instance === null ) {
+		if ( null === self::$instance ) {
 			self::$instance = new self();
 		}
 

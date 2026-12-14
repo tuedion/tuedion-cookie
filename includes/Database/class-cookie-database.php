@@ -26,7 +26,7 @@ final class Cookie_Database {
 	 * @return array{exact: array<string, array<string, mixed>>, wildcard: list<array<string, mixed>>, metadata: array<string, mixed>}
 	 */
 	public static function get_data(): array {
-		if ( self::$data !== null ) {
+		if ( null !== self::$data ) {
 			return self::$data;
 		}
 

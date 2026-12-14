@@ -35,9 +35,9 @@ final class Frontend {
 		$status = Repository::get_status();
 
 		// If disabled, never load
-		if ( $status === Schema::STATUS_DISABLED ) {
+		if ( Schema::STATUS_DISABLED === $status ) {
 			$should_load = false;
-		} elseif ( $status === Schema::STATUS_DRAFT ) {
+		} elseif ( Schema::STATUS_DRAFT === $status ) {
 			// In draft mode, only load for authorized administrators
             // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only preview parameter check.
 			$should_load = current_user_can( 'manage_options' ) || ! empty( $_GET['tuedion_cookie_preview'] );

@@ -110,7 +110,7 @@ final class Script_Enforcer {
 				continue;
 			}
 			$key = sanitize_key( $handle );
-			if ( $key !== '' ) {
+			if ( '' !== $key ) {
 				$handles[] = $key;
 			}
 		}
@@ -193,16 +193,16 @@ final class Script_Enforcer {
 		$category   = apply_filters( 'tuedion_cookie_script_category', null, $handle, $src, $tag );
 		$service_id = null;
 
-		if ( $category === null ) {
+		if ( null === $category ) {
 			$recipe = Recipe_Registry::find_recipe_for_script( $handle, $src );
-			if ( $recipe !== null ) {
+			if ( null !== $recipe ) {
 				$category   = $recipe['category'] ?? 'analytics';
 				$service_id = $recipe['id'] ?? null;
 			}
 		}
 
 		// Strictly necessary scripts (captchas, security challenges, session tokens) must never be blocked
-		if ( $category === null || ! is_string( $category ) || $category === 'necessary' ) {
+		if ( null === $category || ! is_string( $category ) || 'necessary' === $category ) {
 			Profiler::record_script( $handle, $src, 'ALLOWED', $category ?: 'none', $service_id );
 			return $tag;
 		}
@@ -240,14 +240,14 @@ final class Script_Enforcer {
 				}
 
 				// 1. Set type="text/plain"
-				if ( $orig_type !== '' ) {
+				if ( '' !== $orig_type ) {
 					$attrs = (string) preg_replace( '/\btype\s*=\s*(["\']).*?\1/i', 'type="text/plain"', $attrs, 1 );
 				} else {
 					$attrs .= ' type="text/plain"';
 				}
 
 				// Preserve original type (e.g. module) in data-type="..." for proper CookieConsent unlocking
-				if ( $orig_type !== '' && $orig_type !== 'text/javascript' && $orig_type !== 'application/javascript' ) {
+				if ( '' !== $orig_type && 'text/javascript' !== $orig_type && 'application/javascript' !== $orig_type ) {
 					if ( ! preg_match( '/\bdata-type\s*=/i', $attrs ) ) {
 						$attrs .= ' data-type="' . esc_attr( $orig_type ) . '"';
 					}
@@ -266,7 +266,7 @@ final class Script_Enforcer {
 				}
 
 				// 3. Set data-service="..." if provided
-				if ( $service_id !== null && $service_id !== '' ) {
+				if ( null !== $service_id && '' !== $service_id ) {
 					$svc_val = esc_attr( $service_id );
 					if ( preg_match( '/\bdata-service\s*=\s*(["\']).*?\1/i', $attrs ) ) {
 						$attrs = (string) preg_replace( '/\bdata-service\s*=\s*(["\']).*?\1/i', 'data-service="' . $svc_val . '"', $attrs, 1 );
@@ -298,14 +298,14 @@ final class Script_Enforcer {
 				continue;
 			}
 
-			if ( $val === true ) {
+			if ( true === $val ) {
 				$attr_string .= ' ' . esc_attr( $key_lower );
-			} elseif ( $val !== false && $val !== null ) {
+			} elseif ( false !== $val && null !== $val ) {
 				$attr_string .= sprintf( ' %s="%s"', esc_attr( $key_lower ), esc_attr( (string) $val ) );
 			}
 		}
 
-		$service_attr = $service !== null ? sprintf( ' data-service="%s"', esc_attr( $service ) ) : '';
+		$service_attr = null !== $service ? sprintf( ' data-service="%s"', esc_attr( $service ) ) : '';
 
         // phpcs:disable WordPress.WP.EnqueuedResources.NonEnqueuedScript -- Helpers generating consent-blocked plain text script tags.
 		return sprintf(
@@ -335,14 +335,14 @@ final class Script_Enforcer {
 				continue;
 			}
 
-			if ( $val === true ) {
+			if ( true === $val ) {
 				$attr_string .= ' ' . esc_attr( $key_lower );
-			} elseif ( $val !== false && $val !== null ) {
+			} elseif ( false !== $val && null !== $val ) {
 				$attr_string .= sprintf( ' %s="%s"', esc_attr( $key_lower ), esc_attr( (string) $val ) );
 			}
 		}
 
-		$service_attr = $service !== null ? sprintf( ' data-service="%s"', esc_attr( $service ) ) : '';
+		$service_attr = null !== $service ? sprintf( ' data-service="%s"', esc_attr( $service ) ) : '';
 
 		// Prevent premature tag breakout
 		$safe_code = str_replace( '</script>', '<\/script>', $code );
@@ -419,23 +419,23 @@ final class Script_Enforcer {
 
 				// Determine if script matches a known tracker recipe
 				$recipe = null;
-				if ( $src !== '' ) {
+				if ( '' !== $src ) {
 					$recipe = Recipe_Registry::find_recipe_for_script( '', $src );
 				} else {
 					$recipe = Recipe_Registry::find_recipe_for_script( '', $content );
-					if ( $recipe === null ) {
+					if ( null === $recipe ) {
 						$recipe = self::detect_inline_tracker_recipe( $content );
 					}
 				}
 
-				if ( $recipe === null ) {
+				if ( null === $recipe ) {
 					return $full_tag;
 				}
 
 				$category   = (string) ( $recipe['category'] ?? 'analytics' );
 				$service_id = (string) ( $recipe['id'] ?? '' );
 
-				if ( $category === 'necessary' ) {
+				if ( 'necessary' === $category ) {
 					return $full_tag;
 				}
 

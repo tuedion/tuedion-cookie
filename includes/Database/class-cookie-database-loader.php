@@ -59,7 +59,7 @@ final class Cookie_Database_Loader {
 							'provider'    => (string) ( $sub['dataController'] ?? $sub['provider'] ?? $vendor ),
 							'category'    => (string) ( $sub['category'] ?? 'analytics' ),
 							'domain'      => (string) ( $sub['domain'] ?? '' ),
-							'wildcard'    => ( ! empty( $sub['wildcardMatch'] ) && (string) $sub['wildcardMatch'] === '1' ) || ! empty( $sub['wildcard'] ),
+							'wildcard'    => ( ! empty( $sub['wildcardMatch'] ) && '1' === (string) $sub['wildcardMatch'] ) || ! empty( $sub['wildcard'] ),
 							'description' => (string) ( $sub['description'] ?? '' ),
 							'retention'   => (string) ( $sub['retentionPeriod'] ?? $sub['retention'] ?? 'Session' ),
 							'controller'  => (string) ( $sub['dataController'] ?? $sub['controller'] ?? $vendor ),
@@ -74,12 +74,12 @@ final class Cookie_Database_Loader {
 			foreach ( $items_to_process as $item ) {
 				$raw_name = (string) ( $item['name'] ?? $item['cookie'] ?? '' );
 				$name     = trim( $raw_name );
-				if ( $name === '' ) {
+				if ( '' === $name ) {
 					continue;
 				}
 
 				$is_wildcard = ! empty( $item['wildcard'] )
-					|| ( ! empty( $item['wildcardMatch'] ) && (string) $item['wildcardMatch'] === '1' )
+					|| ( ! empty( $item['wildcardMatch'] ) && '1' === (string) $item['wildcardMatch'] )
 					|| str_contains( $name, '*' );
 
 				$normalized = array(

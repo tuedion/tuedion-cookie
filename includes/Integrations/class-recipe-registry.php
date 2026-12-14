@@ -45,7 +45,7 @@ final class Recipe_Registry {
 	 */
 	public static function get( string $id ): ?array {
 		$service = Service_Registry::get( $id );
-		if ( $service === null ) {
+		if ( null === $service ) {
 			return null;
 		}
 
@@ -98,7 +98,7 @@ final class Recipe_Registry {
 	 */
 	public static function find_recipe_for_script( string $handle, string $src = '' ): ?array {
 		$match = Service_Matcher::match_script( $handle, $src );
-		if ( $match === null ) {
+		if ( null === $match ) {
 			return null;
 		}
 
@@ -117,7 +117,7 @@ final class Recipe_Registry {
 	 */
 	public static function find_recipe_for_iframe( string $src ): ?array {
 		$match = Service_Matcher::match_iframe( $src );
-		if ( $match === null ) {
+		if ( null === $match ) {
 			return null;
 		}
 

@@ -35,7 +35,7 @@ final class Experience_Page {
 			$settings = Repository::get_settings();
 
 			$action_type        = sanitize_key( (string) ( $_POST['action_type_btn'] ?? $_POST['action_type'] ?? 'draft' ) );
-			$is_publish         = ( $action_type === 'publish' );
+			$is_publish         = ( 'publish' === $action_type );
 			$settings['status'] = $is_publish ? Schema::STATUS_ENABLED : Schema::STATUS_DRAFT;
 
 			// Revision bump
@@ -64,10 +64,10 @@ final class Experience_Page {
 				$hex_val   = trim( $raw_hex );
 				$color_val = trim( $raw_col );
 
-				if ( $hex_val !== '' && $hex_val[0] !== '#' ) {
+				if ( '' !== $hex_val && '#' !== $hex_val[0] ) {
 					$hex_val = '#' . $hex_val;
 				}
-				if ( $color_val !== '' && $color_val[0] !== '#' ) {
+				if ( '' !== $color_val && '#' !== $color_val[0] ) {
 					$color_val = '#' . $color_val;
 				}
 
@@ -141,7 +141,7 @@ final class Experience_Page {
 				<div class="tdcc-header-title">
 					<h1><?php echo esc_html__( 'Tuedion Cookie — Experience & Live Editor', 'tuedion-cookie' ); ?></h1>
 					<span class="tdcc-badge tdcc-badge-<?php echo esc_attr( $status ); ?>">
-						<?php echo esc_html( $status === Schema::STATUS_ENABLED ? __( 'Active (Published)', 'tuedion-cookie' ) : __( 'Draft Mode', 'tuedion-cookie' ) ); ?>
+						<?php echo esc_html( Schema::STATUS_ENABLED === $status ? __( 'Active (Published)', 'tuedion-cookie' ) : __( 'Draft Mode', 'tuedion-cookie' ) ); ?>
 					</span>
 					<span class="tdcc-version-tag">
 						<?php
@@ -152,7 +152,7 @@ final class Experience_Page {
 				</div>
 			</header>
 
-			<?php if ( $notice !== null ) : ?>
+			<?php if ( null !== $notice ) : ?>
 				<div class="notice notice-<?php echo esc_attr( $notice_type ); ?> is-dismissible tdcc-notice">
 					<p><?php echo wp_kses_post( $notice ); ?></p>
 				</div>
@@ -167,25 +167,25 @@ final class Experience_Page {
 				<!-- Left Column: Form & Configuration Tabs (55%) -->
 				<div class="tdcc-editor-column">
 					<nav class="tdcc-tabs" role="tablist">
-						<button type="button" class="tdcc-tab <?php echo ( $active_tab === 'tab-banner' ) ? 'is-active' : ''; ?>" data-target="tab-banner" role="tab">
+						<button type="button" class="tdcc-tab <?php echo ( 'tab-banner' === $active_tab ) ? 'is-active' : ''; ?>" data-target="tab-banner" role="tab">
 							<?php echo esc_html__( 'Banner Editor', 'tuedion-cookie' ); ?>
 						</button>
-						<button type="button" class="tdcc-tab <?php echo ( $active_tab === 'tab-preferences' ) ? 'is-active' : ''; ?>" data-target="tab-preferences" role="tab">
+						<button type="button" class="tdcc-tab <?php echo ( 'tab-preferences' === $active_tab ) ? 'is-active' : ''; ?>" data-target="tab-preferences" role="tab">
 							<?php echo esc_html__( 'Preferences Modal', 'tuedion-cookie' ); ?>
 						</button>
-						<button type="button" class="tdcc-tab <?php echo ( $active_tab === 'tab-theme' ) ? 'is-active' : ''; ?>" data-target="tab-theme" role="tab">
+						<button type="button" class="tdcc-tab <?php echo ( 'tab-theme' === $active_tab ) ? 'is-active' : ''; ?>" data-target="tab-theme" role="tab">
 							<?php echo esc_html__( 'Theme & Styling', 'tuedion-cookie' ); ?>
 						</button>
-						<button type="button" class="tdcc-tab <?php echo ( $active_tab === 'tab-trigger' ) ? 'is-active' : ''; ?>" data-target="tab-trigger" role="tab">
+						<button type="button" class="tdcc-tab <?php echo ( 'tab-trigger' === $active_tab ) ? 'is-active' : ''; ?>" data-target="tab-trigger" role="tab">
 							<?php echo esc_html__( 'Privacy Trigger', 'tuedion-cookie' ); ?>
 						</button>
-						<button type="button" class="tdcc-tab <?php echo ( $active_tab === 'tab-revision' ) ? 'is-active' : ''; ?>" data-target="tab-revision" role="tab">
+						<button type="button" class="tdcc-tab <?php echo ( 'tab-revision' === $active_tab ) ? 'is-active' : ''; ?>" data-target="tab-revision" role="tab">
 							<?php echo esc_html__( 'Revision & Policy', 'tuedion-cookie' ); ?>
 						</button>
 					</nav>
 
 					<!-- Tab 1: Banner Editor -->
-					<div id="tab-banner" class="tdcc-tab-pane <?php echo ( $active_tab === 'tab-banner' ) ? 'is-active' : ''; ?> tdcc-card" role="tabpanel">
+					<div id="tab-banner" class="tdcc-tab-pane <?php echo ( 'tab-banner' === $active_tab ) ? 'is-active' : ''; ?> tdcc-card" role="tabpanel">
 						<h2><?php echo esc_html__( 'Consent Banner Appearance', 'tuedion-cookie' ); ?></h2>
 						<table class="form-table" role="presentation">
 							<tbody>
@@ -240,7 +240,7 @@ final class Experience_Page {
 					</div>
 
 					<!-- Tab 2: Preferences Modal -->
-					<div id="tab-preferences" class="tdcc-tab-pane <?php echo ( $active_tab === 'tab-preferences' ) ? 'is-active' : ''; ?> tdcc-card" role="tabpanel">
+					<div id="tab-preferences" class="tdcc-tab-pane <?php echo ( 'tab-preferences' === $active_tab ) ? 'is-active' : ''; ?> tdcc-card" role="tabpanel">
 						<h2><?php echo esc_html__( 'Preferences Modal Configuration', 'tuedion-cookie' ); ?></h2>
 						<table class="form-table" role="presentation">
 							<tbody>
@@ -268,7 +268,7 @@ final class Experience_Page {
 					</div>
 
 					<!-- Tab 3: Theme & Styling -->
-					<div id="tab-theme" class="tdcc-tab-pane <?php echo ( $active_tab === 'tab-theme' ) ? 'is-active' : ''; ?> tdcc-card" role="tabpanel">
+					<div id="tab-theme" class="tdcc-tab-pane <?php echo ( 'tab-theme' === $active_tab ) ? 'is-active' : ''; ?> tdcc-card" role="tabpanel">
 						<h2><?php echo esc_html__( 'Design Presets & Complete Color Customization', 'tuedion-cookie' ); ?></h2>
 						<p class="description">
 							<?php echo esc_html__( 'Select a curated design preset or customize each color surface individually. Choosing a preset immediately populates all color fields below.', 'tuedion-cookie' ); ?>
@@ -408,7 +408,7 @@ final class Experience_Page {
 					</div>
 
 					<!-- Tab 4: Persistent Privacy Trigger -->
-					<div id="tab-trigger" class="tdcc-tab-pane <?php echo ( $active_tab === 'tab-trigger' ) ? 'is-active' : ''; ?> tdcc-card" role="tabpanel">
+					<div id="tab-trigger" class="tdcc-tab-pane <?php echo ( 'tab-trigger' === $active_tab ) ? 'is-active' : ''; ?> tdcc-card" role="tabpanel">
 						<h2><?php echo esc_html__( 'Persistent Privacy Trigger Button', 'tuedion-cookie' ); ?></h2>
 						<p class="description">
 							<?php echo esc_html__( 'Consent is reversible. This button stays accessible after visitors make a choice, allowing them to re-open preferences at any time.', 'tuedion-cookie' ); ?>
@@ -507,7 +507,7 @@ final class Experience_Page {
 					</div>
 
 					<!-- Tab 5: Revision & Policy -->
-					<div id="tab-revision" class="tdcc-tab-pane <?php echo ( $active_tab === 'tab-revision' ) ? 'is-active' : ''; ?> tdcc-card" role="tabpanel">
+					<div id="tab-revision" class="tdcc-tab-pane <?php echo ( 'tab-revision' === $active_tab ) ? 'is-active' : ''; ?> tdcc-card" role="tabpanel">
 						<h2><?php echo esc_html__( 'Consent Revision & Governance', 'tuedion-cookie' ); ?></h2>
 						<div class="tdcc-warning-box">
 							<strong><?php echo esc_html__( 'Current Published Revision:', 'tuedion-cookie' ); ?> <?php echo esc_html( (string) $revision ); ?></strong>

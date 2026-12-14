@@ -35,7 +35,7 @@ final class Custom_Recipe_Manager {
 	 */
 	public static function register_recipe( string $id, array $recipe ): bool {
 		$id = sanitize_key( $id );
-		if ( $id === '' ) {
+		if ( '' === $id ) {
 			return false;
 		}
 

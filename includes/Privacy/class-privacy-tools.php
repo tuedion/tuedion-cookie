@@ -167,11 +167,11 @@ final class Privacy_Tools {
 				continue;
 			}
 			$cat_id = (string) ( $cat['id'] ?? '' );
-			if ( $cat_id === '' ) {
+			if ( '' === $cat_id ) {
 				continue;
 			}
 			$table = Cookie_Table_Builder::build( $cat_id, $lang );
-			if ( $table === null || empty( $table['body'] ) ) {
+			if ( null === $table || empty( $table['body'] ) ) {
 				continue;
 			}
 
@@ -186,7 +186,7 @@ final class Privacy_Tools {
 		ob_start();
 		?>
 		<div class="tdcc-declaration-wrap" data-tdcc-lang="<?php echo esc_attr( $lang ); ?>">
-			<?php if ( $atts['show_intro'] === 'true' ) : ?>
+			<?php if ( 'true' === $atts['show_intro'] ) : ?>
 				<div class="tdcc-declaration-intro">
 					<p>
 						<?php echo esc_html__( 'This website uses cookies to personalize content, analyze traffic, and ensure you receive the best user experience. In accordance with data privacy regulations (GDPR / ePrivacy), below is a comprehensive list of all active cookies and tracking services categorized by their purpose.', 'tuedion-cookie' ); ?>
@@ -234,7 +234,7 @@ final class Privacy_Tools {
 				<?php endforeach; ?>
 			<?php endif; ?>
 
-			<?php if ( $atts['show_button'] === 'true' ) : ?>
+			<?php if ( 'true' === $atts['show_button'] ) : ?>
 				<div class="tdcc-declaration-actions">
 					<button type="button" class="tdcc-declaration-manage-btn" data-cc="show-preferencesModal">
 						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5c0-.6.1-1.2.2-1.7"></path><circle cx="8.5" cy="8.5" r="1.5"></circle><circle cx="7" cy="15" r="1.5"></circle><circle cx="15.5" cy="15.5" r="1.5"></circle></svg>
@@ -268,7 +268,7 @@ final class Privacy_Tools {
 		$cat_id = sanitize_key( (string) $atts['category'] );
 
 		$table = Cookie_Table_Builder::build( $cat_id, $lang );
-		if ( $table === null || empty( $table['body'] ) ) {
+		if ( null === $table || empty( $table['body'] ) ) {
 			return '';
 		}
 

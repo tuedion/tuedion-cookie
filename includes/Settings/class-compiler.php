@@ -78,14 +78,14 @@ final class Compiler {
 		$current_lang = Language_Resolver::get_current_language();
 		$cache_key    = self::TRANSIENT_KEY . '_' . $current_lang;
 
-		if ( $settings === null && ! $force_recompile ) {
+		if ( null === $settings && ! $force_recompile ) {
 			$cached = get_transient( $cache_key );
 			if ( is_array( $cached ) ) {
 				return $cached;
 			}
 		}
 
-		if ( $settings === null ) {
+		if ( null === $settings ) {
 			$settings = Repository::get_settings();
 		}
 
@@ -265,13 +265,13 @@ final class Compiler {
 						$row_name = strtolower( trim( (string) ( $row['name'] ?? '' ) ) );
 
 						// Strict Architecture Rule #19: WordPress authentication & admin cookies must NEVER appear in public visitor tables
-						if ( $row_name === '' || str_starts_with( $row_name, 'wordpress_' ) || str_starts_with( $row_name, 'wp-settings-' ) ) {
+						if ( '' === $row_name || str_starts_with( $row_name, 'wordpress_' ) || str_starts_with( $row_name, 'wp-settings-' ) ) {
 							continue;
 						}
 
 						// Ensure duration is NEVER undefined, null, or empty
 						$raw_dur = trim( (string) ( $row['duration'] ?? '' ) );
-						if ( $raw_dur === '' || $raw_dur === 'undefined' ) {
+						if ( '' === $raw_dur || 'undefined' === $raw_dur ) {
 							$dict_entry      = Cookie_Table_Builder::COOKIE_DICTIONARY[ $row_name ]
 								?? Cookie_Table_Builder::COOKIE_DICTIONARY[ $row['name'] ?? '' ]
 								?? null;
@@ -281,13 +281,13 @@ final class Compiler {
 
 						// Ensure domain is NEVER empty or undefined
 						$raw_dom = trim( (string) ( $row['domain'] ?? '' ) );
-						if ( $raw_dom === '' || $raw_dom === 'undefined' ) {
+						if ( '' === $raw_dom || 'undefined' === $raw_dom ) {
 							$row['domain'] = $current_domain;
 						}
 
 						// Ensure description is NEVER empty or undefined
 						$raw_desc = trim( (string) ( $row['desc'] ?? '' ) );
-						if ( $raw_desc === '' || $raw_desc === 'undefined' ) {
+						if ( '' === $raw_desc || 'undefined' === $raw_desc ) {
 							$dict_entry  = Cookie_Table_Builder::COOKIE_DICTIONARY[ $row_name ]
 								?? Cookie_Table_Builder::COOKIE_DICTIONARY[ $row['name'] ?? '' ]
 								?? null;

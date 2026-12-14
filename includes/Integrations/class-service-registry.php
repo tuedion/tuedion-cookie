@@ -24,7 +24,7 @@ final class Service_Registry {
 	 * @return array<string, Service_Definition>
 	 */
 	public static function get_all(): array {
-		if ( self::$services !== null ) {
+		if ( null !== self::$services ) {
 			return self::$services;
 		}
 
@@ -706,7 +706,7 @@ final class Service_Registry {
 		);
 
 		$target_id = $aliases[ $id ] ?? null;
-		if ( $target_id !== null && isset( $all[ $target_id ] ) ) {
+		if ( null !== $target_id && isset( $all[ $target_id ] ) ) {
 			return $all[ $target_id ];
 		}
 

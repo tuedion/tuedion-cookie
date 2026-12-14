@@ -117,7 +117,7 @@ final class Support_Report_Exporter {
 					}
 				}
 
-				if ( $is_sensitive && is_string( $v ) && $v !== '' ) {
+				if ( $is_sensitive && is_string( $v ) && '' !== $v ) {
 					$cleaned[ $k ] = '***MASKED***';
 				} else {
 					$cleaned[ $k ] = self::mask_sensitive_values( $v );

@@ -105,7 +105,7 @@ final class Script_Inventory {
 
 			// 2. Recipe match check
 			$recipe = Recipe_Registry::find_recipe_for_script( $handle_str, $src );
-			if ( $recipe !== null ) {
+			if ( null !== $recipe ) {
 				$managed[] = array(
 					'handle'   => $handle_str,
 					'src'      => $src,

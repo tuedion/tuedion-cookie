@@ -109,14 +109,14 @@ final class Crawl_Planner {
 		$excludes = (array) ( $rules['exclude_patterns'] ?? $rules['exclude'] ?? array() );
 		$includes = (array) ( $rules['include_patterns'] ?? $rules['include'] ?? array() );
 
-		$base      = $this->home_url !== '' ? $this->home_url : home_url();
+		$base      = '' !== $this->home_url ? $this->home_url : home_url();
 		$base_host = (string) wp_parse_url( $base, PHP_URL_HOST );
 
 		$valid = array();
 
 		foreach ( $raw_urls as $url ) {
 			$normalized = $this->normalize_url( $url );
-			if ( $normalized === null ) {
+			if ( null === $normalized ) {
 				continue;
 			}
 
@@ -162,7 +162,7 @@ final class Crawl_Planner {
 			return array();
 		}
 
-		$base      = $this->home_url !== '' ? $this->home_url : home_url();
+		$base      = '' !== $this->home_url ? $this->home_url : home_url();
 		$base_host = (string) wp_parse_url( $base, PHP_URL_HOST );
 
 		$found = array();
@@ -171,12 +171,12 @@ final class Crawl_Planner {
 		if ( preg_match_all( '/<a\s+[^>]*?href=["\']([^"\']+)["\']/i', $html_content, $matches ) ) {
 			foreach ( $matches[1] as $href ) {
 				$href = trim( $href );
-				if ( $href === '' || $href === '#' || str_starts_with( $href, 'javascript:' ) || str_starts_with( $href, 'mailto:' ) || str_starts_with( $href, 'tel:' ) ) {
+				if ( '' === $href || '#' === $href || str_starts_with( $href, 'javascript:' ) || str_starts_with( $href, 'mailto:' ) || str_starts_with( $href, 'tel:' ) ) {
 					continue;
 				}
 
 				$resolved = $this->resolve_relative_url( $href, $parent_url );
-				if ( $resolved !== null && $this->is_same_host( $resolved, $base_host ) && ! $this->is_forbidden( $resolved ) && ! $this->has_static_extension( $resolved ) ) {
+				if ( null !== $resolved && $this->is_same_host( $resolved, $base_host ) && ! $this->is_forbidden( $resolved ) && ! $this->has_static_extension( $resolved ) ) {
 					$found[ $this->normalize_url( $resolved ) ?? $resolved ] = true;
 				}
 			}
@@ -190,12 +190,12 @@ final class Crawl_Planner {
 	 */
 	public function normalize_url( string $url ): ?string {
 		$parsed = wp_parse_url( trim( $url ) );
-		if ( $parsed === false || empty( $parsed['host'] ) || empty( $parsed['scheme'] ) ) {
+		if ( false === $parsed || empty( $parsed['host'] ) || empty( $parsed['scheme'] ) ) {
 			return null;
 		}
 
 		$scheme = strtolower( $parsed['scheme'] );
-		if ( $scheme !== 'http' && $scheme !== 'https' ) {
+		if ( 'http' !== $scheme && 'https' !== $scheme ) {
 			return null;
 		}
 
@@ -254,7 +254,7 @@ final class Crawl_Planner {
 
 		foreach ( $rules as $raw_rule ) {
 			$rule = trim( $raw_rule );
-			if ( $rule === '' ) {
+			if ( '' === $rule ) {
 				continue;
 			}
 
@@ -287,7 +287,7 @@ final class Crawl_Planner {
 		}
 
 		$parsed_parent = wp_parse_url( $base_url );
-		if ( $parsed_parent === false || empty( $parsed_parent['host'] ) ) {
+		if ( false === $parsed_parent || empty( $parsed_parent['host'] ) ) {
 			return null;
 		}
 
@@ -309,7 +309,7 @@ final class Crawl_Planner {
 		// Path-relative (sub/page.html)
 		$parent_path = $parsed_parent['path'] ?? '/';
 		$dir         = dirname( $parent_path );
-		if ( $dir === '\\' || $dir === '.' ) {
+		if ( '\\' === $dir || '.' === $dir ) {
 			$dir = '/';
 		}
 		$dir = rtrim( $dir, '/' ) . '/';

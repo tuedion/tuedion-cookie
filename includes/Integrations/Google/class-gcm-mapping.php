@@ -61,7 +61,7 @@ final class Gcm_Mapping {
 	public static function get_active_mapping( ?array $gcm_settings = null ): array {
 		$defaults = self::get_default_mapping();
 
-		if ( $gcm_settings !== null && isset( $gcm_settings['mapping'] ) && is_array( $gcm_settings['mapping'] ) ) {
+		if ( null !== $gcm_settings && isset( $gcm_settings['mapping'] ) && is_array( $gcm_settings['mapping'] ) ) {
 			$mapping = array_merge( $defaults, $gcm_settings['mapping'] );
 		} else {
 			$settings = \Tuedion\CookieConsent\Settings\Repository::get_settings();

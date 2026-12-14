@@ -273,7 +273,7 @@ final class Validator {
 				foreach ( $gcm['mapping'] as $signal => $cat_id ) {
 					$signal_key = sanitize_key( (string) $signal );
 					$target_cat = sanitize_key( (string) $cat_id );
-					if ( in_array( $target_cat, $category_ids, true ) || $target_cat === 'necessary' ) {
+					if ( in_array( $target_cat, $category_ids, true ) || 'necessary' === $target_cat ) {
 						$valid_mapping[ $signal_key ] = $target_cat;
 					}
 				}
@@ -352,7 +352,7 @@ final class Validator {
 			if ( ! empty( $raw_lang['supported_locales'] ) && is_array( $raw_lang['supported_locales'] ) ) {
 				foreach ( $raw_lang['supported_locales'] as $loc ) {
 					$loc_key = sanitize_key( (string) $loc );
-					if ( $loc_key !== '' ) {
+					if ( '' !== $loc_key ) {
 						$supported[] = $loc_key;
 					}
 				}
@@ -361,7 +361,7 @@ final class Validator {
 				$supported = array( 'en', 'tr' );
 			}
 			$sanitized['languages'] = array(
-				'default_locale'    => $default_locale !== '' ? $default_locale : 'en',
+				'default_locale'    => '' !== $default_locale ? $default_locale : 'en',
 				'auto_detect'       => in_array( $auto_detect, array( 'browser', 'document', 'off' ), true ) ? $auto_detect : 'browser',
 				'supported_locales' => array_values( array_unique( $supported ) ),
 			);
@@ -380,7 +380,7 @@ final class Validator {
 			if ( ! empty( $raw_scanner['scan_targets'] ) && is_array( $raw_scanner['scan_targets'] ) ) {
 				foreach ( $raw_scanner['scan_targets'] as $target ) {
 					$clean_target = sanitize_key( (string) $target );
-					if ( $clean_target !== '' && ! in_array( $clean_target, $sanitized_targets, true ) ) {
+					if ( '' !== $clean_target && ! in_array( $clean_target, $sanitized_targets, true ) ) {
 						$sanitized_targets[] = $clean_target;
 					}
 				}

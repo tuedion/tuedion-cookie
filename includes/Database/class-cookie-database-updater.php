@@ -24,7 +24,7 @@ final class Cookie_Database_Updater {
 	 * AJAX handler for manual database definition update.
 	 */
 	public static function handle_ajax_update(): void {
-		if ( isset( $_SERVER['REQUEST_METHOD'] ) && $_SERVER['REQUEST_METHOD'] !== 'POST' ) {
+		if ( isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' !== $_SERVER['REQUEST_METHOD'] ) {
 			wp_send_json_error( array( 'message' => __( 'Method not allowed.', 'tuedion-cookie' ) ), 405 );
 		}
 
@@ -75,7 +75,7 @@ final class Cookie_Database_Updater {
 		}
 
 		$code = wp_remote_retrieve_response_code( $response );
-		if ( $code !== 200 ) {
+		if ( 200 !== $code ) {
 			return array(
 				'success' => false,
 				/* translators: %d: HTTP status code */
@@ -84,7 +84,7 @@ final class Cookie_Database_Updater {
 		}
 
 		$body = (string) wp_remote_retrieve_body( $response );
-		if ( $body === '' ) {
+		if ( '' === $body ) {
 			return array(
 				'success' => false,
 				'message' => __( 'Remote response was empty.', 'tuedion-cookie' ),
@@ -118,7 +118,7 @@ final class Cookie_Database_Updater {
 						continue;
 					}
 					$c_name = trim( (string) ( $item['cookie'] ?? $item['name'] ?? '' ) );
-					if ( $c_name === '' ) {
+					if ( '' === $c_name ) {
 						continue;
 					}
 					$c_lower = strtolower( $c_name );
@@ -127,7 +127,7 @@ final class Cookie_Database_Updater {
 					}
 					$seen[ $c_lower ] = true;
 
-					$is_wildcard = ( ! empty( $item['wildcardMatch'] ) && (string) $item['wildcardMatch'] === '1' )
+					$is_wildcard = ( ! empty( $item['wildcardMatch'] ) && '1' === (string) $item['wildcardMatch'] )
 						|| ! empty( $item['wildcard'] )
 						|| str_contains( $c_name, '*' );
 
@@ -136,7 +136,7 @@ final class Cookie_Database_Updater {
 
 					$valid_items[] = array(
 						'name'        => sanitize_text_field( $c_name ),
-						'provider'    => $provider !== '' ? $provider : 'Unknown Provider',
+						'provider'    => '' !== $provider ? $provider : 'Unknown Provider',
 						'category'    => $category,
 						'domain'      => sanitize_text_field( (string) ( $item['domain'] ?? '' ) ),
 						'wildcard'    => $is_wildcard,
@@ -149,7 +149,7 @@ final class Cookie_Database_Updater {
 			} else {
 				// Case B: Flat list of cookie objects
 				$c_name = trim( (string) ( $val['cookie'] ?? $val['name'] ?? '' ) );
-				if ( $c_name === '' ) {
+				if ( '' === $c_name ) {
 					continue;
 				}
 				$c_lower = strtolower( $c_name );
@@ -158,7 +158,7 @@ final class Cookie_Database_Updater {
 				}
 				$seen[ $c_lower ] = true;
 
-				$is_wildcard = ( ! empty( $val['wildcardMatch'] ) && (string) $val['wildcardMatch'] === '1' )
+				$is_wildcard = ( ! empty( $val['wildcardMatch'] ) && '1' === (string) $val['wildcardMatch'] )
 					|| ! empty( $val['wildcard'] )
 					|| str_contains( $c_name, '*' );
 
@@ -167,7 +167,7 @@ final class Cookie_Database_Updater {
 
 				$valid_items[] = array(
 					'name'        => sanitize_text_field( $c_name ),
-					'provider'    => $provider !== '' ? $provider : 'Unknown Provider',
+					'provider'    => '' !== $provider ? $provider : 'Unknown Provider',
 					'category'    => $category,
 					'domain'      => sanitize_text_field( (string) ( $val['domain'] ?? '' ) ),
 					'wildcard'    => $is_wildcard,
@@ -244,7 +244,7 @@ final class Cookie_Database_Updater {
 
 		// Write only to uploads/tuedion-cookie (resolved at runtime), never to the plugin folder.
 		$filesystem = self::get_filesystem();
-		if ( $filesystem === null || ! wp_mkdir_p( $storage_dir ) ) {
+		if ( null === $filesystem || ! wp_mkdir_p( $storage_dir ) ) {
 			return array(
 				'success' => false,
 				'message' => __( 'Failed to write cookie definitions file to disk. Check directory permissions.', 'tuedion-cookie' ),
@@ -254,7 +254,7 @@ final class Cookie_Database_Updater {
 		self::protect_directory( $filesystem, $storage_dir );
 
 		$encoded_json = wp_json_encode( $valid_items, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
-		if ( $encoded_json === false ) {
+		if ( false === $encoded_json ) {
 			return array(
 				'success' => false,
 				'message' => __( 'Failed to encode sanitized cookie definitions.', 'tuedion-cookie' ),

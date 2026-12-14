@@ -23,7 +23,7 @@ final class Cookie_Matcher {
 	 */
 	public static function match( string $cookie_name, array $exact_map, array $wildcard_list ): ?array {
 		$name_trimmed = trim( $cookie_name );
-		if ( $name_trimmed === '' ) {
+		if ( '' === $name_trimmed ) {
 			return null;
 		}
 

@@ -88,7 +88,7 @@ final class Scan_Model {
 		foreach ( $raw_discovered as $u ) {
 			if ( is_string( $u ) ) {
 				$clean = esc_url_raw( trim( $u ) );
-				if ( $clean !== '' ) {
+				if ( '' !== $clean ) {
 					$clean_discovered[] = $clean;
 				}
 			}
@@ -99,7 +99,7 @@ final class Scan_Model {
 		foreach ( $raw_scanned as $u ) {
 			if ( is_string( $u ) ) {
 				$clean = esc_url_raw( trim( $u ) );
-				if ( $clean !== '' ) {
+				if ( '' !== $clean ) {
 					$clean_scanned[] = $clean;
 				}
 			}
@@ -109,7 +109,7 @@ final class Scan_Model {
 		$clean_settings = array();
 		foreach ( $raw_settings as $k => $v ) {
 			$ck = sanitize_key( (string) $k );
-			if ( $ck === '' ) {
+			if ( '' === $ck ) {
 				continue;
 			}
 			if ( is_bool( $v ) ) {

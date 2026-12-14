@@ -151,7 +151,7 @@ final class Translation_Manager {
 		$payload = array(
 			'generator'    => 'Tuedion Cookie v' . TUEDION_COOKIE_VERSION,
 			'exported_at'  => gmdate( 'c' ),
-			'translations' => ( $specific_lang !== null && isset( $all_packs[ $specific_lang ] ) )
+			'translations' => ( null !== $specific_lang && isset( $all_packs[ $specific_lang ] ) )
 				? array( $specific_lang => $all_packs[ $specific_lang ] )
 				: $all_packs,
 		);
@@ -282,7 +282,7 @@ final class Translation_Manager {
 						continue;
 					}
 
-					if ( $key_str === 'sections' && is_array( $v ) ) {
+					if ( 'sections' === $key_str && is_array( $v ) ) {
 						$clean_sections = array();
 						foreach ( $v as $sec ) {
 							if ( is_array( $sec ) ) {
@@ -308,7 +308,7 @@ final class Translation_Manager {
 			}
 		}
 
-		if ( $count === 0 ) {
+		if ( 0 === $count ) {
 			return array(
 				'success'        => false,
 				'message'        => __( 'No valid language objects could be extracted.', 'tuedion-cookie' ),

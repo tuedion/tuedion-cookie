@@ -136,7 +136,7 @@ final class Iframe_Enforcer {
 	 */
 	public static function parse_embed_source( string $src ): ?array {
 		$src = trim( $src );
-		if ( $src === '' || str_starts_with( $src, 'about:' ) || str_starts_with( $src, 'data:' ) ) {
+		if ( '' === $src || str_starts_with( $src, 'about:' ) || str_starts_with( $src, 'data:' ) ) {
 			return null;
 		}
 
@@ -181,7 +181,7 @@ final class Iframe_Enforcer {
 
 		// 4. Fallback check with Recipe_Registry
 		$recipe = Recipe_Registry::find_recipe_for_iframe( $src );
-		if ( $recipe !== null ) {
+		if ( null !== $recipe ) {
 			return array(
 				'service'  => $recipe['id'] ?? 'external-media',
 				'id'       => $src,
@@ -214,18 +214,18 @@ final class Iframe_Enforcer {
 				if ( preg_match( '/\bdata-lazy-src\s*=\s*(["\'])(.*?)\1/i', $attributes_str, $m ) ) {
 					$src = html_entity_decode( trim( $m[2] ) );
 				}
-				if ( $src === '' || str_starts_with( $src, 'data:' ) || str_starts_with( $src, 'about:' ) ) {
+				if ( '' === $src || str_starts_with( $src, 'data:' ) || str_starts_with( $src, 'about:' ) ) {
 					if ( preg_match( '/\bdata-src\s*=\s*(["\'])(.*?)\1/i', $attributes_str, $m ) ) {
 						$src = html_entity_decode( trim( $m[2] ) );
 					}
 				}
-				if ( $src === '' || str_starts_with( $src, 'data:' ) || str_starts_with( $src, 'about:' ) ) {
+				if ( '' === $src || str_starts_with( $src, 'data:' ) || str_starts_with( $src, 'about:' ) ) {
 					if ( preg_match( '/\bsrc\s*=\s*(["\'])(.*?)\1/i', $attributes_str, $m ) ) {
 						$src = html_entity_decode( trim( $m[2] ) );
 					}
 				}
 
-				if ( $src === '' || str_starts_with( $src, 'about:' ) || str_starts_with( $src, 'data:' ) ) {
+				if ( '' === $src || str_starts_with( $src, 'about:' ) || str_starts_with( $src, 'data:' ) ) {
 					return $full_tag;
 				}
 
@@ -235,7 +235,7 @@ final class Iframe_Enforcer {
 				}
 
 				$parsed = self::parse_embed_source( $src );
-				if ( $parsed === null ) {
+				if ( null === $parsed ) {
 					return $full_tag;
 				}
 
@@ -277,7 +277,7 @@ final class Iframe_Enforcer {
 			foreach ( $existing as $cls ) {
 				$cls = trim( $cls );
 				// Strip WP Rocket and other lazyloader flags from the container
-				if ( $cls !== '' && ! in_array( $cls, array( 'rocket-lazyload', 'lazyloaded', 'lazyloading', 'no-lazyload' ), true ) ) {
+				if ( '' !== $cls && ! in_array( $cls, array( 'rocket-lazyload', 'lazyloaded', 'lazyloading', 'no-lazyload' ), true ) ) {
 					$classes[] = $cls;
 				}
 			}
@@ -299,7 +299,7 @@ final class Iframe_Enforcer {
 		// Thumbnail: only for YouTube and only when the site owner turned it on (advanced.video_thumbnails).
 		// The image comes from i.ytimg.com before consent, so the visitor's IP address reaches Google.
 		$thumbnail_attr = '';
-		if ( $service_id === 'youtube' && ! empty( $id ) && self::video_thumbnails_enabled() ) {
+		if ( 'youtube' === $service_id && ! empty( $id ) && self::video_thumbnails_enabled() ) {
 			$thumbnail_attr = sprintf( ' data-thumbnail="https://i.ytimg.com/vi/%s/hqdefault.jpg"', esc_attr( $id ) );
 		}
 
@@ -307,16 +307,16 @@ final class Iframe_Enforcer {
 		$title_attr = '';
 		if ( preg_match( '/\btitle\s*=\s*(["\'])(.*?)\1/i', $attributes_str, $title_match ) ) {
 			$title_attr = sprintf( ' data-title="%s"', esc_attr( trim( $title_match[2] ) ) );
-		} elseif ( $service_id === 'youtube' ) {
+		} elseif ( 'youtube' === $service_id ) {
 				$title_attr = ' data-title="YouTube"';
-		} elseif ( $service_id === 'vimeo' ) {
+		} elseif ( 'vimeo' === $service_id ) {
 			$title_attr = ' data-title="Vimeo"';
-		} elseif ( $service_id === 'google-maps' ) {
+		} elseif ( 'google-maps' === $service_id ) {
 			$title_attr = ' data-title="Google Maps"';
 		}
 
 		$params_attr = '';
-		if ( $params !== '' ) {
+		if ( '' !== $params ) {
 			$params_attr = sprintf( ' data-params="%s"', esc_attr( $params ) );
 		}
 

@@ -89,7 +89,7 @@ final class Persistent_Trigger {
 		);
 		$default_text   = $trigger_labels[ $lang ] ?? $trigger_labels['en'];
 		$aria_label     = ! empty( $trigger['aria_label'] ) ? $trigger['aria_label'] : $default_text;
-		$is_rtl         = ( $lang === 'ar' || is_rtl() );
+		$is_rtl         = ( 'ar' === $lang || is_rtl() );
 
 		?>
 		<div id="tdcc-persistent-trigger-wrapper"
@@ -101,10 +101,10 @@ final class Persistent_Trigger {
 					id="tdcc-persistent-trigger-btn"
 					class="tdcc-persistent-trigger tdcc-mode-<?php echo esc_attr( $mode ); ?>"
 					aria-label="<?php echo esc_attr( $aria_label ); ?>">
-				<?php if ( $mode === 'icon' || $mode === 'both' ) : ?>
+				<?php if ( 'icon' === $mode || 'both' === $mode ) : ?>
 					<span class="tdcc-trigger-icon" aria-hidden="true"><svg class="tdcc-trigger-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5"></path><path d="M8.5 8.5v.01"></path><path d="M7 14v.01"></path><path d="M11 17v.01"></path><path d="M15 13v.01"></path></svg></span>
 				<?php endif; ?>
-				<?php if ( $mode === 'text' || $mode === 'both' ) : ?>
+				<?php if ( 'text' === $mode || 'both' === $mode ) : ?>
 					<span class="tdcc-trigger-text"><?php echo esc_html( $default_text ); ?></span>
 				<?php endif; ?>
 			</button>

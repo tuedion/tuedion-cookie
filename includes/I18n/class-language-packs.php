@@ -453,7 +453,7 @@ final class Language_Packs {
 				);
 
 				$cookie_table = \Tuedion\CookieConsent\Consent\Cookie_Table_Builder::build( $cat_id, $lang );
-				if ( $cookie_table !== null ) {
+				if ( null !== $cookie_table ) {
 					$section['cookieTable'] = $cookie_table;
 				}
 
@@ -475,7 +475,7 @@ final class Language_Packs {
 		$terms_label = \Tuedion\CookieConsent\Consent\Language_Resolver::get_terms_title( $lang );
 
 		$links = array();
-		if ( ! empty( $privacy_url ) && $privacy_url !== '#' ) {
+		if ( ! empty( $privacy_url ) && '#' !== $privacy_url ) {
 			$links[] = '<a href="' . esc_url( $privacy_url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $priv_label ) . '</a>';
 		}
 

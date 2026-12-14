@@ -66,7 +66,7 @@ final class Settings_Page {
 		}
 
 		// Backward-compatible direct fallback
-		if ( isset( $_GET['action'] ) && $_GET['action'] === 'tdcc_export_translations' ) {
+		if ( isset( $_GET['action'] ) && 'tdcc_export_translations' === $_GET['action'] ) {
 			$nonce = isset( $_GET['_wpnonce'] ) ? sanitize_key( wp_unslash( $_GET['_wpnonce'] ) ) : ( isset( $_POST['_wpnonce'] ) ? sanitize_key( wp_unslash( $_POST['_wpnonce'] ) ) : '' );
 			if ( wp_verify_nonce( (string) $nonce, 'tdcc_export_translations_nonce' ) ) {
 				self::export_translations();
@@ -122,7 +122,7 @@ final class Settings_Page {
 				$clean_privacy_titles = (array) map_deep( wp_unslash( $_POST['legal_privacy_titles'] ), 'sanitize_text_field' );
 				foreach ( $clean_privacy_titles as $l => $t ) {
 					$clean = trim( (string) $t );
-					if ( $clean !== '' ) {
+					if ( '' !== $clean ) {
 						$submitted_privacy_titles[ sanitize_key( (string) $l ) ] = $clean;
 					}
 				}
@@ -134,7 +134,7 @@ final class Settings_Page {
 				$clean_privacy_urls = (array) map_deep( wp_unslash( $_POST['legal_privacy_urls'] ), 'esc_url_raw' );
 				foreach ( $clean_privacy_urls as $l => $u ) {
 					$clean = trim( (string) $u );
-					if ( $clean !== '' ) {
+					if ( '' !== $clean ) {
 						$submitted_privacy_urls[ sanitize_key( (string) $l ) ] = $clean;
 					}
 				}
@@ -146,7 +146,7 @@ final class Settings_Page {
 				$clean_terms_titles = (array) map_deep( wp_unslash( $_POST['legal_terms_titles'] ), 'sanitize_text_field' );
 				foreach ( $clean_terms_titles as $l => $t ) {
 					$clean = trim( (string) $t );
-					if ( $clean !== '' ) {
+					if ( '' !== $clean ) {
 						$submitted_terms_titles[ sanitize_key( (string) $l ) ] = $clean;
 					}
 				}
@@ -158,7 +158,7 @@ final class Settings_Page {
 				$clean_terms_urls = (array) map_deep( wp_unslash( $_POST['legal_terms_urls'] ), 'esc_url_raw' );
 				foreach ( $clean_terms_urls as $l => $u ) {
 					$clean = trim( (string) $u );
-					if ( $clean !== '' ) {
+					if ( '' !== $clean ) {
 						$submitted_terms_urls[ sanitize_key( (string) $l ) ] = $clean;
 					}
 				}
@@ -257,7 +257,7 @@ final class Settings_Page {
 				<h1><?php echo esc_html__( 'Tuedion Cookie — Settings', 'tuedion-cookie' ); ?></h1>
 			</header>
 
-			<?php if ( $notice !== null ) : ?>
+			<?php if ( null !== $notice ) : ?>
 				<div class="notice notice-<?php echo esc_attr( $notice_type ); ?> is-dismissible tdcc-notice">
 					<p><?php echo esc_html( $notice ); ?></p>
 				</div>
@@ -627,12 +627,12 @@ final class Settings_Page {
 							<?php foreach ( Gcm_Mapping::ALL_SIGNALS as $signal ) : ?>
 								<?php
 								$assigned_cat = $active_mapping[ $signal ] ?? 'marketing';
-								$is_security  = ( $signal === Gcm_Mapping::SIGNAL_SECURITY_STORAGE );
+								$is_security  = ( Gcm_Mapping::SIGNAL_SECURITY_STORAGE === $signal );
 								?>
 								<tr>
 									<td>
 										<code><?php echo esc_html( $signal ); ?></code>
-										<?php if ( $signal === Gcm_Mapping::SIGNAL_AD_USER_DATA || $signal === Gcm_Mapping::SIGNAL_AD_PERSONALIZATION ) : ?>
+										<?php if ( Gcm_Mapping::SIGNAL_AD_USER_DATA === $signal || Gcm_Mapping::SIGNAL_AD_PERSONALIZATION === $signal ) : ?>
 											<span class="tdcc-badge" style="font-size: 10px; margin-left: 6px;">V2 REQUIRED</span>
 										<?php endif; ?>
 									</td>
@@ -746,7 +746,7 @@ final class Settings_Page {
 									<div class="tdcc-scope-checkbox-list">
 										<?php
 										foreach ( $available_post_types as $pt_key => $pt_info ) :
-											$is_home    = ( $pt_key === 'home' );
+											$is_home    = ( 'home' === $pt_key );
 											$is_checked = $is_home || in_array( $pt_key, $scanner_scan_targets, true );
 											?>
 											<label class="tdcc-scope-item <?php echo $is_home ? 'is-required' : ''; ?>">

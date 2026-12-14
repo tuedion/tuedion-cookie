@@ -141,13 +141,13 @@ final class Theme_Manager {
 			'preset' => $preset_key,
 		);
 
-		$is_custom = ( $preset_key === self::PRESET_CUSTOM );
+		$is_custom = ( self::PRESET_CUSTOM === $preset_key );
 
 		foreach ( self::COLOR_TOKENS as $token => $default_hex ) {
 			if ( $is_custom ) {
 				$val                = (string) ( $theme[ $token ] ?? '' );
 				$sanitized          = sanitize_hex_color( $val );
-				$resolved[ $token ] = ( $sanitized !== null && $sanitized !== '' ) ? $sanitized : $default_hex;
+				$resolved[ $token ] = ( null !== $sanitized && '' !== $sanitized ) ? $sanitized : $default_hex;
 			} else {
 				// When a pre-configured design preset is selected, use the preset's official color palette
 				$resolved[ $token ] = $preset_colors[ $token ] ?? $default_hex;

@@ -111,7 +111,7 @@ final class Scan_Repository {
 	 */
 	public static function set_manual_override( string $key, array $override_data ): void {
 		$key = sanitize_key( $key );
-		if ( $key === '' ) {
+		if ( '' === $key ) {
 			return;
 		}
 
@@ -176,7 +176,7 @@ final class Scan_Repository {
 			$id = sanitize_key( (string) ( $res['identifier'] ?? $res['domain'] ?? '' ) );
 			if ( isset( $overrides[ $id ] ) ) {
 				$ov = $overrides[ $id ];
-				if ( ! empty( $ov['action'] ) && $ov['action'] === 'ignore' ) {
+				if ( ! empty( $ov['action'] ) && 'ignore' === $ov['action'] ) {
 					continue; // Skipped per admin choice
 				}
 			}

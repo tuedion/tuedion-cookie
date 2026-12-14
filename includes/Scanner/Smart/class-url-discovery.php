@@ -119,7 +119,7 @@ final class Url_Discovery {
 
 		try {
 			$xml = simplexml_load_string( $xml_content, 'SimpleXMLElement', LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING );
-			if ( $xml === false ) {
+			if ( false === $xml ) {
 				return array();
 			}
 
@@ -141,7 +141,7 @@ final class Url_Discovery {
 
 					// Follow only child sitemaps on this site's own host: the scanner never contacts other servers.
 					$sub_host = strtolower( (string) wp_parse_url( $sub_url, PHP_URL_HOST ) );
-					if ( $sub_host === '' || $sub_host !== $home_host ) {
+					if ( '' === $sub_host || $sub_host !== $home_host ) {
 						continue;
 					}
 
@@ -156,7 +156,7 @@ final class Url_Discovery {
 					if ( ! is_wp_error( $sub_response ) && wp_remote_retrieve_response_code( $sub_response ) === 200 ) {
 						$sub_body = wp_remote_retrieve_body( $sub_response );
 						$sub_xml  = simplexml_load_string( $sub_body, 'SimpleXMLElement', LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING );
-						if ( $sub_xml !== false && isset( $sub_xml->url ) ) {
+						if ( false !== $sub_xml && isset( $sub_xml->url ) ) {
 							foreach ( $sub_xml->url as $url_node ) {
 								if ( isset( $url_node->loc ) ) {
 									$urls[] = (string) $url_node->loc;
@@ -211,13 +211,13 @@ final class Url_Discovery {
 				}
 
 				$url = trim( $item->url );
-				if ( $url === '' || $url === '#' || str_starts_with( $url, 'javascript:' ) ) {
+				if ( '' === $url || '#' === $url || str_starts_with( $url, 'javascript:' ) ) {
 					continue;
 				}
 
 				$url_host = (string) wp_parse_url( $url, PHP_URL_HOST );
 				// Only retain menu URLs that belong to this WordPress site
-				if ( $url_host === '' || strcasecmp( $url_host, $home_host ) === 0 ) {
+				if ( '' === $url_host || strcasecmp( $url_host, $home_host ) === 0 ) {
 					$urls[] = $url;
 				}
 			}

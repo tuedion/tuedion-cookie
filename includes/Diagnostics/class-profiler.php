@@ -39,7 +39,7 @@ final class Profiler {
 	private static array $iframe_events = array();
 
 	public static function init(): void {
-		if ( self::$start_time === 0.0 ) {
+		if ( 0.0 === self::$start_time ) {
 			self::$start_time   = microtime( true );
 			self::$start_memory = memory_get_usage();
 		}
@@ -188,7 +188,7 @@ final class Profiler {
 
 		$blocked_count = 0;
 		foreach ( self::$script_events as $ev ) {
-			if ( $ev['action'] === 'BLOCKED' ) {
+			if ( 'BLOCKED' === $ev['action'] ) {
 				++$blocked_count;
 			}
 		}
@@ -317,7 +317,7 @@ final class Profiler {
 								<span style="color:#f8fafc;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px;" title="<?php echo esc_attr( $ev['handle'] ); ?>">
 									<?php echo esc_html( $ev['handle'] ); ?>
 								</span>
-								<span style="font-size:10px;padding:2px 6px;border-radius:4px;background:<?php echo $ev['action'] === 'BLOCKED' ? '#854d0e' : '#1e3a8a'; ?>;color:#fff;">
+								<span style="font-size:10px;padding:2px 6px;border-radius:4px;background:<?php echo 'BLOCKED' === $ev['action'] ? '#854d0e' : '#1e3a8a'; ?>;color:#fff;">
 									<?php echo esc_html( $ev['action'] ); ?> (<?php echo esc_html( $ev['category'] ?? 'immune' ); ?>)
 								</span>
 							</div>

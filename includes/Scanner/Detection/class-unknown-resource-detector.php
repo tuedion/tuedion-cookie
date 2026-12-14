@@ -44,15 +44,15 @@ final class Unknown_Resource_Detector {
 		string $domain = ''
 	): ?array {
 		$identifier = trim( $identifier );
-		if ( $identifier === '' ) {
+		if ( '' === $identifier ) {
 			return null;
 		}
 
 		$home_host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
 
-		if ( $domain === '' ) {
+		if ( '' === $domain ) {
 			$parsed_host = (string) wp_parse_url( $identifier, PHP_URL_HOST );
-			$domain      = $parsed_host !== '' ? strtolower( $parsed_host ) : $home_host;
+			$domain      = '' !== $parsed_host ? strtolower( $parsed_host ) : $home_host;
 		} else {
 			$domain = strtolower( $domain );
 		}
@@ -83,7 +83,7 @@ final class Unknown_Resource_Detector {
 		}
 
 		// If it's a cookie, check Cookie_Database
-		if ( $type === self::TYPE_COOKIE ) {
+		if ( self::TYPE_COOKIE === $type ) {
 			if ( Cookie_Database::find( $identifier ) !== null ) {
 				return null;
 			}
@@ -96,7 +96,7 @@ final class Unknown_Resource_Detector {
 			'type'              => $type,
 			'identifier'        => $identifier,
 			'domain'            => $domain,
-			'first_found_url'   => $first_found_url !== '' ? $first_found_url : home_url( '/' ),
+			'first_found_url'   => '' !== $first_found_url ? $first_found_url : home_url( '/' ),
 			'first_detected_at' => time(),
 			'last_seen_at'      => time(),
 			'status'            => self::STATUS_PENDING,
@@ -125,7 +125,7 @@ final class Unknown_Resource_Detector {
 			$source_url = (string) ( $cand['source_url'] ?? '' );
 
 			$res = $this->inspect_and_record( $type, $identifier, $source_url, $domain );
-			if ( $res !== null ) {
+			if ( null !== $res ) {
 				$recorded[] = $res;
 			}
 		}
@@ -145,7 +145,7 @@ final class Unknown_Resource_Detector {
 			return array();
 		}
 
-		if ( $status_filter === null ) {
+		if ( null === $status_filter ) {
 			return array_values( $all );
 		}
 

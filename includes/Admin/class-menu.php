@@ -124,7 +124,7 @@ final class Menu {
 		);
 
 		// WordPress cannot find the title of a page that is not in the menu. Set it before the admin header prints it.
-		if ( is_string( $wizard_hook ) && $wizard_hook !== '' ) {
+		if ( is_string( $wizard_hook ) && '' !== $wizard_hook ) {
 			add_action(
 				'load-' . $wizard_hook,
 				static function (): void {

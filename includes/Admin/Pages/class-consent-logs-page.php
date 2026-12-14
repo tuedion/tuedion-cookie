@@ -35,7 +35,7 @@ final class Consent_Logs_Page {
 		}
 
 		// Backward-compatible fallback if accessed directly
-		if ( isset( $_GET['action'] ) && $_GET['action'] === 'tdcc_export_logs_csv' ) {
+		if ( isset( $_GET['action'] ) && 'tdcc_export_logs_csv' === $_GET['action'] ) {
 			$nonce = isset( $_GET['_wpnonce'] ) ? sanitize_key( wp_unslash( $_GET['_wpnonce'] ) ) : ( isset( $_POST['_wpnonce'] ) ? sanitize_key( wp_unslash( $_POST['_wpnonce'] ) ) : '' );
 			if ( wp_verify_nonce( (string) $nonce, 'tdcc_export_logs_csv_nonce' ) ) {
 				self::export_csv();
@@ -57,7 +57,7 @@ final class Consent_Logs_Page {
 		$per_page = 25;
 		$search   = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
 		$action   = isset( $_GET['action_filter'] ) ? sanitize_key( wp_unslash( $_GET['action_filter'] ) ) : '';
-		$revision = isset( $_GET['rev_filter'] ) && $_GET['rev_filter'] !== '' ? absint( wp_unslash( $_GET['rev_filter'] ) ) : null;
+		$revision = isset( $_GET['rev_filter'] ) && '' !== $_GET['rev_filter'] ? absint( wp_unslash( $_GET['rev_filter'] ) ) : null;
 
 		$query_result = Consent_Logger::query_logs(
 			array(
@@ -88,7 +88,7 @@ final class Consent_Logs_Page {
 				</div>
 			</header>
 
-			<?php if ( $notice !== null ) : ?>
+			<?php if ( null !== $notice ) : ?>
 				<div class="notice notice-<?php echo esc_attr( $notice_type ); ?> is-dismissible tdcc-notice">
 					<p><?php echo esc_html( $notice ); ?></p>
 				</div>
@@ -147,7 +147,7 @@ final class Consent_Logs_Page {
 					</select>
 
 					<input type="submit" class="button" value="<?php echo esc_attr__( 'Filter', 'tuedion-cookie' ); ?>">
-					<?php if ( $search !== '' || $action !== '' || $revision !== null ) : ?>
+					<?php if ( '' !== $search || '' !== $action || null !== $revision ) : ?>
 						<a href="<?php echo esc_url( admin_url( 'admin.php?page=tuedion-cookie-logs' ) ); ?>" class="button button-link"><?php echo esc_html__( 'Reset', 'tuedion-cookie' ); ?></a>
 					<?php endif; ?>
 				</form>
@@ -246,7 +246,7 @@ final class Consent_Logs_Page {
 	 */
 	private static function escape_csv_formula( mixed $value ): string {
 		$str = (string) $value;
-		if ( $str !== '' && in_array( $str[0], array( '=', '+', '-', '@', "\t", "\r" ), true ) ) {
+		if ( '' !== $str && in_array( $str[0], array( '=', '+', '-', '@', "\t", "\r" ), true ) ) {
 			return "'" . $str;
 		}
 		return $str;
@@ -276,7 +276,7 @@ final class Consent_Logs_Page {
 		header( 'Pragma: public' );
 
 		$out = fopen( 'php://output', 'w' );
-		if ( $out === false ) {
+		if ( false === $out ) {
 			exit;
 		}
 

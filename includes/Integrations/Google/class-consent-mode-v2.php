@@ -58,7 +58,7 @@ final class Consent_Mode_V2 {
 
 		$default_states = array();
 		foreach ( $mapping as $signal => $category ) {
-			if ( $category === 'necessary' || $signal === Gcm_Mapping::SIGNAL_SECURITY_STORAGE ) {
+			if ( 'necessary' === $category || Gcm_Mapping::SIGNAL_SECURITY_STORAGE === $signal ) {
 				$default_states[ $signal ] = 'granted';
 			} else {
 				// Page-cache immunity: Non-essential signals default to denied in server HTML

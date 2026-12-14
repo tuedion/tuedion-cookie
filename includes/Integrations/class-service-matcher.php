@@ -24,12 +24,12 @@ final class Service_Matcher {
 		$services = Service_Registry::get_all();
 
 		// 1. Check SRC URL first (Highest confidence signal: +40)
-		if ( $src !== '' ) {
+		if ( '' !== $src ) {
 			$src_host       = (string) wp_parse_url( $src, PHP_URL_HOST );
 			$src_path       = (string) wp_parse_url( $src, PHP_URL_PATH );
 			$src_host_lower = strtolower( $src_host );
 
-			if ( $src_host_lower !== '' ) {
+			if ( '' !== $src_host_lower ) {
 				foreach ( $services as $service ) {
 					foreach ( $service->domains as $domain ) {
 						$domain_lower = strtolower( $domain );
@@ -63,11 +63,11 @@ final class Service_Matcher {
 		}
 
 		// 2. Check WP Handle (+15 weight)
-		if ( $handle !== '' ) {
+		if ( '' !== $handle ) {
 			$handle_lower = strtolower( $handle );
 			foreach ( $services as $service ) {
 				foreach ( $service->wp_handles as $h ) {
-					if ( $handle_lower === strtolower( $h ) ) {
+					if ( strtolower( $h ) === $handle_lower ) {
 						return array(
 							'service'       => $service,
 							'evidence_type' => 'wp_handle',
@@ -89,20 +89,20 @@ final class Service_Matcher {
 	 * @return array{service: Service_Definition, evidence_type: string, matched_value: string, weight: int}|null
 	 */
 	public static function match_iframe( string $src ): ?array {
-		if ( $src === '' ) {
+		if ( '' === $src ) {
 			return null;
 		}
 
 		$src_host = strtolower( (string) wp_parse_url( $src, PHP_URL_HOST ) );
 		$src_path = (string) wp_parse_url( $src, PHP_URL_PATH );
-		if ( $src_host === '' ) {
+		if ( '' === $src_host ) {
 			return null;
 		}
 
 		$services = Service_Registry::get_all();
 
 		foreach ( $services as $service ) {
-			if ( $service->type !== 'iframe' && empty( $service->iframe_patterns ) ) {
+			if ( 'iframe' !== $service->type && empty( $service->iframe_patterns ) ) {
 				continue;
 			}
 
@@ -156,7 +156,7 @@ final class Service_Matcher {
 	 * @return array{service: Service_Definition, evidence_type: string, matched_value: string, weight: int}|null
 	 */
 	public static function match_inline( string $inline_code ): ?array {
-		if ( $inline_code === '' ) {
+		if ( '' === $inline_code ) {
 			return null;
 		}
 

@@ -33,7 +33,7 @@ final class Categories_Page {
 		}
 
 		$preset_key = sanitize_key( (string) ( $_POST['preset_key'] ?? '' ) );
-		if ( $preset_key === '' ) {
+		if ( '' === $preset_key ) {
 			wp_send_json_error( array( 'message' => esc_html__( 'Invalid service preset identifier.', 'tuedion-cookie' ) ) );
 		}
 
@@ -41,7 +41,7 @@ final class Categories_Page {
 		$recipe      = $all_recipes[ $preset_key ] ?? null;
 
 		// If not in standard recipes, check detected services from Cookie_Scanner
-		if ( $recipe === null ) {
+		if ( null === $recipe ) {
 			$scan_results      = Cookie_Scanner::get_results();
 			$detected_services = (array) ( $scan_results['detected_services'] ?? array() );
 			if ( isset( $detected_services[ $preset_key ] ) ) {
@@ -55,7 +55,7 @@ final class Categories_Page {
 			}
 		}
 
-		if ( $recipe === null ) {
+		if ( null === $recipe ) {
 			wp_send_json_error( array( 'message' => esc_html__( 'Preset not found in recipe catalogue.', 'tuedion-cookie' ) ) );
 		}
 
@@ -80,7 +80,7 @@ final class Categories_Page {
 		$clean_cookies = array();
 		foreach ( (array) ( $recipe['auto_clear'] ?? array() ) as $pat ) {
 			$clean_pat = str_replace( array( '/^', '/', '\\' ), '', (string) $pat );
-			if ( $clean_pat !== '' ) {
+			if ( '' !== $clean_pat ) {
 				$clean_cookies[] = $clean_pat;
 			}
 		}
@@ -140,7 +140,7 @@ final class Categories_Page {
 		}
 
 		$svc_id = sanitize_key( (string) ( $_POST['service_id'] ?? '' ) );
-		if ( $svc_id === '' ) {
+		if ( '' === $svc_id ) {
 			wp_send_json_error( array( 'message' => esc_html__( 'Invalid service identifier.', 'tuedion-cookie' ) ) );
 		}
 
@@ -157,7 +157,7 @@ final class Categories_Page {
 			}
 		}
 
-		if ( $found_cat === null ) {
+		if ( null === $found_cat ) {
 			wp_send_json_error( array( 'message' => esc_html__( 'Service not found in configuration.', 'tuedion-cookie' ) ) );
 		}
 
@@ -190,7 +190,7 @@ final class Categories_Page {
 			$cat_id       = sanitize_key( wp_unslash( (string) ( $_POST['cat_id'] ?? '' ) ) );
 			$cat_label    = sanitize_text_field( wp_unslash( (string) ( $_POST['cat_label'] ?? '' ) ) );
 			$cat_desc     = wp_kses_post( wp_unslash( (string) ( $_POST['cat_description'] ?? '' ) ) );
-			$is_read_only = ! empty( $_POST['cat_read_only'] ) || $cat_id === 'necessary';
+			$is_read_only = ! empty( $_POST['cat_read_only'] ) || 'necessary' === $cat_id;
 			$is_enabled   = $is_read_only || ! empty( $_POST['cat_enabled'] );
 
 			if ( ! empty( $cat_id ) && ! empty( $cat_label ) ) {
@@ -235,11 +235,11 @@ final class Categories_Page {
 		}
 
 		// 2. Handle Delete Category
-		if ( isset( $_GET['action'], $_GET['cat_id'] ) && $_GET['action'] === 'delete_cat' ) {
+		if ( isset( $_GET['action'], $_GET['cat_id'] ) && 'delete_cat' === $_GET['action'] ) {
 			check_admin_referer( 'tuedion_delete_category' );
 			$del_id = sanitize_key( $_GET['cat_id'] );
 
-			if ( $del_id === 'necessary' ) {
+			if ( 'necessary' === $del_id ) {
 				$notice      = esc_html__( 'The "necessary" category is strictly required by consent regulations and cannot be deleted.', 'tuedion-cookie' );
 				$notice_type = 'error';
 			} else {
@@ -319,7 +319,7 @@ final class Categories_Page {
 		}
 
 		// 4. Handle Delete Service
-		if ( isset( $_GET['action'], $_GET['svc_id'] ) && $_GET['action'] === 'delete_svc' ) {
+		if ( isset( $_GET['action'], $_GET['svc_id'] ) && 'delete_svc' === $_GET['action'] ) {
 			check_admin_referer( 'tuedion_delete_service' );
 			$del_svc_id           = sanitize_key( $_GET['svc_id'] );
 			$settings             = Repository::get_settings();
@@ -375,7 +375,7 @@ final class Categories_Page {
 					$clean_cookies = array();
 					foreach ( (array) ( $recipe['auto_clear'] ?? array() ) as $pat ) {
 						$clean_pat = str_replace( array( '/^', '/', '\\' ), '', (string) $pat );
-						if ( $clean_pat !== '' ) {
+						if ( '' !== $clean_pat ) {
 							$clean_cookies[] = $clean_pat;
 						}
 					}
@@ -404,7 +404,7 @@ final class Categories_Page {
 				<h1><?php echo esc_html__( 'Categories & Tracking Services Manager', 'tuedion-cookie' ); ?></h1>
 			</header>
 
-			<?php if ( $notice !== null ) : ?>
+			<?php if ( null !== $notice ) : ?>
 				<div class="notice notice-<?php echo esc_attr( $notice_type ); ?> is-dismissible tdcc-notice">
 					<p><?php echo esc_html( $notice ); ?></p>
 				</div>
@@ -698,13 +698,13 @@ final class Categories_Page {
 								<strong><?php echo esc_html__( 'Structural Site Changes Detected:', 'tuedion-cookie' ); ?></strong>
 								<?php
 								$c_type = (string) ( $pending_change['type'] ?? '' );
-								if ( $c_type === 'plugin_activated' ) {
+								if ( 'plugin_activated' === $c_type ) {
 									/* translators: %s: Plugin file */
 									echo esc_html( sprintf( __( 'A WordPress plugin (%s) was recently activated.', 'tuedion-cookie' ), $pending_change['context']['plugin'] ?? '' ) );
-								} elseif ( $c_type === 'plugin_deactivated' ) {
+								} elseif ( 'plugin_deactivated' === $c_type ) {
 									/* translators: %s: Plugin file */
 									echo esc_html( sprintf( __( 'A WordPress plugin (%s) was recently deactivated.', 'tuedion-cookie' ), $pending_change['context']['plugin'] ?? '' ) );
-								} elseif ( $c_type === 'theme_switched' ) {
+								} elseif ( 'theme_switched' === $c_type ) {
 									/* translators: %s: Theme name */
 									echo esc_html( sprintf( __( 'The active theme was switched to "%s".', 'tuedion-cookie' ), $pending_change['context']['theme'] ?? '' ) );
 								} else {
@@ -887,7 +887,7 @@ final class Categories_Page {
 								<div class="tdcc-scope-chips" id="tdcc-scanner-scope-items">
 									<?php
 									foreach ( $available_post_types as $pt_key => $pt_info ) :
-										$is_home    = ( $pt_key === 'home' );
+										$is_home    = ( 'home' === $pt_key );
 										$is_checked = $is_home || in_array( $pt_key, $configured_scan_targets, true );
 										?>
 										<label class="tdcc-scope-chip <?php echo $is_checked ? 'is-checked' : ''; ?> <?php echo $is_home ? 'is-required' : ''; ?>">
@@ -1207,7 +1207,7 @@ final class Categories_Page {
 									<tr>
 										<td>
 											<strong class="tdcc-cookie-name"><?php echo esc_html( $c['name'] ); ?></strong>
-											<?php if ( ! empty( $c['source'] ) && $c['source'] === 'database' ) : ?>
+											<?php if ( ! empty( $c['source'] ) && 'database' === $c['source'] ) : ?>
 												<span class="tdcc-badge-db" title="<?php echo esc_attr__( 'Verified via Open Cookie Database', 'tuedion-cookie' ); ?>">
 													<?php echo esc_html__( 'Open Cookie DB', 'tuedion-cookie' ); ?>
 												</span>
@@ -1282,9 +1282,9 @@ final class Categories_Page {
 											<?php endif; ?>
 										</td>
 										<td>
-											<?php if ( $u_status === 'ignored' ) : ?>
+											<?php if ( 'ignored' === $u_status ) : ?>
 												<span class="tdcc-badge tdcc-badge-not-detected"><?php echo esc_html__( 'Ignored', 'tuedion-cookie' ); ?></span>
-											<?php elseif ( $u_status === 'classified' ) : ?>
+											<?php elseif ( 'classified' === $u_status ) : ?>
 												<span class="tdcc-badge tdcc-badge-enabled"><?php echo esc_html__( 'Classified', 'tuedion-cookie' ); ?></span>
 											<?php else : ?>
 												<span class="tdcc-badge tdcc-badge-type"><?php echo esc_html__( 'Pending Review', 'tuedion-cookie' ); ?></span>
@@ -1295,7 +1295,7 @@ final class Categories_Page {
 												<button type="button" class="button button-small button-secondary tdcc-categorize-unknown-btn" data-id="<?php echo esc_attr( $u_id ); ?>" data-domain="<?php echo esc_attr( $u['domain'] ?? '' ); ?>">
 													<?php echo esc_html__( '+ Add Service', 'tuedion-cookie' ); ?>
 												</button>
-												<?php if ( $u_status === 'ignored' ) : ?>
+												<?php if ( 'ignored' === $u_status ) : ?>
 													<button type="button" class="button button-small button-link tdcc-unignore-unknown-btn" data-id="<?php echo esc_attr( $u_id ); ?>">
 														<?php echo esc_html__( 'Restore', 'tuedion-cookie' ); ?>
 													</button>

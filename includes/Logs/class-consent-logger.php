@@ -189,7 +189,7 @@ final class Consent_Logger {
 			)
 		);
 
-		if ( $inserted === false ) {
+		if ( false === $inserted ) {
 			wp_send_json_error( array( 'message' => 'Failed to log consent record' ), 500 );
 			return;
 		}
@@ -218,24 +218,24 @@ final class Consent_Logger {
 		$offset   = ( $page - 1 ) * $per_page;
 		$search   = sanitize_text_field( (string) ( $args['search'] ?? '' ) );
 		$action   = sanitize_key( (string) ( $args['action'] ?? '' ) );
-		$revision = isset( $args['revision'] ) && $args['revision'] !== '' ? (int) $args['revision'] : null;
+		$revision = isset( $args['revision'] ) && '' !== $args['revision'] ? (int) $args['revision'] : null;
 
 		$where  = array( '1=1' );
 		$params = array();
 
-		if ( $search !== '' ) {
+		if ( '' !== $search ) {
 			$where[]  = '(consent_uuid LIKE %s OR anonymized_ip LIKE %s)';
 			$wildcard = '%' . $wpdb->esc_like( $search ) . '%';
 			$params[] = $wildcard;
 			$params[] = $wildcard;
 		}
 
-		if ( $action !== '' ) {
+		if ( '' !== $action ) {
 			$where[]  = 'action = %s';
 			$params[] = $action;
 		}
 
-		if ( $revision !== null ) {
+		if ( null !== $revision ) {
 			$where[]  = 'revision = %d';
 			$params[] = $revision;
 		}

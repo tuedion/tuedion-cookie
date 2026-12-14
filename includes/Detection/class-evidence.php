@@ -37,7 +37,7 @@ final class Evidence {
 			'type'   => $this->type,
 			'value'  => $this->value,
 			'weight' => $this->weight,
-			'label'  => $this->label !== '' ? $this->label : sprintf( '%s: %s', ucfirst( $this->type ), $this->value ),
+			'label'  => '' !== $this->label ? $this->label : sprintf( '%s: %s', ucfirst( $this->type ), $this->value ),
 		);
 	}
 }

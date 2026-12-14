@@ -43,7 +43,7 @@ final class Content_Sampler {
 		}
 
 		// Ensure all target types are flat strings
-		$target_types = array_values( array_filter( array_map( 'strval', $target_types ), static fn( $t ) => $t !== '' ) );
+		$target_types = array_values( array_filter( array_map( 'strval', $target_types ), static fn( $t ) => '' !== $t ) );
 
 		$results   = array();
 		$seen_urls = array();
@@ -71,10 +71,10 @@ final class Content_Sampler {
 			self::STRATEGY_RANDOM            => 'rand',
 			default                          => 'date',
 		};
-		$order = ( $strategy === self::STRATEGY_RANDOM ) ? '' : 'DESC';
+		$order = ( self::STRATEGY_RANDOM === $strategy ) ? '' : 'DESC';
 
 		// 2. Iterate requested types
-		$non_home_types = array_values( array_filter( $target_types, static fn( $t ) => is_string( $t ) && $t !== 'home' && $t !== '' ) );
+		$non_home_types = array_values( array_filter( $target_types, static fn( $t ) => is_string( $t ) && 'home' !== $t && '' !== $t ) );
 		if ( empty( $non_home_types ) ) {
 			return $results;
 		}
@@ -92,11 +92,11 @@ final class Content_Sampler {
 			}
 
 			// A. Special WooCommerce Product & Shop
-			if ( $type_slug === 'product' && class_exists( 'WooCommerce' ) ) {
+			if ( 'product' === $type_slug && class_exists( 'WooCommerce' ) ) {
 				$shop_id = (int) get_option( 'woocommerce_shop_page_id' );
 				if ( $shop_id > 0 ) {
 					$shop_url = (string) get_permalink( $shop_id );
-					if ( $shop_url !== '' && ! isset( $seen_urls[ $shop_url ] ) ) {
+					if ( '' !== $shop_url && ! isset( $seen_urls[ $shop_url ] ) ) {
 						$seen_urls[ $shop_url ] = true;
 						$sep                    = str_contains( $shop_url, '?' ) ? '&' : '?';
 						$results[]              = array(
@@ -111,7 +111,7 @@ final class Content_Sampler {
 
 			// Query posts for this type
 			$fetch_slots = $per_type_slots;
-			if ( $type_slug === 'page' && $front_page_id > 0 ) {
+			if ( 'page' === $type_slug && $front_page_id > 0 ) {
 				++$fetch_slots;
 			}
 
@@ -129,7 +129,7 @@ final class Content_Sampler {
 			$type_label = $cpt_obj ? ( $cpt_obj->labels->singular_name ?? $cpt_obj->label ) : ucfirst( $type_slug );
 
 			foreach ( $posts as $p ) {
-				if ( $type_slug === 'page' && $front_page_id > 0 && (int) $p->ID === $front_page_id ) {
+				if ( 'page' === $type_slug && $front_page_id > 0 && (int) $p->ID === $front_page_id ) {
 					continue;
 				}
 				if ( count( $results ) >= $sample_limit ) {
@@ -137,7 +137,7 @@ final class Content_Sampler {
 				}
 
 				$permalink = (string) get_permalink( $p->ID );
-				if ( $permalink === '' || isset( $seen_urls[ $permalink ] ) ) {
+				if ( '' === $permalink || isset( $seen_urls[ $permalink ] ) ) {
 					continue;
 				}
 

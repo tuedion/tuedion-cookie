@@ -46,7 +46,7 @@ final class Consent_State_Inspector {
 		$consent_uuid        = '';
 		$cookie_revision     = 0;
 
-		if ( $raw_cookie !== '' ) {
+		if ( '' !== $raw_cookie ) {
 			$decoded = json_decode( stripslashes( $raw_cookie ), true );
 			if ( is_array( $decoded ) ) {
 				$accepted_categories = (array) ( $decoded['categories'] ?? array() );
@@ -78,7 +78,7 @@ final class Consent_State_Inspector {
 
 		foreach ( Gcm_Mapping::ALL_SIGNALS as $signal ) {
 			$cat = $mapping[ $signal ] ?? 'marketing';
-			if ( $cat === 'necessary' ) {
+			if ( 'necessary' === $cat ) {
 				$gcm_signals[ $signal ] = 'granted';
 			} elseif ( ! empty( $accepted_categories ) && in_array( $cat, $accepted_categories, true ) ) {
 				$gcm_signals[ $signal ] = 'granted';
@@ -88,13 +88,13 @@ final class Consent_State_Inspector {
 		}
 
 		return array(
-			'has_cookie'          => $raw_cookie !== '',
+			'has_cookie'          => '' !== $raw_cookie,
 			'raw_cookie'          => $raw_cookie,
 			'consent_uuid'        => $consent_uuid,
 			'accepted_categories' => array_values( array_map( 'strval', $accepted_categories ) ),
 			'accepted_services'   => array_values( array_map( 'strval', $accepted_services ) ),
 			'revision'            => $cookie_revision,
-			'is_revision_current' => $raw_cookie !== '' && ( $cookie_revision === $current_revision ),
+			'is_revision_current' => '' !== $raw_cookie && ( $cookie_revision === $current_revision ),
 			'gcm_signals'         => $gcm_signals,
 		);
 	}

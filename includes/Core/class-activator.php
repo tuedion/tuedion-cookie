@@ -65,7 +65,7 @@ final class Activator {
 		// Avoid loop if already on wizard page
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only check for activation redirect.
 		$page = isset( $_GET['page'] ) ? sanitize_key( (string) $_GET['page'] ) : '';
-		if ( $page === 'tuedion-cookie-wizard' ) {
+		if ( 'tuedion-cookie-wizard' === $page ) {
 			delete_transient( self::REDIRECT_TRANSIENT );
 			return;
 		}

@@ -21,7 +21,7 @@ final class Diff_Engine {
 	 * @return array<string, mixed>
 	 */
 	public static function compute( array $current_findings, ?array $previous_findings = null ): array {
-		if ( $previous_findings === null || empty( $previous_findings ) ) {
+		if ( null === $previous_findings || empty( $previous_findings ) ) {
 			$curr_services = array_keys( (array) ( $current_findings['detected_services'] ?? array() ) );
 			$curr_cookies  = self::extract_cookie_names( (array) ( $current_findings['detected_cookies'] ?? array() ) );
 			$curr_unknowns = self::extract_unknown_identifiers( (array) ( $current_findings['unknown_resources'] ?? array() ) );
@@ -106,7 +106,7 @@ final class Diff_Engine {
 		$names = array();
 		foreach ( $cookies as $c ) {
 			$name = (string) ( $c['name'] ?? '' );
-			if ( $name !== '' && ! in_array( $name, $names, true ) ) {
+			if ( '' !== $name && ! in_array( $name, $names, true ) ) {
 				$names[] = $name;
 			}
 		}
@@ -121,7 +121,7 @@ final class Diff_Engine {
 		$ids = array();
 		foreach ( $resources as $r ) {
 			$id = (string) ( $r['identifier'] ?? $r['domain'] ?? '' );
-			if ( $id !== '' && ! in_array( $id, $ids, true ) ) {
+			if ( '' !== $id && ! in_array( $id, $ids, true ) ) {
 				$ids[] = $id;
 			}
 		}

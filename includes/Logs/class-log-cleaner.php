@@ -73,7 +73,7 @@ final class Log_Cleaner {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name escaped and cannot be parameterized in SQL.
 		$result = $wpdb->query( "TRUNCATE TABLE {$table_name}" );
 
-		return $result !== false;
+		return false !== $result;
 	}
 
 	/**

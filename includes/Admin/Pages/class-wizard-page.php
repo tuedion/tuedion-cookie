@@ -47,7 +47,7 @@ final class Wizard_Page {
 		$settings['banner']['layout'] = $layout;
 
 		$action             = sanitize_text_field( wp_unslash( (string) ( $_POST['wizard_action'] ?? 'draft' ) ) );
-		$settings['status'] = ( $action === 'publish' ) ? Schema::STATUS_ENABLED : Schema::STATUS_DRAFT;
+		$settings['status'] = ( 'publish' === $action ) ? Schema::STATUS_ENABLED : Schema::STATUS_DRAFT;
 
 		Repository::update_settings( $settings );
 		Compiler::clear_cache();
