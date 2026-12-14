@@ -1,0 +1,17 @@
+# Static analysis for Tuedion Cookie (dev only, export-ignored).
+# Level 3 finds unknown classes, functions, methods and properties, wrong argument
+# counts, possibly undefined variables and wrong return types. It is the safety net for renames that the
+# behaviour baseline (scripts/baseline.js) cannot reach because no request runs them.
+parameters:
+    level: 3
+    phpVersion:
+        min: 80200
+        max: 80599
+    paths:
+        - tuedion-cookie.php
+        - uninstall.php
+        - includes
+    bootstrapFiles:
+        - scripts/phpstan-bootstrap.php
+    parallel:
+        maximumNumberOfProcesses: 2

@@ -4,19 +4,24 @@
     "type": "wordpress-plugin",
     "license": "GPL-2.0-or-later",
     "require-dev": {
-        "wp-coding-standards/wpcs": "3.4.1",
-        "phpcompatibility/phpcompatibility-wp": "3.0.0-alpha3"
+        "phpcompatibility/phpcompatibility-wp": "3.0.0-alpha3",
+        "phpstan/extension-installer": "^1.4",
+        "phpstan/phpstan": "2.4.0",
+        "szepeviktor/phpstan-wordpress": "2.0.5",
+        "wp-coding-standards/wpcs": "3.4.1"
     },
     "minimum-stability": "alpha",
     "prefer-stable": true,
     "config": {
         "allow-plugins": {
-            "dealerdirect/phpcodesniffer-composer-installer": true
+            "dealerdirect/phpcodesniffer-composer-installer": true,
+            "phpstan/extension-installer": true
         },
         "sort-packages": true
     },
     "scripts": {
         "lint:phpcs": "phpcs",
-        "lint:compat": "phpcs --standard=PHPCompatibilityWP --runtime-set testVersion 8.2- --extensions=php --ignore=vendor/*,node_modules/* ."
+        "lint:compat": "phpcs --standard=PHPCompatibilityWP --runtime-set testVersion 8.2- --extensions=php --ignore=vendor/*,node_modules/* .",
+        "lint:phpstan": "phpstan analyse --memory-limit=1G"
     }
 }

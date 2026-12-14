@@ -8,7 +8,8 @@
     "https://downloads.wordpress.org/plugin/plugin-check.latest-stable.zip"
   ],
   "mappings": {
-    "wp-content/plugins/tuedion-cookie": "./dist/tuedion-cookie"
+    "wp-content/plugins/tuedion-cookie": "./dist/tuedion-cookie",
+    "wp-content/mu-plugins": "./scripts/baseline/mu-plugins"
   },
   "config": {
     "WP_DEBUG": true,

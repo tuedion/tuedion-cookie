@@ -26,6 +26,7 @@ yarn-error.log*
 # Local WordPress environment: override file and the release copy that wp-env mounts
 /.wp-env.override.json
 /dist/
+/scripts/baseline/out/
 
 # Release zips built with "npm run zip"
 /tuedion-cookie*.zip

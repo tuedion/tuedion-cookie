@@ -146,10 +146,24 @@ npm run zip            # writes tuedion-cookie.zip from the last commit (HEAD)
 PHP checks (Composer, PHP 8.2 or later):
 
 ```sh
-composer install       # PHP_CodeSniffer, WordPress Coding Standards, PHPCompatibilityWP (dev only)
+composer install       # PHP_CodeSniffer, WordPress Coding Standards, PHPCompatibilityWP, PHPStan (dev only)
 composer lint:phpcs    # rules in phpcs.xml.dist
 composer lint:compat   # PHP 8.2 and later compatibility only
+composer lint:phpstan  # static analysis, level 3 (phpstan.neon.dist)
 ```
+
+Behaviour baseline (Node.js 20 or later, Docker, [wp-env](https://www.npmjs.com/package/@wordpress/env)). It records the front-end output, every admin screen, every AJAX action, the exports, every admin form and the data left after uninstall, so that a refactor can be checked against the output from before it:
+
+```sh
+npx @wordpress/env start                       # WordPress 7.2 on http://localhost:8895 (.wp-env.json)
+node scripts/baseline.js capture before        # resets the test site, writes scripts/baseline/out/before/
+# ... change the code, stage new files with git add ...
+node scripts/baseline.js capture after
+node scripts/baseline.js compare before after  # exit code 1 and a diff when the output changed
+npx @wordpress/env stop
+```
+
+The test site loads `scripts/baseline/mu-plugins/`, which adds test trackers and embeds. It never ships with the plugin.
 
 ---
 

@@ -15,5 +15,6 @@
 /composer.json export-ignore
 /composer.lock export-ignore
 /phpcs.xml.dist export-ignore
+/phpstan.neon.dist export-ignore
 /.wp-env.json export-ignore
 /.wp-env.override.json export-ignore
