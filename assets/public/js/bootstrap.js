@@ -237,6 +237,52 @@
 	}
 
 	/**
+	 * Accept one whole category and keep every other choice of the visitor.
+	 * CookieConsent's acceptCategory('x') replaces the accepted categories with
+	 * [x], and acceptCategory([...]) resets every listed category to all its
+	 * services. So:
+	 * - a category with services is accepted with acceptService('all', x);
+	 * - a category without services is added with acceptCategory([...]) only
+	 *   when no accepted category has a partial service choice. Otherwise the
+	 *   preferences window opens and the visitor decides.
+	 *
+	 * @param {string} category Category ID.
+	 * @return {boolean} True when the category is accepted now.
+	 */
+	function unlockCategory(category) {
+		const cc = window.CookieConsent;
+		const defs = categoryServices();
+		if (
+			!cc ||
+			!category ||
+			!Object.prototype.hasOwnProperty.call(defs, category)
+		) {
+			return false;
+		}
+		if (defs[category].length > 0) {
+			return cc.acceptService('all', category) !== false;
+		}
+		const consent = currentConsent();
+		const accepted = consent ? consent.categories.slice() : [];
+		if (accepted.indexOf(category) !== -1) {
+			return true;
+		}
+		const partial = accepted.some(function (id) {
+			return (
+				defs[id] &&
+				defs[id].length > 0 &&
+				!scope.isWholeCategoryAccepted(consent, id, defs)
+			);
+		});
+		if (partial) {
+			cc.showPreferences();
+			return false;
+		}
+		cc.acceptCategory(accepted.concat([category]));
+		return true;
+	}
+
+	/**
 	 * Scripts with data-category but without data-service, in a category that
 	 * has services. CookieConsent runs such a script as soon as one service of
 	 * its category is accepted, for example one video. They are taken from
@@ -1032,7 +1078,7 @@
 						// A service button accepts its service only, never the category.
 						acceptPlaceholderService(svc, cat);
 					} else if (cat) {
-						window.CookieConsent.acceptCategory(cat);
+						unlockCategory(cat);
 					}
 					syncIframes();
 				}
@@ -1272,10 +1318,9 @@
 		api: window.CookieConsent,
 		config,
 		unlockCategory(category) {
-			if (window.CookieConsent) {
-				window.CookieConsent.acceptCategory(category);
-				syncIframes();
-			}
+			const unlocked = unlockCategory(category);
+			syncIframes();
+			return unlocked;
 		},
 		activateIframes: syncIframes,
 		syncIframes,
