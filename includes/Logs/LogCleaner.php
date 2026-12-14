@@ -20,7 +20,7 @@ final class LogCleaner
     public static function register(): void
     {
         add_action('init', [self::class, 'ensureCronScheduled']);
-        add_action(self::CRON_HOOK, [self::class, 'cleanExpiredLogs']);
+        add_action(self::CRON_HOOK, [self::class, 'runScheduledCleanup']);
     }
 
     /**
@@ -31,6 +31,14 @@ final class LogCleaner
         if (!wp_next_scheduled(self::CRON_HOOK)) {
             wp_schedule_event(time() + HOUR_IN_SECONDS, 'daily', self::CRON_HOOK);
         }
+    }
+
+    /**
+     * Cron callback. Actions do not use a return value, so this wrapper returns nothing.
+     */
+    public static function runScheduledCleanup(): void
+    {
+        self::cleanExpiredLogs();
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tuedion\CookieConsent\Admin;
 
+use Tuedion\CookieConsent\Settings\Repository;
 use Tuedion\CookieConsent\Settings\ThemeManager;
 
 if (!defined('ABSPATH')) {
@@ -84,6 +85,7 @@ final class Assets
                 true
             );
 
+            $settings = Repository::getSettings();
             $configuredTargets = (array) ($settings['scanner']['scan_targets'] ?? ['home', 'page', 'post']);
             $availableTypes = \Tuedion\CookieConsent\Diagnostics\CookieScanner::getAvailablePostTypes();
             $resolvedTargets = \Tuedion\CookieConsent\Diagnostics\CookieScanner::resolveTargetUrls($configuredTargets, 'tdcc_audit=1');

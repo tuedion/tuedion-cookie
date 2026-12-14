@@ -305,6 +305,7 @@ final class DiagnosticsPage
                         </div>
                     <?php endif; ?>
 
+                    <?php $gcmMapping = GcmMapping::getActiveMapping(); ?>
                     <table class="widefat striped" style="margin-top:1rem; max-width:700px;">
                         <thead>
                             <tr>

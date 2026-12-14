@@ -115,14 +115,21 @@ final class Menu
             [AboutPage::class, 'render']
         );
 
-        // Hidden Submenu: Quick Setup Wizard
-        add_submenu_page(
-            null,
+        // Hidden Submenu: Quick Setup Wizard. An empty parent slug keeps it out of the menu.
+        $wizardHook = add_submenu_page(
+            '',
             __('Setup Wizard — Tuedion Cookie', 'tuedion-cookie'),
             __('Setup Wizard', 'tuedion-cookie'),
             self::CAPABILITY,
             'tuedion-cookie-wizard',
             [WizardPage::class, 'render']
         );
+
+        // WordPress cannot find the title of a page that is not in the menu. Set it before the admin header prints it.
+        if (is_string($wizardHook) && $wizardHook !== '') {
+            add_action('load-' . $wizardHook, static function (): void {
+                $GLOBALS['title'] = __('Setup Wizard — Tuedion Cookie', 'tuedion-cookie');
+            });
+        }
     }
 }

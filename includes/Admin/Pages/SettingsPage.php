@@ -8,6 +8,7 @@ use Tuedion\CookieConsent\I18n\LanguagePacks;
 use Tuedion\CookieConsent\I18n\TranslationManager;
 use Tuedion\CookieConsent\Integrations\Google\GcmMapping;
 use Tuedion\CookieConsent\Integrations\Google\SiteKitDetector;
+use Tuedion\CookieConsent\Settings\Compiler;
 use Tuedion\CookieConsent\Settings\Defaults;
 use Tuedion\CookieConsent\Settings\Repository;
 use Tuedion\CookieConsent\Settings\Schema;
