@@ -1021,7 +1021,7 @@ final class Cookie_Scanner {
 			wp_send_json_error( array( 'message' => __( 'Unauthorized permission.', 'tuedion-cookie' ) ), 403 );
 		}
 
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Raw JSON payload size-limited, JSON-decoded and strictly sanitized per-field in processClientScan().
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Raw JSON payload size-limited, JSON-decoded and strictly sanitized per-field in process_client_scan().
 		$payload_raw = isset( $_POST['payload'] ) ? wp_unslash( (string) $_POST['payload'] ) : '';
 
 		// Restrict maximum payload size to prevent memory exhaustion / DoS.

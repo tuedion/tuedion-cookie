@@ -165,11 +165,11 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 * Storage: The "Update Cookie DB" download is saved to wp-content/uploads/tuedion-cookie/ instead of the plugin folder, with index.php and .htaccess guards. The bundled seed file stays read-only and is used as the fallback.
 * Fix: The cookie database is read with wp_json_file_decode(), so it no longer depends on WP_Filesystem credentials on the front end.
 * Privacy: The cookie database download no longer sends the site URL in its user agent.
-* Security: Client scanner payloads are sanitized before storage: discovered_urls with esc_url_raw() and an http/https check, settings with a typed key and value check (CookieScanner and ScanModel::fromArray()).
+* Security: Client scanner payloads are sanitized before storage: discovered_urls with esc_url_raw() and an http/https check, settings with a typed key and value check (Cookie_Scanner and Scan_Model::from_array()).
 * Security: Scanner page requests use wp_safe_remote_get(). The sitemap reader follows child sitemaps only on the site's own host.
 * Fix: Scan run IDs are generated in lowercase and checked against a fixed pattern when loaded.
 * Deprecation: Removed the deprecated libxml_disable_entity_loader() calls. Sitemap parsing keeps LIBXML_NONET.
-* Deprecation: Made the nullable parameter of UnknownResourceDetector::getAll() explicit (implicit nullable types are deprecated in PHP 8.4).
+* Deprecation: Made the nullable parameter of Unknown_Resource_Detector::get_all() explicit (implicit nullable types are deprecated in PHP 8.4).
 * Standards: Google Consent Mode v2 defaults and Profiler telemetry are printed with wp_print_inline_script_tag().
 * Uninstall: Removes the uploads/tuedion-cookie folder of every site on multisite when "clean on uninstall" is enabled.
 * Build: Added scripts/build-bundle.js (esbuild) to rebuild the minified bundles from the shipped sources. Library files now enter the bundle byte for byte. This restores 9 CookieConsent and IframeManager CSS selectors that the previous minifier had changed (for example "#cc-main :after" had become "#cc-main:after").

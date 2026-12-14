@@ -72,7 +72,7 @@ final class Language_Resolver {
 	}
 
 	/**
-	 * Convenient alias for getCurrentLanguage().
+	 * Convenient alias for get_current_language().
 	 */
 	public static function resolve(): string {
 		return self::get_current_language();
