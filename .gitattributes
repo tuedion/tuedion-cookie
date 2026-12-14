@@ -9,6 +9,7 @@
 # (for example "/vendor" must not match assets/vendor).
 .git* export-ignore
 /README.md export-ignore
+/docs export-ignore
 /package.json export-ignore
 /package-lock.json export-ignore
 /scripts export-ignore
