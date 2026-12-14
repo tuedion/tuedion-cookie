@@ -500,6 +500,8 @@ echo wp_json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);`));
 global $wpdb;
 $rows = $wpdb->get_results("SELECT option_name, option_value, autoload FROM {$wpdb->options} WHERE option_name LIKE '%tdcc%' OR option_name LIKE '%tuedion%' ORDER BY option_name");
 foreach ($rows as $row) {
+	// Rate-limit and duplicate guards live 15 to 60 seconds; whether one still exists depends on timing.
+	if (preg_match('/^_transient(_timeout)?_tdcc_(rn|rl|dup)_/', $row->option_name)) { continue; }
 	$value = $row->option_value;
 	$objects = preg_match('/(^|[;{])O:\\d+:"/', $value) ? ' CONTAINS-SERIALIZED-OBJECT' : '';
 	if (strlen($value) > 100000) { $value = 'length ' . strlen($value) . ' sha1 ' . sha1($value); }
