@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <ruleset name="Tuedion Cookie">
-    <description>PHPCS rules for Tuedion Cookie: WordPress standard (security, database, i18n, WordPress API use) and PHP version compatibility.</description>
+    <description>PHPCS rules for Tuedion Cookie: the full WordPress standard (WordPress-Core, WordPress-Docs, WordPress-Extra) and PHP version compatibility.</description>
 
     <!-- What to scan -->
     <file>.</file>
@@ -8,11 +8,12 @@
     <exclude-pattern>/node_modules/*</exclude-pattern>
     <exclude-pattern>/assets/*</exclude-pattern>
     <exclude-pattern>/scripts/*</exclude-pattern>
+    <exclude-pattern>/dist/*</exclude-pattern>
     <arg name="extensions" value="php"/>
     <arg name="basepath" value="."/>
     <arg name="colors"/>
     <arg value="sp"/>
-    <arg name="parallel" value="4"/>
+    <arg name="parallel" value="2"/>
 
     <!-- Same values as the plugin header -->
     <config name="minimum_wp_version" value="6.9"/>
@@ -37,56 +38,5 @@
                 <element value="Tuedion\CookieConsent"/>
             </property>
         </properties>
-    </rule>
-
-    <!--
-    STYLE EXCLUSIONS (decision of the main developer, pending)
-    The code base follows PSR-4 and PSR-12: namespaced classes in CamelCase
-    files, 4-space indentation, short arrays, camelCase methods and variables.
-    The sniffs below only check that layout. They do not check security,
-    database use, escaping, i18n or WordPress API use, which stay active.
-    Remove this block to run the full WordPress coding style.
-    -->
-    <rule ref="WordPress">
-        <!-- PSR-4 file names (Autoloader maps Class.php); WordPress wants class-name.php. -->
-        <exclude name="WordPress.Files.FileName"/>
-        <!-- camelCase methods, properties and variables. -->
-        <exclude name="WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid"/>
-        <exclude name="WordPress.NamingConventions.ValidVariableName"/>
-        <!-- 4 spaces instead of tabs; [] instead of array(). -->
-        <exclude name="Generic.WhiteSpace.DisallowSpaceIndent"/>
-        <exclude name="Universal.Arrays.DisallowShortArraySyntax"/>
-        <!-- PSR-12 spacing and brace placement. -->
-        <exclude name="WordPress.WhiteSpace.ControlStructureSpacing"/>
-        <exclude name="WordPress.WhiteSpace.OperatorSpacing"/>
-        <exclude name="Generic.WhiteSpace.ArbitraryParenthesesSpacing"/>
-        <exclude name="Universal.WhiteSpace.PrecisionAlignment"/>
-        <exclude name="WordPress.Arrays.ArrayIndentation"/>
-        <exclude name="PEAR.Functions.FunctionCallSignature"/>
-        <exclude name="Squiz.Functions.MultiLineFunctionDeclaration"/>
-        <exclude name="Generic.Functions.OpeningFunctionBraceKernighanRitchie"/>
-        <exclude name="Generic.Classes.OpeningBraceSameLine"/>
-        <exclude name="WordPress.Arrays.ArrayDeclarationSpacing"/>
-        <exclude name="WordPress.Arrays.MultipleStatementAlignment"/>
-        <exclude name="Generic.Formatting.MultipleStatementAlignment"/>
-        <exclude name="NormalizedArrays.Arrays.CommaAfterLast"/>
-        <exclude name="NormalizedArrays.Arrays.ArrayBraceSpacing"/>
-        <exclude name="Squiz.PHP.EmbeddedPhp"/>
-        <!-- WordPress puts spaces inside parentheses and brackets: func( $a ), $a[ $key ], ( (int) $x ). -->
-        <exclude name="WordPress.WhiteSpace.CastStructureSpacing"/>
-        <exclude name="WordPress.Arrays.ArrayKeySpacingRestrictions"/>
-        <exclude name="Squiz.Functions.FunctionDeclarationArgumentSpacing.SpacingAfterOpen"/>
-        <exclude name="Squiz.Functions.FunctionDeclarationArgumentSpacing.SpacingBeforeClose"/>
-        <!-- Template alternative syntax: "if ($x):" and "else:" without a space before the colon. -->
-        <exclude name="Squiz.ControlStructures.ControlSignature.SpaceAfterCloseParenthesis"/>
-        <exclude name="Squiz.ControlStructures.ControlSignature.SpaceAfterKeyword"/>
-        <!-- Indent depth is counted in tabs; this code base indents with 4 spaces. -->
-        <exclude name="Generic.WhiteSpace.ScopeIndent"/>
-        <!-- Condition order and short ternary are style choices. -->
-        <exclude name="WordPress.PHP.YodaConditions"/>
-        <exclude name="Universal.Operators.DisallowShortTernary"/>
-        <!-- WordPress-Docs: doc block layout is not a WordPress.org requirement. -->
-        <exclude name="Squiz.Commenting"/>
-        <exclude name="Generic.Commenting.DocComment"/>
     </rule>
 </ruleset>

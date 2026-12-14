@@ -8,8 +8,8 @@ use Tuedion\CookieConsent\Consent\Frontend;
 use Tuedion\CookieConsent\Consent\IframeEnforcer;
 use Tuedion\CookieConsent\Settings\Repository;
 
-if (!defined('ABSPATH')) {
-    exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
 }
 
 /**
@@ -17,89 +17,85 @@ if (!defined('ABSPATH')) {
  * Intercepts Elementor Video, Google Maps, and Embed widgets to enforce consent placeholders
  * and binds dynamic popup events.
  */
-final class ElementorAdapter
-{
-    /**
-     * Target Elementor widget types that typically embed third-party iframes.
-     */
-    private const TARGET_WIDGETS = [
-        'video',
-        'google_maps',
-        'html',
-        'shortcode',
-        'custom-html',
-    ];
+final class ElementorAdapter {
 
-    public static function register(): void
-    {
-        // Hook into Elementor widget content rendering
-        add_filter('elementor/widget/render_content', [self::class, 'filterWidgetContent'], 20, 1);
+	/**
+	 * Target Elementor widget types that typically embed third-party iframes.
+	 */
+	private const TARGET_WIDGETS = array(
+		'video',
+		'google_maps',
+		'html',
+		'shortcode',
+		'custom-html',
+	);
 
-        // Inject Elementor dynamic popup/modal bridge script
-        add_action('wp_enqueue_scripts', [self::class, 'enqueueElementorBridge'], 50);
-    }
+	public static function register(): void {
+		// Hook into Elementor widget content rendering
+		add_filter( 'elementor/widget/render_content', array( self::class, 'filterWidgetContent' ), 20, 1 );
 
-    /**
-     * Check if Elementor is active.
-     */
-    public static function isActive(): bool
-    {
-        return did_action('elementor/loaded') || defined('ELEMENTOR_VERSION');
-    }
+		// Inject Elementor dynamic popup/modal bridge script
+		add_action( 'wp_enqueue_scripts', array( self::class, 'enqueueElementorBridge' ), 50 );
+	}
 
-    /**
-     * Intercept and rewrite iframe embeds inside Elementor widgets.
-     *
-     * @param string $content
-     * @return string
-     */
-    public static function filterWidgetContent(string $content): string
-    {
-        // If content has no iframe tag, return fast
-        if (!str_contains($content, '<iframe')) {
-            return $content;
-        }
+	/**
+	 * Check if Elementor is active.
+	 */
+	public static function isActive(): bool {
+		return did_action( 'elementor/loaded' ) || defined( 'ELEMENTOR_VERSION' );
+	}
 
-        // If frontend should not load or in editor/preview mode, never block
-        if (!Frontend::shouldLoad()) {
-            return $content;
-        }
+	/**
+	 * Intercept and rewrite iframe embeds inside Elementor widgets.
+	 *
+	 * @param string $content
+	 * @return string
+	 */
+	public static function filterWidgetContent( string $content ): string {
+		// If content has no iframe tag, return fast
+		if ( ! str_contains( $content, '<iframe' ) ) {
+			return $content;
+		}
 
-        if (class_exists('\Elementor\Plugin')) {
-            $elementorEditing = false;
-            try {
-                $elementorEditing = \Elementor\Plugin::$instance->editor->is_edit_mode() || \Elementor\Plugin::$instance->preview->is_preview_mode();
-            } catch (\Throwable) {
-                // Ignore if Elementor internal classes aren't ready
-                $elementorEditing = false;
-            }
-            if ($elementorEditing) {
-                return $content;
-            }
-        }
+		// If frontend should not load or in editor/preview mode, never block
+		if ( ! Frontend::shouldLoad() ) {
+			return $content;
+		}
 
-        $settings = Repository::getSettings();
-        if (empty($settings['advanced']['iframe_blocking'])) {
-            return $content;
-        }
+		if ( class_exists( '\Elementor\Plugin' ) ) {
+			$elementorEditing = false;
+			try {
+				$elementorEditing = \Elementor\Plugin::$instance->editor->is_edit_mode() || \Elementor\Plugin::$instance->preview->is_preview_mode();
+			} catch ( \Throwable ) {
+				// Ignore if Elementor internal classes aren't ready
+				$elementorEditing = false;
+			}
+			if ( $elementorEditing ) {
+				return $content;
+			}
+		}
 
-        // Process iframes through Tuedion IframeEnforcer
-        return IframeEnforcer::enforce($content);
-    }
+		$settings = Repository::getSettings();
+		if ( empty( $settings['advanced']['iframe_blocking'] ) ) {
+			return $content;
+		}
 
-    /**
-     * Enqueue client-side script bridge for Elementor Popups.
-     * Uses vanilla JS to avoid jQuery dependency issues with WP Rocket Delay JS.
-     */
-    public static function enqueueElementorBridge(): void
-    {
-        if (!self::isActive() || !Frontend::shouldLoad()) {
-            return;
-        }
+		// Process iframes through Tuedion IframeEnforcer
+		return IframeEnforcer::enforce( $content );
+	}
 
-        // Elementor popup/show and video click bridge — waits for jQuery safely
-        // and intercepts video overlay clicks in capture phase before Elementor creates/plays YouTube.
-        $bridgeScript = '
+	/**
+	 * Enqueue client-side script bridge for Elementor Popups.
+	 * Uses vanilla JS to avoid jQuery dependency issues with WP Rocket Delay JS.
+	 */
+	public static function enqueueElementorBridge(): void {
+		if ( ! self::isActive() || ! Frontend::shouldLoad() ) {
+			return;
+		}
+
+		// Elementor popup/show and video click bridge — waits for jQuery safely
+		// and intercepts video overlay clicks in capture phase before Elementor creates/plays YouTube.
+		$bridgeScript = '
         (function() {
             function isCategoryAccepted(cat) {
                 return window.CookieConsent && typeof window.CookieConsent.acceptedCategory === "function" && window.CookieConsent.acceptedCategory(cat);
@@ -144,6 +140,6 @@ final class ElementorAdapter
             }
         })();';
 
-        wp_add_inline_script('tuedion-cookie-bootstrap', $bridgeScript);
-    }
+		wp_add_inline_script( 'tuedion-cookie-bootstrap', $bridgeScript );
+	}
 }

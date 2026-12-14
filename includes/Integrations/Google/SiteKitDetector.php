@@ -4,81 +4,78 @@ declare(strict_types=1);
 
 namespace Tuedion\CookieConsent\Integrations\Google;
 
-if (!defined('ABSPATH')) {
-    exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
 }
 
 /**
  * Detects Google Site Kit and analyzes compatibility / duplicate tag risks.
  */
-final class SiteKitDetector
-{
-    /**
-     * Check if Google Site Kit is installed and active.
-     */
-    public static function isSiteKitActive(): bool
-    {
-        if (defined('GOOGLESITEKIT_VERSION')) {
-            return true;
-        }
+final class SiteKitDetector {
 
-        if (!function_exists('is_plugin_active')) {
-            require_once ABSPATH . 'wp-admin/includes/plugin.php';
-        }
+	/**
+	 * Check if Google Site Kit is installed and active.
+	 */
+	public static function isSiteKitActive(): bool {
+		if ( defined( 'GOOGLESITEKIT_VERSION' ) ) {
+			return true;
+		}
 
-        return is_plugin_active('google-site-kit/google-site-kit.php');
-    }
+		if ( ! function_exists( 'is_plugin_active' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
 
-    /**
-     * Check if Site Kit's native Consent Mode feature is enabled.
-     */
-    public static function isSiteKitConsentModeEnabled(): bool
-    {
-        if (!self::isSiteKitActive()) {
-            return false;
-        }
+		return is_plugin_active( 'google-site-kit/google-site-kit.php' );
+	}
 
-        // Site Kit stores module settings in options
-        $analyticsSettings = get_option('googlesitekit_analytics-4_settings');
-        if (is_array($analyticsSettings) && !empty($analyticsSettings['consentModeEnabled'])) {
-            return true;
-        }
+	/**
+	 * Check if Site Kit's native Consent Mode feature is enabled.
+	 */
+	public static function isSiteKitConsentModeEnabled(): bool {
+		if ( ! self::isSiteKitActive() ) {
+			return false;
+		}
 
-        $coreSettings = get_option('googlesitekit_consent_mode_settings');
-        if (is_array($coreSettings) && !empty($coreSettings['enabled'])) {
-            return true;
-        }
+		// Site Kit stores module settings in options
+		$analyticsSettings = get_option( 'googlesitekit_analytics-4_settings' );
+		if ( is_array( $analyticsSettings ) && ! empty( $analyticsSettings['consentModeEnabled'] ) ) {
+			return true;
+		}
 
-        return false;
-    }
+		$coreSettings = get_option( 'googlesitekit_consent_mode_settings' );
+		if ( is_array( $coreSettings ) && ! empty( $coreSettings['enabled'] ) ) {
+			return true;
+		}
 
-    /**
-     * Get diagnostic status and duplicate warnings.
-     *
-     * @return array{active: bool, version: string, consent_mode_enabled: bool, has_duplicate_risk: bool, warning_message: string}
-     */
-    public static function getDiagnostics(): array
-    {
-        $active = self::isSiteKitActive();
-        $version = defined('GOOGLESITEKIT_VERSION') ? (string) GOOGLESITEKIT_VERSION : 'Not Active';
-        $siteKitGcm = self::isSiteKitConsentModeEnabled();
+		return false;
+	}
 
-        $hasDuplicateRisk = $active && $siteKitGcm;
-        $warningMessage = '';
+	/**
+	 * Get diagnostic status and duplicate warnings.
+	 *
+	 * @return array{active: bool, version: string, consent_mode_enabled: bool, has_duplicate_risk: bool, warning_message: string}
+	 */
+	public static function getDiagnostics(): array {
+		$active     = self::isSiteKitActive();
+		$version    = defined( 'GOOGLESITEKIT_VERSION' ) ? (string) GOOGLESITEKIT_VERSION : 'Not Active';
+		$siteKitGcm = self::isSiteKitConsentModeEnabled();
 
-        if ($hasDuplicateRisk) {
-            $warningMessage = __(
-                'Both Tuedion Cookie and Google Site Kit have Google Consent Mode enabled. To avoid duplicate default states and timing conflicts, disable Consent Mode in Google Site Kit settings (Site Kit > Settings > Analytics > Consent Mode).',
-                'tuedion-cookie'
-            );
-        }
+		$hasDuplicateRisk = $active && $siteKitGcm;
+		$warningMessage   = '';
 
-        return [
-            'active'               => $active,
-            'version'              => $version,
-            'consent_mode_enabled' => $siteKitGcm,
-            'has_duplicate_risk'   => $hasDuplicateRisk,
-            'warning_message'      => $warningMessage,
-        ];
-    }
+		if ( $hasDuplicateRisk ) {
+			$warningMessage = __(
+				'Both Tuedion Cookie and Google Site Kit have Google Consent Mode enabled. To avoid duplicate default states and timing conflicts, disable Consent Mode in Google Site Kit settings (Site Kit > Settings > Analytics > Consent Mode).',
+				'tuedion-cookie'
+			);
+		}
+
+		return array(
+			'active'               => $active,
+			'version'              => $version,
+			'consent_mode_enabled' => $siteKitGcm,
+			'has_duplicate_risk'   => $hasDuplicateRisk,
+			'warning_message'      => $warningMessage,
+		);
+	}
 }

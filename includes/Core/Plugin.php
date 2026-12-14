@@ -11,78 +11,75 @@ use Tuedion\CookieConsent\Consent\ScriptEnforcer;
 use Tuedion\CookieConsent\Consent\IframeEnforcer;
 use Tuedion\CookieConsent\Integrations\CacheCompatibility;
 
-if (!defined('ABSPATH')) {
-    exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
 }
 
-final class Plugin
-{
-    private static ?self $instance = null;
-    private bool $booted = false;
+final class Plugin {
 
-    public static function instance(): self
-    {
-        if (self::$instance === null) {
-            self::$instance = new self();
-        }
+	private static ?self $instance = null;
+	private bool $booted           = false;
 
-        return self::$instance;
-    }
+	public static function instance(): self {
+		if ( self::$instance === null ) {
+			self::$instance = new self();
+		}
 
-    private function __construct()
-    {
-    }
+		return self::$instance;
+	}
 
-    public function boot(): void
-    {
-        if ($this->booted) {
-            return;
-        }
+	private function __construct() {
+	}
 
-        $this->booted = true;
+	public function boot(): void {
+		if ( $this->booted ) {
+			return;
+		}
 
-        MigrationRunner::checkAndMigrate();
+		$this->booted = true;
 
-        // Register integrations and cache compatibility
-        CacheCompatibility::register();
+		MigrationRunner::checkAndMigrate();
 
-        // Register consent enforcers (script & iframe blocking)
-        ScriptEnforcer::register();
-        IframeEnforcer::register();
+		// Register integrations and cache compatibility
+		CacheCompatibility::register();
 
-        // Register Google Consent Mode v2 early default injector
-        \Tuedion\CookieConsent\Integrations\Google\ConsentModeV2::register();
+		// Register consent enforcers (script & iframe blocking)
+		ScriptEnforcer::register();
+		IframeEnforcer::register();
 
-        // Register consent audit logger and retention cleaner
-        \Tuedion\CookieConsent\Logs\ConsentLogger::register();
-        \Tuedion\CookieConsent\Logs\LogCleaner::register();
-        \Tuedion\CookieConsent\Privacy\PrivacyTools::register();
+		// Register Google Consent Mode v2 early default injector
+		\Tuedion\CookieConsent\Integrations\Google\ConsentModeV2::register();
 
-        // Register ecosystem adapters (WooCommerce, Elementor, Form plugins)
-        \Tuedion\CookieConsent\Integrations\Adapters\WooCommerceAdapter::register();
-        \Tuedion\CookieConsent\Integrations\Adapters\ElementorAdapter::register();
-        \Tuedion\CookieConsent\Integrations\Adapters\FormsAdapter::register();
-        \Tuedion\CookieConsent\Integrations\CustomRecipeManager::register();
+		// Register consent audit logger and retention cleaner
+		\Tuedion\CookieConsent\Logs\ConsentLogger::register();
+		\Tuedion\CookieConsent\Logs\LogCleaner::register();
+		\Tuedion\CookieConsent\Privacy\PrivacyTools::register();
 
-        // Register diagnostics admin bar debugger and cookie scanner
-        \Tuedion\CookieConsent\Diagnostics\AdminBarDebugger::register();
-        \Tuedion\CookieConsent\Diagnostics\CookieScanner::register();
+		// Register ecosystem adapters (WooCommerce, Elementor, Form plugins)
+		\Tuedion\CookieConsent\Integrations\Adapters\WooCommerceAdapter::register();
+		\Tuedion\CookieConsent\Integrations\Adapters\ElementorAdapter::register();
+		\Tuedion\CookieConsent\Integrations\Adapters\FormsAdapter::register();
+		\Tuedion\CookieConsent\Integrations\CustomRecipeManager::register();
 
-        if (is_admin()) {
-            Menu::register();
-            Assets::register();
-            \Tuedion\CookieConsent\Admin\Pages\CategoriesPage::register();
+		// Register diagnostics admin bar debugger and cookie scanner
+		\Tuedion\CookieConsent\Diagnostics\AdminBarDebugger::register();
+		\Tuedion\CookieConsent\Diagnostics\CookieScanner::register();
 
-            // Early admin actions before output begins
-            add_action('admin_init', [Activator::class, 'handleActivationRedirect']);
-            add_action('admin_init', [\Tuedion\CookieConsent\Admin\Pages\WizardPage::class, 'handleSubmission']);
-        }
+		if ( is_admin() ) {
+			Menu::register();
+			Assets::register();
+			\Tuedion\CookieConsent\Admin\Pages\CategoriesPage::register();
 
-        if (is_multisite()) {
-            add_action('wp_initialize_site', [Activator::class, 'onNewSiteCreated'], 10, 1);
-        }
+			// Early admin actions before output begins
+			add_action( 'admin_init', array( Activator::class, 'handleActivationRedirect' ) );
+			add_action( 'admin_init', array( \Tuedion\CookieConsent\Admin\Pages\WizardPage::class, 'handleSubmission' ) );
+		}
 
-        // Register frontend consent loader
-        Frontend::register();
-    }
+		if ( is_multisite() ) {
+			add_action( 'wp_initialize_site', array( Activator::class, 'onNewSiteCreated' ), 10, 1 );
+		}
+
+		// Register frontend consent loader
+		Frontend::register();
+	}
 }

@@ -4,125 +4,117 @@ declare(strict_types=1);
 
 namespace Tuedion\CookieConsent\Database;
 
-if (!defined('ABSPATH')) {
-    exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
 }
 
 /**
  * Central repository managing the local Open Cookie Database and cached index.
  */
-final class CookieDatabase
-{
-    public const TRANSIENT_KEY = 'tdcc_cookie_db_index_v160';
+final class CookieDatabase {
 
-    /**
-     * @var array{exact: array<string, array<string, mixed>>, wildcard: list<array<string, mixed>>, metadata: array<string, mixed>}|null
-     */
-    private static ?array $data = null;
+	public const TRANSIENT_KEY = 'tdcc_cookie_db_index_v160';
 
-    /**
-     * Get the active database instance, loading from memory cache, transient, or disk.
-     *
-     * @return array{exact: array<string, array<string, mixed>>, wildcard: list<array<string, mixed>>, metadata: array<string, mixed>}
-     */
-    public static function getData(): array
-    {
-        if (self::$data !== null) {
-            return self::$data;
-        }
+	/**
+	 * @var array{exact: array<string, array<string, mixed>>, wildcard: list<array<string, mixed>>, metadata: array<string, mixed>}|null
+	 */
+	private static ?array $data = null;
 
-        $cached = get_transient(self::TRANSIENT_KEY);
-        if (is_array($cached) && !empty($cached['exact'])) {
-            self::$data = $cached;
-            return self::$data;
-        }
+	/**
+	 * Get the active database instance, loading from memory cache, transient, or disk.
+	 *
+	 * @return array{exact: array<string, array<string, mixed>>, wildcard: list<array<string, mixed>>, metadata: array<string, mixed>}
+	 */
+	public static function getData(): array {
+		if ( self::$data !== null ) {
+			return self::$data;
+		}
 
-        $jsonPath = self::getDatabaseFilePath();
-        self::$data = CookieDatabaseLoader::load($jsonPath);
+		$cached = get_transient( self::TRANSIENT_KEY );
+		if ( is_array( $cached ) && ! empty( $cached['exact'] ) ) {
+			self::$data = $cached;
+			return self::$data;
+		}
 
-        // A damaged or empty downloaded file must not leave the scanner without definitions.
-        $bundledPath = self::getBundledFilePath();
-        if ($jsonPath !== $bundledPath && empty(self::$data['exact']) && empty(self::$data['wildcard'])) {
-            self::$data = CookieDatabaseLoader::load($bundledPath);
-        }
+		$jsonPath   = self::getDatabaseFilePath();
+		self::$data = CookieDatabaseLoader::load( $jsonPath );
 
-        // Cache in transient for 24 hours (or until manual update/cache clear)
-        set_transient(self::TRANSIENT_KEY, self::$data, DAY_IN_SECONDS);
+		// A damaged or empty downloaded file must not leave the scanner without definitions.
+		$bundledPath = self::getBundledFilePath();
+		if ( $jsonPath !== $bundledPath && empty( self::$data['exact'] ) && empty( self::$data['wildcard'] ) ) {
+			self::$data = CookieDatabaseLoader::load( $bundledPath );
+		}
 
-        return self::$data;
-    }
+		// Cache in transient for 24 hours (or until manual update/cache clear)
+		set_transient( self::TRANSIENT_KEY, self::$data, DAY_IN_SECONDS );
 
-    /**
-     * Resolve path to the cookie database JSON file (uploads directory if updated, else bundled seed).
-     */
-    public static function getDatabaseFilePath(): string
-    {
-        $customFile = self::getCustomStorageDir() . '/open-cookie-database.json';
-        if (is_readable($customFile)) {
-            return $customFile;
-        }
+		return self::$data;
+	}
 
-        return self::getBundledFilePath();
-    }
+	/**
+	 * Resolve path to the cookie database JSON file (uploads directory if updated, else bundled seed).
+	 */
+	public static function getDatabaseFilePath(): string {
+		$customFile = self::getCustomStorageDir() . '/open-cookie-database.json';
+		if ( is_readable( $customFile ) ) {
+			return $customFile;
+		}
 
-    /**
-     * Path to the read-only seed file shipped with the plugin. The plugin never writes to it.
-     */
-    public static function getBundledFilePath(): string
-    {
-        return TUEDION_COOKIE_PATH . 'data/cookies/open-cookie-database.json';
-    }
+		return self::getBundledFilePath();
+	}
 
-    /**
-     * Runtime storage directory for downloaded cookie definitions: uploads/tuedion-cookie,
-     * resolved with wp_upload_dir() for the current site (per site on multisite).
-     */
-    public static function getCustomStorageDir(): string
-    {
-        $uploadDir = wp_upload_dir(null, false);
-        return trailingslashit($uploadDir['basedir']) . 'tuedion-cookie';
-    }
+	/**
+	 * Path to the read-only seed file shipped with the plugin. The plugin never writes to it.
+	 */
+	public static function getBundledFilePath(): string {
+		return TUEDION_COOKIE_PATH . 'data/cookies/open-cookie-database.json';
+	}
 
-    /**
-     * Find cookie metadata by name.
-     *
-     * @param string $cookieName
-     * @return array<string, mixed>|null
-     */
-    public static function find(string $cookieName): ?array
-    {
-        $db = self::getData();
-        return CookieMatcher::match($cookieName, $db['exact'], $db['wildcard']);
-    }
+	/**
+	 * Runtime storage directory for downloaded cookie definitions: uploads/tuedion-cookie,
+	 * resolved with wp_upload_dir() for the current site (per site on multisite).
+	 */
+	public static function getCustomStorageDir(): string {
+		$uploadDir = wp_upload_dir( null, false );
+		return trailingslashit( $uploadDir['basedir'] ) . 'tuedion-cookie';
+	}
 
-    /**
-     * Total count of indexed cookie patterns.
-     *
-     * @return int
-     */
-    public static function count(): int
-    {
-        $db = self::getData();
-        return count($db['exact']) + count($db['wildcard']);
-    }
+	/**
+	 * Find cookie metadata by name.
+	 *
+	 * @param string $cookieName
+	 * @return array<string, mixed>|null
+	 */
+	public static function find( string $cookieName ): ?array {
+		$db = self::getData();
+		return CookieMatcher::match( $cookieName, $db['exact'], $db['wildcard'] );
+	}
 
-    /**
-     * Get dataset metadata (version, records count, source).
-     *
-     * @return array<string, mixed>
-     */
-    public static function getMetadata(): array
-    {
-        $db = self::getData();
-        return $db['metadata'] ?? [];
-    }
+	/**
+	 * Total count of indexed cookie patterns.
+	 *
+	 * @return int
+	 */
+	public static function count(): int {
+		$db = self::getData();
+		return count( $db['exact'] ) + count( $db['wildcard'] );
+	}
 
-    /**
-     * Invalidate in-memory and transient caches.
-     */
-    public static function clearCache(): void
-    {
-        self::$data = null;
-        delete_transient(self::TRANSIENT_KEY);
-    }
+	/**
+	 * Get dataset metadata (version, records count, source).
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function getMetadata(): array {
+		$db = self::getData();
+		return $db['metadata'] ?? array();
+	}
+
+	/**
+	 * Invalidate in-memory and transient caches.
+	 */
+	public static function clearCache(): void {
+		self::$data = null;
+		delete_transient( self::TRANSIENT_KEY );
+	}
 }

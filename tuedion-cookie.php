@@ -18,35 +18,38 @@ declare(strict_types=1);
 
 namespace Tuedion\CookieConsent;
 
-if (!defined('ABSPATH')) {
-    exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
 }
 
 // Core constants
-define('TUEDION_COOKIE_VERSION', '1.6.0');
-define('TUEDION_COOKIE_FILE', __FILE__);
-define('TUEDION_COOKIE_PATH', plugin_dir_path(__FILE__));
-define('TUEDION_COOKIE_URL', plugin_dir_url(__FILE__));
-define('TUEDION_COOKIE_SCHEMA_VERSION', '1.0.2');
-define('TUEDION_COOKIE_MIN_PHP', '8.2.0');
-define('TUEDION_COOKIE_MIN_WP', '6.9');
+define( 'TUEDION_COOKIE_VERSION', '1.6.0' );
+define( 'TUEDION_COOKIE_FILE', __FILE__ );
+define( 'TUEDION_COOKIE_PATH', plugin_dir_path( __FILE__ ) );
+define( 'TUEDION_COOKIE_URL', plugin_dir_url( __FILE__ ) );
+define( 'TUEDION_COOKIE_SCHEMA_VERSION', '1.0.2' );
+define( 'TUEDION_COOKIE_MIN_PHP', '8.2.0' );
+define( 'TUEDION_COOKIE_MIN_WP', '6.9' );
 
 // Bundled third-party library versions. Each value is also the folder name under assets/vendor/.
 // scripts/build-bundle.js reads these values, so change them only together with the vendor folders.
-define('TUEDION_COOKIE_COOKIECONSENT_VERSION', '3.3.1');
-define('TUEDION_COOKIE_IFRAMEMANAGER_VERSION', '1.3.0');
+define( 'TUEDION_COOKIE_COOKIECONSENT_VERSION', '3.3.1' );
+define( 'TUEDION_COOKIE_IFRAMEMANAGER_VERSION', '1.3.0' );
 
 // Autoloader
 require_once TUEDION_COOKIE_PATH . 'includes/Core/Autoloader.php';
 Core\Autoloader::register();
 
 // Activation & Deactivation hooks
-register_activation_hook(__FILE__, [Core\Activator::class, 'activate']);
-register_deactivation_hook(__FILE__, [Core\Deactivator::class, 'deactivate']);
+register_activation_hook( __FILE__, array( Core\Activator::class, 'activate' ) );
+register_deactivation_hook( __FILE__, array( Core\Deactivator::class, 'deactivate' ) );
 
 // Bootstrap execution
-add_action('plugins_loaded', static function (): void {
-    if (Core\Requirements::check()) {
-        Core\Plugin::instance()->boot();
-    }
-});
+add_action(
+	'plugins_loaded',
+	static function (): void {
+		if ( Core\Requirements::check() ) {
+			Core\Plugin::instance()->boot();
+		}
+	}
+);

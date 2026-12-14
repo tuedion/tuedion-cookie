@@ -6,112 +6,109 @@ namespace Tuedion\CookieConsent\Consent;
 
 use Tuedion\CookieConsent\Settings\Repository;
 
-if (!defined('ABSPATH')) {
-    exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
 }
 
-final class PersistentTrigger
-{
-    public static function register(): void
-    {
-        add_action('wp_footer', [self::class, 'renderTrigger']);
-    }
+final class PersistentTrigger {
 
-    /**
-     * Check if the current request path matches any user-configured path exclusions.
-     */
-    public static function isPathExcluded(string $exclusions): bool
-    {
-        if (empty(trim($exclusions))) {
-            return false;
-        }
+	public static function register(): void {
+		add_action( 'wp_footer', array( self::class, 'renderTrigger' ) );
+	}
 
-        $currentUri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '/';
-        $currentPath = wp_parse_url($currentUri, PHP_URL_PATH) ?: '/';
+	/**
+	 * Check if the current request path matches any user-configured path exclusions.
+	 */
+	public static function isPathExcluded( string $exclusions ): bool {
+		if ( empty( trim( $exclusions ) ) ) {
+			return false;
+		}
 
-        $lines = explode("\n", str_replace("\r", '', $exclusions));
-        foreach ($lines as $line) {
-            $pattern = trim($line);
-            if (empty($pattern)) {
-                continue;
-            }
+		$currentUri  = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '/';
+		$currentPath = wp_parse_url( $currentUri, PHP_URL_PATH ) ?: '/';
 
-            // Exact match or prefix match
-            if (str_starts_with($currentPath, $pattern)) {
-                return true;
-            }
-        }
+		$lines = explode( "\n", str_replace( "\r", '', $exclusions ) );
+		foreach ( $lines as $line ) {
+			$pattern = trim( $line );
+			if ( empty( $pattern ) ) {
+				continue;
+			}
 
-        return false;
-    }
+			// Exact match or prefix match
+			if ( str_starts_with( $currentPath, $pattern ) ) {
+				return true;
+			}
+		}
 
-    public static function renderTrigger(): void
-    {
-        if (!Frontend::shouldLoad()) {
-            return;
-        }
+		return false;
+	}
 
-        if (\Tuedion\CookieConsent\Diagnostics\Profiler::isTriggerDisabled()) {
-            return;
-        }
+	public static function renderTrigger(): void {
+		if ( ! Frontend::shouldLoad() ) {
+			return;
+		}
 
-        $settings = Repository::getSettings();
-        $trigger  = $settings['trigger'] ?? [];
+		if ( \Tuedion\CookieConsent\Diagnostics\Profiler::isTriggerDisabled() ) {
+			return;
+		}
 
-        if (empty($trigger['enabled'])) {
-            return;
-        }
+		$settings = Repository::getSettings();
+		$trigger  = $settings['trigger'] ?? array();
 
-        // Check path exclusions
-        $exclusions = (string) ($trigger['path_exclusions'] ?? '');
-        if (self::isPathExcluded($exclusions)) {
-            return;
-        }
+		if ( empty( $trigger['enabled'] ) ) {
+			return;
+		}
 
-        $mode             = (string) ($trigger['mode'] ?? 'both');
-        $pos              = (string) ($trigger['position'] ?? 'bottom-left');
-        $mobilePos        = (string) ($trigger['mobile_position'] ?? 'bottom-left');
-        $offsetX          = (int) ($trigger['offset_x'] ?? 20);
-        $offsetY          = (int) ($trigger['offset_y'] ?? 20);
-        $mobOffsetX       = (int) ($trigger['mobile_offset_x'] ?? 16);
-        $mobOffsetY       = (int) ($trigger['mobile_offset_y'] ?? 16);
-        $visibilityPolicy = (string) ($trigger['visibility_policy'] ?? 'after_choice');
+		// Check path exclusions
+		$exclusions = (string) ( $trigger['path_exclusions'] ?? '' );
+		if ( self::isPathExcluded( $exclusions ) ) {
+			return;
+		}
 
-        // Resolve label based on current locale across 9 languages
-        $lang = LanguageResolver::getCurrentLanguage();
-        $triggerLabels = [
-            'en' => 'Cookie Preferences',
-            'tr' => 'Çerez Tercihleri',
-            'de' => 'Datenschutzeinstellungen',
-            'fr' => 'Préférences cookies',
-            'es' => 'Preferencias de cookies',
-            'it' => 'Preferenze cookie',
-            'nl' => 'Cookievoorkeuren',
-            'ar' => 'تفضيلات الخصوصية',
-            'ru' => 'Настройки cookie',
-        ];
-        $defaultText = $triggerLabels[$lang] ?? $triggerLabels['en'];
-        $ariaLabel = !empty($trigger['aria_label']) ? $trigger['aria_label'] : $defaultText;
-        $isRtl = ($lang === 'ar' || is_rtl());
+		$mode             = (string) ( $trigger['mode'] ?? 'both' );
+		$pos              = (string) ( $trigger['position'] ?? 'bottom-left' );
+		$mobilePos        = (string) ( $trigger['mobile_position'] ?? 'bottom-left' );
+		$offsetX          = (int) ( $trigger['offset_x'] ?? 20 );
+		$offsetY          = (int) ( $trigger['offset_y'] ?? 20 );
+		$mobOffsetX       = (int) ( $trigger['mobile_offset_x'] ?? 16 );
+		$mobOffsetY       = (int) ( $trigger['mobile_offset_y'] ?? 16 );
+		$visibilityPolicy = (string) ( $trigger['visibility_policy'] ?? 'after_choice' );
 
-        ?>
-        <div id="tdcc-persistent-trigger-wrapper"
-             class="tdcc-trigger-wrapper tdcc-pos-<?php echo esc_attr($pos); ?> tdcc-mob-pos-<?php echo esc_attr($mobilePos); ?><?php echo $isRtl ? ' tdcc-rtl' : ''; ?>"
-             data-policy="<?php echo esc_attr($visibilityPolicy); ?>"
-             <?php echo $isRtl ? 'dir="rtl"' : ''; ?>
-             style="--tdcc-trig-x: <?php echo esc_attr((string) $offsetX); ?>px; --tdcc-trig-y: <?php echo esc_attr((string) $offsetY); ?>px; --tdcc-trig-mob-x: <?php echo esc_attr((string) $mobOffsetX); ?>px; --tdcc-trig-mob-y: <?php echo esc_attr((string) $mobOffsetY); ?>px;">
-            <button type="button"
-                    id="tdcc-persistent-trigger-btn"
-                    class="tdcc-persistent-trigger tdcc-mode-<?php echo esc_attr($mode); ?>"
-                    aria-label="<?php echo esc_attr($ariaLabel); ?>">
-                <?php if ($mode === 'icon' || $mode === 'both'): ?>
-                    <span class="tdcc-trigger-icon" aria-hidden="true"><svg class="tdcc-trigger-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5"></path><path d="M8.5 8.5v.01"></path><path d="M7 14v.01"></path><path d="M11 17v.01"></path><path d="M15 13v.01"></path></svg></span>
-                <?php endif; ?>
-                <?php if ($mode === 'text' || $mode === 'both'): ?>
-                    <span class="tdcc-trigger-text"><?php echo esc_html($defaultText); ?></span>
-                <?php endif; ?>
-            </button>
-        </div>
-        <?php
-    }
+		// Resolve label based on current locale across 9 languages
+		$lang          = LanguageResolver::getCurrentLanguage();
+		$triggerLabels = array(
+			'en' => 'Cookie Preferences',
+			'tr' => 'Çerez Tercihleri',
+			'de' => 'Datenschutzeinstellungen',
+			'fr' => 'Préférences cookies',
+			'es' => 'Preferencias de cookies',
+			'it' => 'Preferenze cookie',
+			'nl' => 'Cookievoorkeuren',
+			'ar' => 'تفضيلات الخصوصية',
+			'ru' => 'Настройки cookie',
+		);
+		$defaultText   = $triggerLabels[ $lang ] ?? $triggerLabels['en'];
+		$ariaLabel     = ! empty( $trigger['aria_label'] ) ? $trigger['aria_label'] : $defaultText;
+		$isRtl         = ( $lang === 'ar' || is_rtl() );
+
+		?>
+		<div id="tdcc-persistent-trigger-wrapper"
+			class="tdcc-trigger-wrapper tdcc-pos-<?php echo esc_attr( $pos ); ?> tdcc-mob-pos-<?php echo esc_attr( $mobilePos ); ?><?php echo $isRtl ? ' tdcc-rtl' : ''; ?>"
+			data-policy="<?php echo esc_attr( $visibilityPolicy ); ?>"
+			<?php echo $isRtl ? 'dir="rtl"' : ''; ?>
+			style="--tdcc-trig-x: <?php echo esc_attr( (string) $offsetX ); ?>px; --tdcc-trig-y: <?php echo esc_attr( (string) $offsetY ); ?>px; --tdcc-trig-mob-x: <?php echo esc_attr( (string) $mobOffsetX ); ?>px; --tdcc-trig-mob-y: <?php echo esc_attr( (string) $mobOffsetY ); ?>px;">
+			<button type="button"
+					id="tdcc-persistent-trigger-btn"
+					class="tdcc-persistent-trigger tdcc-mode-<?php echo esc_attr( $mode ); ?>"
+					aria-label="<?php echo esc_attr( $ariaLabel ); ?>">
+				<?php if ( $mode === 'icon' || $mode === 'both' ) : ?>
+					<span class="tdcc-trigger-icon" aria-hidden="true"><svg class="tdcc-trigger-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5"></path><path d="M8.5 8.5v.01"></path><path d="M7 14v.01"></path><path d="M11 17v.01"></path><path d="M15 13v.01"></path></svg></span>
+				<?php endif; ?>
+				<?php if ( $mode === 'text' || $mode === 'both' ) : ?>
+					<span class="tdcc-trigger-text"><?php echo esc_html( $defaultText ); ?></span>
+				<?php endif; ?>
+			</button>
+		</div>
+		<?php
+	}
 }

@@ -4,714 +4,712 @@ declare(strict_types=1);
 
 namespace Tuedion\CookieConsent\Integrations;
 
-if (!defined('ABSPATH')) {
-    exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
 }
 
 /**
  * Enterprise Service Registry cataloging global third-party services, domains, scripts, and handles.
  */
-final class ServiceRegistry
-{
-    /**
-     * @var array<string, ServiceDefinition>|null
-     */
-    private static ?array $services = null;
+final class ServiceRegistry {
 
-    /**
-     * Retrieve all registered services indexed by ID.
-     *
-     * @return array<string, ServiceDefinition>
-     */
-    public static function getAll(): array
-    {
-        if (self::$services !== null) {
-            return self::$services;
-        }
+	/**
+	 * @var array<string, ServiceDefinition>|null
+	 */
+	private static ?array $services = null;
 
-        $list = [
-            // ==========================================
-            // ANALYTICS SERVICES
-            // ==========================================
-            new ServiceDefinition(
-                id: 'google-analytics',
-                name: 'Google Analytics 4 / gtag.js',
-                category: 'analytics',
-                provider: 'Google LLC',
-                domains: [
-                    'googletagmanager.com',
-                    'google-analytics.com',
-                    'analytics.google.com',
-                ],
-                scriptPatterns: [
-                    '/gtag/js',
-                    '/analytics.js',
-                    '/ga.js',
-                ],
-                inlinePatterns: [
-                    'gtag(',
-                    'ga(',
-                    'GoogleAnalyticsObject',
-                ],
-                wpHandles: [
-                    'google-analytics',
-                    'gtag',
-                    'ga4',
-                    'google-gtag',
-                    'google_gtagjs',
-                    'site-kit-analytics',
-                    'site-kit-analytics-4',
-                ],
-                autoClear: [
-                    '/^_ga/',
-                    '/^_gid/',
-                    '/^_gat/',
-                    '/^_gac_/',
-                ],
-                description: 'Google Analytics visitor metrics and tracking.'
-            ),
-            new ServiceDefinition(
-                id: 'google-tag-manager',
-                name: 'Google Tag Manager',
-                category: 'analytics',
-                provider: 'Google LLC',
-                domains: [
-                    'googletagmanager.com',
-                ],
-                scriptPatterns: [
-                    '/gtm.js',
-                ],
-                inlinePatterns: [
-                    'dataLayer.push',
-                    'googletagmanager.com/gtm.js',
-                ],
-                wpHandles: [
-                    'google-tag-manager',
-                    'gtm',
-                    'site-kit-tagmanager',
-                ],
-                autoClear: [
-                    '/^_gcl_/',
-                ],
-                description: 'Google Tag Manager script container.'
-            ),
-            new ServiceDefinition(
-                id: 'microsoft-clarity',
-                name: 'Microsoft Clarity',
-                category: 'analytics',
-                provider: 'Microsoft Corporation',
-                domains: [
-                    'clarity.ms',
-                    'www.clarity.ms',
-                ],
-                scriptPatterns: [
-                    '/tag/',
-                    '/s/',
-                ],
-                inlinePatterns: [
-                    'clarity("init"',
-                    "clarity('init'",
-                ],
-                wpHandles: [
-                    'clarity',
-                    'ms-clarity',
-                    'microsoft-clarity',
-                ],
-                autoClear: [
-                    '/^_clck/',
-                    '/^_clsk/',
-                    '/^CLARITY/',
-                ],
-                description: 'Microsoft Clarity heatmaps and user recordings.'
-            ),
-            new ServiceDefinition(
-                id: 'hotjar',
-                name: 'Hotjar',
-                category: 'analytics',
-                provider: 'Hotjar Ltd',
-                domains: [
-                    'static.hotjar.com',
-                    'script.hotjar.com',
-                ],
-                scriptPatterns: [
-                    '/c/hotjar-',
-                ],
-                inlinePatterns: [
-                    'hjid:',
-                    'hjsv:',
-                    '_hjSettings',
-                ],
-                wpHandles: [
-                    'hotjar',
-                ],
-                autoClear: [
-                    '/^_hj/',
-                ],
-                description: 'Hotjar user heatmaps, session recordings, and feedback surveys.'
-            ),
-            new ServiceDefinition(
-                id: 'matomo',
-                name: 'Matomo Analytics',
-                category: 'analytics',
-                provider: 'InnoCraft Ltd',
-                domains: [
-                    'matomo.cloud',
-                ],
-                scriptPatterns: [
-                    '/matomo.js',
-                    '/piwik.js',
-                ],
-                inlinePatterns: [
-                    '_paq.push',
-                ],
-                wpHandles: [
-                    'matomo',
-                    'wp-matomo',
-                ],
-                autoClear: [
-                    '/^_pk_/',
-                ],
-                description: 'Privacy-focused Matomo open analytics engine.'
-            ),
-            new ServiceDefinition(
-                id: 'yandex-metrica',
-                name: 'Yandex Metrica',
-                category: 'analytics',
-                provider: 'Yandex LLC',
-                domains: [
-                    'mc.yandex.ru',
-                ],
-                scriptPatterns: [
-                    '/metrika/tag.js',
-                    '/metrika/watch.js',
-                ],
-                inlinePatterns: [
-                    'ym(',
-                ],
-                wpHandles: [
-                    'yandex-metrica',
-                ],
-                autoClear: [
-                    '/^_ym_/',
-                ],
-                description: 'Yandex Metrica traffic stats, click maps, and session recordings.'
-            ),
-            new ServiceDefinition(
-                id: 'plausible',
-                name: 'Plausible Analytics',
-                category: 'analytics',
-                provider: 'Plausible Insights OÜ',
-                domains: [
-                    'plausible.io',
-                ],
-                scriptPatterns: [
-                    '/js/script.js',
-                    '/js/plausible.js',
-                ],
-                inlinePatterns: [
-                    'plausible(',
-                ],
-                wpHandles: [
-                    'plausible-analytics',
-                ],
-                autoClear: [],
-                description: 'Lightweight, privacy-first analytics with zero cookies.'
-            ),
+	/**
+	 * Retrieve all registered services indexed by ID.
+	 *
+	 * @return array<string, ServiceDefinition>
+	 */
+	public static function getAll(): array {
+		if ( self::$services !== null ) {
+			return self::$services;
+		}
 
-            // ==========================================
-            // MARKETING & ADVERTISING SERVICES
-            // ==========================================
-            new ServiceDefinition(
-                id: 'facebook-pixel',
-                name: 'Meta Pixel (Facebook)',
-                category: 'marketing',
-                provider: 'Meta Platforms, Inc.',
-                domains: [
-                    'connect.facebook.net',
-                ],
-                scriptPatterns: [
-                    '/fbevents.js',
-                ],
-                inlinePatterns: [
-                    'fbq("init"',
-                    "fbq('init'",
-                ],
-                wpHandles: [
-                    'facebook-pixel',
-                    'fbevents',
-                    'pixelyoursite',
-                    'official-facebook-pixel',
-                ],
-                autoClear: [
-                    '/^_fbp/',
-                    '/^_fbc/',
-                    '/^fr$/',
-                ],
-                description: 'Meta conversion tracking and audience targeting.'
-            ),
-            new ServiceDefinition(
-                id: 'google-ads',
-                name: 'Google Ads / DoubleClick',
-                category: 'marketing',
-                provider: 'Google LLC',
-                domains: [
-                    'googleadservices.com',
-                    'googlesyndication.com',
-                    'doubleclick.net',
-                ],
-                scriptPatterns: [
-                    '/pagead/conversion.js',
-                    '/pagead/show_ads.js',
-                ],
-                inlinePatterns: [
-                    'google_ad_client',
-                ],
-                wpHandles: [
-                    'google-ads',
-                    'google-conversion',
-                ],
-                autoClear: [
-                    '/^_gcl_aw/',
-                    '/^_gcl_dc/',
-                    '/^IDE$/',
-                ],
-                description: 'Google Ads remarketing and conversion tracking.'
-            ),
-            new ServiceDefinition(
-                id: 'tiktok-pixel',
-                name: 'TikTok Pixel',
-                category: 'marketing',
-                provider: 'TikTok Inc.',
-                domains: [
-                    'analytics.tiktok.com',
-                ],
-                scriptPatterns: [
-                    '/i18n/pixel/events.js',
-                    '/i18n/pixel/sdk.js',
-                ],
-                inlinePatterns: [
-                    'ttq.load',
-                    'ttq.page',
-                ],
-                wpHandles: [
-                    'tiktok-pixel',
-                ],
-                autoClear: [
-                    '/^_ttp/',
-                ],
-                description: 'TikTok advertising performance tracking.'
-            ),
-            new ServiceDefinition(
-                id: 'linkedin-insight',
-                name: 'LinkedIn Insight Tag',
-                category: 'marketing',
-                provider: 'LinkedIn Corporation',
-                domains: [
-                    'snap.licdn.com',
-                ],
-                scriptPatterns: [
-                    '/li.lms-analytics/insight.min.js',
-                ],
-                inlinePatterns: [
-                    '_linkedin_partner_id',
-                ],
-                wpHandles: [
-                    'linkedin-insight',
-                ],
-                autoClear: [
-                    '/^bcookie$/',
-                    '/^li_sugr$/',
-                    '/^lidc$/',
-                ],
-                description: 'LinkedIn advertising and visitor demographics.'
-            ),
-            new ServiceDefinition(
-                id: 'pinterest-tag',
-                name: 'Pinterest Tag',
-                category: 'marketing',
-                provider: 'Pinterest, Inc.',
-                domains: [
-                    's.pinimg.com',
-                ],
-                scriptPatterns: [
-                    '/ct/core.js',
-                ],
-                inlinePatterns: [
-                    'pintrk(',
-                ],
-                wpHandles: [
-                    'pinterest-tag',
-                ],
-                autoClear: [
-                    '/^_pin_unauth/',
-                ],
-                description: 'Pinterest conversion optimization and campaign measurement.'
-            ),
-            new ServiceDefinition(
-                id: 'twitter-pixel',
-                name: 'X / Twitter Ads Pixel',
-                category: 'marketing',
-                provider: 'Twitter, Inc. (X Corp)',
-                domains: [
-                    'static.ads-twitter.com',
-                ],
-                scriptPatterns: [
-                    '/uwt.js',
-                ],
-                inlinePatterns: [
-                    'twq("init"',
-                    "twq('init'",
-                ],
-                wpHandles: [
-                    'twitter-pixel',
-                ],
-                autoClear: [
-                    '/^personalization_id$/',
-                    '/^muc_ads$/',
-                ],
-                description: 'Twitter/X conversion tracking pixel.'
-            ),
-            new ServiceDefinition(
-                id: 'microsoft-ads',
-                name: 'Microsoft Advertising (UET)',
-                category: 'marketing',
-                provider: 'Microsoft Corporation',
-                domains: [
-                    'bat.bing.com',
-                ],
-                scriptPatterns: [
-                    '/bat.js',
-                ],
-                inlinePatterns: [
-                    'uetq',
-                ],
-                wpHandles: [
-                    'bing-uet',
-                ],
-                autoClear: [
-                    '/^_uetsid/',
-                    '/^_uetvid/',
-                ],
-                description: 'Microsoft Universal Event Tracking (UET) tag.'
-            ),
-            new ServiceDefinition(
-                id: 'criteo',
-                name: 'Criteo OneTag',
-                category: 'marketing',
-                provider: 'Criteo SA',
-                domains: [
-                    'static.criteo.net',
-                ],
-                scriptPatterns: [
-                    '/js/ld/ld.js',
-                ],
-                inlinePatterns: [
-                    'criteo_q.push',
-                ],
-                wpHandles: [
-                    'criteo',
-                ],
-                autoClear: [
-                    '/^cto_bundle$/',
-                    '/^cto_bidid$/',
-                ],
-                description: 'Criteo dynamic retargeting and display ads.'
-            ),
+		$list = array(
+			// ==========================================
+			// ANALYTICS SERVICES
+			// ==========================================
+			new ServiceDefinition(
+				id: 'google-analytics',
+				name: 'Google Analytics 4 / gtag.js',
+				category: 'analytics',
+				provider: 'Google LLC',
+				domains: array(
+					'googletagmanager.com',
+					'google-analytics.com',
+					'analytics.google.com',
+				),
+				scriptPatterns: array(
+					'/gtag/js',
+					'/analytics.js',
+					'/ga.js',
+				),
+				inlinePatterns: array(
+					'gtag(',
+					'ga(',
+					'GoogleAnalyticsObject',
+				),
+				wpHandles: array(
+					'google-analytics',
+					'gtag',
+					'ga4',
+					'google-gtag',
+					'google_gtagjs',
+					'site-kit-analytics',
+					'site-kit-analytics-4',
+				),
+				autoClear: array(
+					'/^_ga/',
+					'/^_gid/',
+					'/^_gat/',
+					'/^_gac_/',
+				),
+				description: 'Google Analytics visitor metrics and tracking.'
+			),
+			new ServiceDefinition(
+				id: 'google-tag-manager',
+				name: 'Google Tag Manager',
+				category: 'analytics',
+				provider: 'Google LLC',
+				domains: array(
+					'googletagmanager.com',
+				),
+				scriptPatterns: array(
+					'/gtm.js',
+				),
+				inlinePatterns: array(
+					'dataLayer.push',
+					'googletagmanager.com/gtm.js',
+				),
+				wpHandles: array(
+					'google-tag-manager',
+					'gtm',
+					'site-kit-tagmanager',
+				),
+				autoClear: array(
+					'/^_gcl_/',
+				),
+				description: 'Google Tag Manager script container.'
+			),
+			new ServiceDefinition(
+				id: 'microsoft-clarity',
+				name: 'Microsoft Clarity',
+				category: 'analytics',
+				provider: 'Microsoft Corporation',
+				domains: array(
+					'clarity.ms',
+					'www.clarity.ms',
+				),
+				scriptPatterns: array(
+					'/tag/',
+					'/s/',
+				),
+				inlinePatterns: array(
+					'clarity("init"',
+					"clarity('init'",
+				),
+				wpHandles: array(
+					'clarity',
+					'ms-clarity',
+					'microsoft-clarity',
+				),
+				autoClear: array(
+					'/^_clck/',
+					'/^_clsk/',
+					'/^CLARITY/',
+				),
+				description: 'Microsoft Clarity heatmaps and user recordings.'
+			),
+			new ServiceDefinition(
+				id: 'hotjar',
+				name: 'Hotjar',
+				category: 'analytics',
+				provider: 'Hotjar Ltd',
+				domains: array(
+					'static.hotjar.com',
+					'script.hotjar.com',
+				),
+				scriptPatterns: array(
+					'/c/hotjar-',
+				),
+				inlinePatterns: array(
+					'hjid:',
+					'hjsv:',
+					'_hjSettings',
+				),
+				wpHandles: array(
+					'hotjar',
+				),
+				autoClear: array(
+					'/^_hj/',
+				),
+				description: 'Hotjar user heatmaps, session recordings, and feedback surveys.'
+			),
+			new ServiceDefinition(
+				id: 'matomo',
+				name: 'Matomo Analytics',
+				category: 'analytics',
+				provider: 'InnoCraft Ltd',
+				domains: array(
+					'matomo.cloud',
+				),
+				scriptPatterns: array(
+					'/matomo.js',
+					'/piwik.js',
+				),
+				inlinePatterns: array(
+					'_paq.push',
+				),
+				wpHandles: array(
+					'matomo',
+					'wp-matomo',
+				),
+				autoClear: array(
+					'/^_pk_/',
+				),
+				description: 'Privacy-focused Matomo open analytics engine.'
+			),
+			new ServiceDefinition(
+				id: 'yandex-metrica',
+				name: 'Yandex Metrica',
+				category: 'analytics',
+				provider: 'Yandex LLC',
+				domains: array(
+					'mc.yandex.ru',
+				),
+				scriptPatterns: array(
+					'/metrika/tag.js',
+					'/metrika/watch.js',
+				),
+				inlinePatterns: array(
+					'ym(',
+				),
+				wpHandles: array(
+					'yandex-metrica',
+				),
+				autoClear: array(
+					'/^_ym_/',
+				),
+				description: 'Yandex Metrica traffic stats, click maps, and session recordings.'
+			),
+			new ServiceDefinition(
+				id: 'plausible',
+				name: 'Plausible Analytics',
+				category: 'analytics',
+				provider: 'Plausible Insights OÜ',
+				domains: array(
+					'plausible.io',
+				),
+				scriptPatterns: array(
+					'/js/script.js',
+					'/js/plausible.js',
+				),
+				inlinePatterns: array(
+					'plausible(',
+				),
+				wpHandles: array(
+					'plausible-analytics',
+				),
+				autoClear: array(),
+				description: 'Lightweight, privacy-first analytics with zero cookies.'
+			),
 
-            // ==========================================
-            // MEDIA EMBEDS & IFRAMES
-            // ==========================================
-            new ServiceDefinition(
-                id: 'youtube',
-                name: 'YouTube',
-                category: 'marketing',
-                provider: 'Google LLC',
-                domains: [
-                    'youtube.com',
-                    'www.youtube.com',
-                    'youtube-nocookie.com',
-                    'www.youtube-nocookie.com',
-                    'youtu.be',
-                ],
-                iframePatterns: [
-                    'youtube.com/embed/',
-                    'youtube-nocookie.com/embed/',
-                    'youtu.be/',
-                ],
-                autoClear: [
-                    '/^VISITOR_INFO1_LIVE$/',
-                    '/^YSC$/',
-                    '/^PREF$/',
-                ],
-                description: 'Embedded YouTube video player.',
-                type: 'iframe'
-            ),
-            new ServiceDefinition(
-                id: 'vimeo',
-                name: 'Vimeo',
-                category: 'analytics',
-                provider: 'Vimeo, Inc.',
-                domains: [
-                    'player.vimeo.com',
-                    'vimeo.com',
-                ],
-                iframePatterns: [
-                    'player.vimeo.com/video/',
-                ],
-                autoClear: [
-                    '/^vuid$/',
-                    '/^player$/',
-                ],
-                description: 'Embedded Vimeo video player.',
-                type: 'iframe'
-            ),
-            new ServiceDefinition(
-                id: 'google-maps',
-                name: 'Google Maps Embed',
-                category: 'functionality',
-                provider: 'Google LLC',
-                domains: [
-                    'google.com',
-                    'maps.google.com',
-                ],
-                iframePatterns: [
-                    'google.com/maps',
-                    'maps.google.com',
-                ],
-                autoClear: [
-                    '/^NID$/',
-                    '/^1P_JAR$/',
-                ],
-                description: 'Interactive Google Maps location embed.',
-                type: 'iframe'
-            ),
-            new ServiceDefinition(
-                id: 'openstreetmap',
-                name: 'OpenStreetMap',
-                category: 'functionality',
-                provider: 'OpenStreetMap Foundation',
-                domains: [
-                    'openstreetmap.org',
-                ],
-                iframePatterns: [
-                    'openstreetmap.org/export/embed.html',
-                ],
-                autoClear: [],
-                description: 'OpenStreetMap interactive map embed.',
-                type: 'iframe'
-            ),
-            new ServiceDefinition(
-                id: 'spotify',
-                name: 'Spotify Embed',
-                category: 'marketing',
-                provider: 'Spotify AB',
-                domains: [
-                    'open.spotify.com',
-                ],
-                iframePatterns: [
-                    'open.spotify.com/embed/',
-                ],
-                autoClear: [
-                    '/^sp_/',
-                ],
-                description: 'Embedded Spotify music and podcast player.',
-                type: 'iframe'
-            ),
-            new ServiceDefinition(
-                id: 'soundcloud',
-                name: 'SoundCloud Player',
-                category: 'marketing',
-                provider: 'SoundCloud Global Ltd.',
-                domains: [
-                    'w.soundcloud.com',
-                ],
-                iframePatterns: [
-                    'w.soundcloud.com/player/',
-                ],
-                autoClear: [
-                    '/^sc_anonymous_id$/',
-                ],
-                description: 'Embedded SoundCloud audio player.',
-                type: 'iframe'
-            ),
+			// ==========================================
+			// MARKETING & ADVERTISING SERVICES
+			// ==========================================
+			new ServiceDefinition(
+				id: 'facebook-pixel',
+				name: 'Meta Pixel (Facebook)',
+				category: 'marketing',
+				provider: 'Meta Platforms, Inc.',
+				domains: array(
+					'connect.facebook.net',
+				),
+				scriptPatterns: array(
+					'/fbevents.js',
+				),
+				inlinePatterns: array(
+					'fbq("init"',
+					"fbq('init'",
+				),
+				wpHandles: array(
+					'facebook-pixel',
+					'fbevents',
+					'pixelyoursite',
+					'official-facebook-pixel',
+				),
+				autoClear: array(
+					'/^_fbp/',
+					'/^_fbc/',
+					'/^fr$/',
+				),
+				description: 'Meta conversion tracking and audience targeting.'
+			),
+			new ServiceDefinition(
+				id: 'google-ads',
+				name: 'Google Ads / DoubleClick',
+				category: 'marketing',
+				provider: 'Google LLC',
+				domains: array(
+					'googleadservices.com',
+					'googlesyndication.com',
+					'doubleclick.net',
+				),
+				scriptPatterns: array(
+					'/pagead/conversion.js',
+					'/pagead/show_ads.js',
+				),
+				inlinePatterns: array(
+					'google_ad_client',
+				),
+				wpHandles: array(
+					'google-ads',
+					'google-conversion',
+				),
+				autoClear: array(
+					'/^_gcl_aw/',
+					'/^_gcl_dc/',
+					'/^IDE$/',
+				),
+				description: 'Google Ads remarketing and conversion tracking.'
+			),
+			new ServiceDefinition(
+				id: 'tiktok-pixel',
+				name: 'TikTok Pixel',
+				category: 'marketing',
+				provider: 'TikTok Inc.',
+				domains: array(
+					'analytics.tiktok.com',
+				),
+				scriptPatterns: array(
+					'/i18n/pixel/events.js',
+					'/i18n/pixel/sdk.js',
+				),
+				inlinePatterns: array(
+					'ttq.load',
+					'ttq.page',
+				),
+				wpHandles: array(
+					'tiktok-pixel',
+				),
+				autoClear: array(
+					'/^_ttp/',
+				),
+				description: 'TikTok advertising performance tracking.'
+			),
+			new ServiceDefinition(
+				id: 'linkedin-insight',
+				name: 'LinkedIn Insight Tag',
+				category: 'marketing',
+				provider: 'LinkedIn Corporation',
+				domains: array(
+					'snap.licdn.com',
+				),
+				scriptPatterns: array(
+					'/li.lms-analytics/insight.min.js',
+				),
+				inlinePatterns: array(
+					'_linkedin_partner_id',
+				),
+				wpHandles: array(
+					'linkedin-insight',
+				),
+				autoClear: array(
+					'/^bcookie$/',
+					'/^li_sugr$/',
+					'/^lidc$/',
+				),
+				description: 'LinkedIn advertising and visitor demographics.'
+			),
+			new ServiceDefinition(
+				id: 'pinterest-tag',
+				name: 'Pinterest Tag',
+				category: 'marketing',
+				provider: 'Pinterest, Inc.',
+				domains: array(
+					's.pinimg.com',
+				),
+				scriptPatterns: array(
+					'/ct/core.js',
+				),
+				inlinePatterns: array(
+					'pintrk(',
+				),
+				wpHandles: array(
+					'pinterest-tag',
+				),
+				autoClear: array(
+					'/^_pin_unauth/',
+				),
+				description: 'Pinterest conversion optimization and campaign measurement.'
+			),
+			new ServiceDefinition(
+				id: 'twitter-pixel',
+				name: 'X / Twitter Ads Pixel',
+				category: 'marketing',
+				provider: 'Twitter, Inc. (X Corp)',
+				domains: array(
+					'static.ads-twitter.com',
+				),
+				scriptPatterns: array(
+					'/uwt.js',
+				),
+				inlinePatterns: array(
+					'twq("init"',
+					"twq('init'",
+				),
+				wpHandles: array(
+					'twitter-pixel',
+				),
+				autoClear: array(
+					'/^personalization_id$/',
+					'/^muc_ads$/',
+				),
+				description: 'Twitter/X conversion tracking pixel.'
+			),
+			new ServiceDefinition(
+				id: 'microsoft-ads',
+				name: 'Microsoft Advertising (UET)',
+				category: 'marketing',
+				provider: 'Microsoft Corporation',
+				domains: array(
+					'bat.bing.com',
+				),
+				scriptPatterns: array(
+					'/bat.js',
+				),
+				inlinePatterns: array(
+					'uetq',
+				),
+				wpHandles: array(
+					'bing-uet',
+				),
+				autoClear: array(
+					'/^_uetsid/',
+					'/^_uetvid/',
+				),
+				description: 'Microsoft Universal Event Tracking (UET) tag.'
+			),
+			new ServiceDefinition(
+				id: 'criteo',
+				name: 'Criteo OneTag',
+				category: 'marketing',
+				provider: 'Criteo SA',
+				domains: array(
+					'static.criteo.net',
+				),
+				scriptPatterns: array(
+					'/js/ld/ld.js',
+				),
+				inlinePatterns: array(
+					'criteo_q.push',
+				),
+				wpHandles: array(
+					'criteo',
+				),
+				autoClear: array(
+					'/^cto_bundle$/',
+					'/^cto_bidid$/',
+				),
+				description: 'Criteo dynamic retargeting and display ads.'
+			),
 
-            // ==========================================
-            // LIVE CHAT & CRM SERVICES
-            // ==========================================
-            new ServiceDefinition(
-                id: 'intercom',
-                name: 'Intercom Messenger',
-                category: 'functionality',
-                provider: 'Intercom, Inc.',
-                domains: [
-                    'widget.intercom.io',
-                ],
-                scriptPatterns: [
-                    '/widget/',
-                ],
-                inlinePatterns: [
-                    'Intercom("boot"',
-                    "Intercom('boot'",
-                ],
-                wpHandles: [
-                    'intercom',
-                ],
-                autoClear: [
-                    '/^intercom-id-/',
-                    '/^intercom-session-/',
-                ],
-                description: 'Intercom customer support live chat and messaging widget.'
-            ),
-            new ServiceDefinition(
-                id: 'crisp',
-                name: 'Crisp Live Chat',
-                category: 'functionality',
-                provider: 'Crisp IM SARL',
-                domains: [
-                    'client.crisp.chat',
-                ],
-                scriptPatterns: [
-                    '/l.js',
-                ],
-                inlinePatterns: [
-                    '$crisp',
-                ],
-                wpHandles: [
-                    'crisp',
-                ],
-                autoClear: [
-                    '/^crisp-client/',
-                ],
-                description: 'Crisp customer support chat widget.'
-            ),
-            new ServiceDefinition(
-                id: 'tawkto',
-                name: 'Tawk.to Live Chat',
-                category: 'functionality',
-                provider: 'Tawk.to Inc.',
-                domains: [
-                    'embed.tawk.to',
-                ],
-                scriptPatterns: [
-                    '/tawk.to',
-                ],
-                inlinePatterns: [
-                    'Tawk_API',
-                ],
-                wpHandles: [
-                    'tawk-to',
-                    'tawkto',
-                ],
-                autoClear: [
-                    '/^__tawkuuid$/',
-                    '/^TawkConnectionTime$/',
-                ],
-                description: 'Tawk.to free live chat widget.'
-            ),
-            new ServiceDefinition(
-                id: 'hubspot',
-                name: 'HubSpot Tracking & Forms',
-                category: 'marketing',
-                provider: 'HubSpot, Inc.',
-                domains: [
-                    'js.hs-scripts.com',
-                    'js.hsanalytics.net',
-                ],
-                scriptPatterns: [
-                    '/analytics/',
-                ],
-                inlinePatterns: [
-                    '_hsq.push',
-                ],
-                wpHandles: [
-                    'hubspot',
-                    'leadin-script-loader',
-                ],
-                autoClear: [
-                    '/^hubspotutk$/',
-                    '/^__hss/',
-                    '/^__hstc$/',
-                ],
-                description: 'HubSpot inbound marketing, CRM forms, and lead tracking.'
-            ),
-            new ServiceDefinition(
-                id: 'google-recaptcha',
-                name: 'Google reCAPTCHA',
-                category: 'necessary',
-                provider: 'Google LLC',
-                domains: [
-                    'google.com',
-                    'recaptcha.net',
+			// ==========================================
+			// MEDIA EMBEDS & IFRAMES
+			// ==========================================
+			new ServiceDefinition(
+				id: 'youtube',
+				name: 'YouTube',
+				category: 'marketing',
+				provider: 'Google LLC',
+				domains: array(
+					'youtube.com',
+					'www.youtube.com',
+					'youtube-nocookie.com',
+					'www.youtube-nocookie.com',
+					'youtu.be',
+				),
+				iframePatterns: array(
+					'youtube.com/embed/',
+					'youtube-nocookie.com/embed/',
+					'youtu.be/',
+				),
+				autoClear: array(
+					'/^VISITOR_INFO1_LIVE$/',
+					'/^YSC$/',
+					'/^PREF$/',
+				),
+				description: 'Embedded YouTube video player.',
+				type: 'iframe'
+			),
+			new ServiceDefinition(
+				id: 'vimeo',
+				name: 'Vimeo',
+				category: 'analytics',
+				provider: 'Vimeo, Inc.',
+				domains: array(
+					'player.vimeo.com',
+					'vimeo.com',
+				),
+				iframePatterns: array(
+					'player.vimeo.com/video/',
+				),
+				autoClear: array(
+					'/^vuid$/',
+					'/^player$/',
+				),
+				description: 'Embedded Vimeo video player.',
+				type: 'iframe'
+			),
+			new ServiceDefinition(
+				id: 'google-maps',
+				name: 'Google Maps Embed',
+				category: 'functionality',
+				provider: 'Google LLC',
+				domains: array(
+					'google.com',
+					'maps.google.com',
+				),
+				iframePatterns: array(
+					'google.com/maps',
+					'maps.google.com',
+				),
+				autoClear: array(
+					'/^NID$/',
+					'/^1P_JAR$/',
+				),
+				description: 'Interactive Google Maps location embed.',
+				type: 'iframe'
+			),
+			new ServiceDefinition(
+				id: 'openstreetmap',
+				name: 'OpenStreetMap',
+				category: 'functionality',
+				provider: 'OpenStreetMap Foundation',
+				domains: array(
+					'openstreetmap.org',
+				),
+				iframePatterns: array(
+					'openstreetmap.org/export/embed.html',
+				),
+				autoClear: array(),
+				description: 'OpenStreetMap interactive map embed.',
+				type: 'iframe'
+			),
+			new ServiceDefinition(
+				id: 'spotify',
+				name: 'Spotify Embed',
+				category: 'marketing',
+				provider: 'Spotify AB',
+				domains: array(
+					'open.spotify.com',
+				),
+				iframePatterns: array(
+					'open.spotify.com/embed/',
+				),
+				autoClear: array(
+					'/^sp_/',
+				),
+				description: 'Embedded Spotify music and podcast player.',
+				type: 'iframe'
+			),
+			new ServiceDefinition(
+				id: 'soundcloud',
+				name: 'SoundCloud Player',
+				category: 'marketing',
+				provider: 'SoundCloud Global Ltd.',
+				domains: array(
+					'w.soundcloud.com',
+				),
+				iframePatterns: array(
+					'w.soundcloud.com/player/',
+				),
+				autoClear: array(
+					'/^sc_anonymous_id$/',
+				),
+				description: 'Embedded SoundCloud audio player.',
+				type: 'iframe'
+			),
+
+			// ==========================================
+			// LIVE CHAT & CRM SERVICES
+			// ==========================================
+			new ServiceDefinition(
+				id: 'intercom',
+				name: 'Intercom Messenger',
+				category: 'functionality',
+				provider: 'Intercom, Inc.',
+				domains: array(
+					'widget.intercom.io',
+				),
+				scriptPatterns: array(
+					'/widget/',
+				),
+				inlinePatterns: array(
+					'Intercom("boot"',
+					"Intercom('boot'",
+				),
+				wpHandles: array(
+					'intercom',
+				),
+				autoClear: array(
+					'/^intercom-id-/',
+					'/^intercom-session-/',
+				),
+				description: 'Intercom customer support live chat and messaging widget.'
+			),
+			new ServiceDefinition(
+				id: 'crisp',
+				name: 'Crisp Live Chat',
+				category: 'functionality',
+				provider: 'Crisp IM SARL',
+				domains: array(
+					'client.crisp.chat',
+				),
+				scriptPatterns: array(
+					'/l.js',
+				),
+				inlinePatterns: array(
+					'$crisp',
+				),
+				wpHandles: array(
+					'crisp',
+				),
+				autoClear: array(
+					'/^crisp-client/',
+				),
+				description: 'Crisp customer support chat widget.'
+			),
+			new ServiceDefinition(
+				id: 'tawkto',
+				name: 'Tawk.to Live Chat',
+				category: 'functionality',
+				provider: 'Tawk.to Inc.',
+				domains: array(
+					'embed.tawk.to',
+				),
+				scriptPatterns: array(
+					'/tawk.to',
+				),
+				inlinePatterns: array(
+					'Tawk_API',
+				),
+				wpHandles: array(
+					'tawk-to',
+					'tawkto',
+				),
+				autoClear: array(
+					'/^__tawkuuid$/',
+					'/^TawkConnectionTime$/',
+				),
+				description: 'Tawk.to free live chat widget.'
+			),
+			new ServiceDefinition(
+				id: 'hubspot',
+				name: 'HubSpot Tracking & Forms',
+				category: 'marketing',
+				provider: 'HubSpot, Inc.',
+				domains: array(
+					'js.hs-scripts.com',
+					'js.hsanalytics.net',
+				),
+				scriptPatterns: array(
+					'/analytics/',
+				),
+				inlinePatterns: array(
+					'_hsq.push',
+				),
+				wpHandles: array(
+					'hubspot',
+					'leadin-script-loader',
+				),
+				autoClear: array(
+					'/^hubspotutk$/',
+					'/^__hss/',
+					'/^__hstc$/',
+				),
+				description: 'HubSpot inbound marketing, CRM forms, and lead tracking.'
+			),
+			new ServiceDefinition(
+				id: 'google-recaptcha',
+				name: 'Google reCAPTCHA',
+				category: 'necessary',
+				provider: 'Google LLC',
+				domains: array(
+					'google.com',
+					'recaptcha.net',
                     // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Domain signature for Google reCAPTCHA tracker blocking, not offloaded asset.
-                    'gstatic.com',
-                ],
-                scriptPatterns: [
-                    '/recaptcha/api.js',
-                    'recaptcha/releases',
-                ],
-                inlinePatterns: [
-                    'grecaptcha.execute',
-                    'grecaptcha.render',
-                    'grecaptcha.ready',
-                ],
-                wpHandles: [
-                    'google-recaptcha',
-                    'recaptcha',
-                    'wpcf7-recaptcha',
-                ],
-                autoClear: [
-                    '/^_GRECAPTCHA$/',
-                ],
-                description: 'Google reCAPTCHA spam and bot prevention service.'
-            ),
-        ];
+					'gstatic.com',
+				),
+				scriptPatterns: array(
+					'/recaptcha/api.js',
+					'recaptcha/releases',
+				),
+				inlinePatterns: array(
+					'grecaptcha.execute',
+					'grecaptcha.render',
+					'grecaptcha.ready',
+				),
+				wpHandles: array(
+					'google-recaptcha',
+					'recaptcha',
+					'wpcf7-recaptcha',
+				),
+				autoClear: array(
+					'/^_GRECAPTCHA$/',
+				),
+				description: 'Google reCAPTCHA spam and bot prevention service.'
+			),
+		);
 
-        self::$services = [];
-        foreach ($list as $service) {
-            self::$services[$service->id] = $service;
-        }
+		self::$services = array();
+		foreach ( $list as $service ) {
+			self::$services[ $service->id ] = $service;
+		}
 
-        return self::$services;
-    }
+		return self::$services;
+	}
 
-    /**
-     * Get single service by ID or alias.
-     *
-     * @param string $id
-     * @return ServiceDefinition|null
-     */
-    public static function get(string $id): ?ServiceDefinition
-    {
-        $all = self::getAll();
-        if (isset($all[$id])) {
-            return $all[$id];
-        }
+	/**
+	 * Get single service by ID or alias.
+	 *
+	 * @param string $id
+	 * @return ServiceDefinition|null
+	 */
+	public static function get( string $id ): ?ServiceDefinition {
+		$all = self::getAll();
+		if ( isset( $all[ $id ] ) ) {
+			return $all[ $id ];
+		}
 
-        $aliases = [
-            'meta-pixel'       => 'facebook-pixel',
-            'facebook'         => 'facebook-pixel',
-            'gtm'              => 'google-tag-manager',
-            'ga'               => 'google-analytics',
-            'ga4'              => 'google-analytics',
-            'gads'             => 'google-ads',
-            'clarity'          => 'microsoft-clarity',
-            'tiktok'           => 'tiktok-pixel',
-            'pinterest'        => 'pinterest-tag',
-            'linkedin'         => 'linkedin-insight',
-            'twitter'          => 'twitter-pixel',
-            'x-pixel'          => 'twitter-pixel',
-            'osm'              => 'openstreetmap',
-            'gmaps'            => 'google-maps',
-            'recaptcha'        => 'google-recaptcha',
-            'grecaptcha'       => 'google-recaptcha',
-            'google_recaptcha' => 'google-recaptcha',
-        ];
+		$aliases = array(
+			'meta-pixel'       => 'facebook-pixel',
+			'facebook'         => 'facebook-pixel',
+			'gtm'              => 'google-tag-manager',
+			'ga'               => 'google-analytics',
+			'ga4'              => 'google-analytics',
+			'gads'             => 'google-ads',
+			'clarity'          => 'microsoft-clarity',
+			'tiktok'           => 'tiktok-pixel',
+			'pinterest'        => 'pinterest-tag',
+			'linkedin'         => 'linkedin-insight',
+			'twitter'          => 'twitter-pixel',
+			'x-pixel'          => 'twitter-pixel',
+			'osm'              => 'openstreetmap',
+			'gmaps'            => 'google-maps',
+			'recaptcha'        => 'google-recaptcha',
+			'grecaptcha'       => 'google-recaptcha',
+			'google_recaptcha' => 'google-recaptcha',
+		);
 
-        $targetId = $aliases[$id] ?? null;
-        if ($targetId !== null && isset($all[$targetId])) {
-            return $all[$targetId];
-        }
+		$targetId = $aliases[ $id ] ?? null;
+		if ( $targetId !== null && isset( $all[ $targetId ] ) ) {
+			return $all[ $targetId ];
+		}
 
-        return null;
-    }
+		return null;
+	}
 }
