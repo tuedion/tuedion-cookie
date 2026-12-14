@@ -55,7 +55,7 @@
 				return origOpen.apply(this, arguments);
 			};
 		}
-	} catch (e) {
+	} catch {
 		// Network interception ignored if restricted
 	}
 
@@ -78,7 +78,7 @@
 				subtree: true,
 			});
 		}
-	} catch (e) {
+	} catch {
 		// MutationObserver ignored if unsupported
 	}
 
@@ -95,7 +95,7 @@
 				top: Math.min(docHeight / 2, 1000),
 				behavior: 'smooth',
 			});
-		} catch (e) {
+		} catch {
 			// Scroll fallback
 		}
 
@@ -247,7 +247,7 @@
 						}
 					}
 				}
-			} catch (e) {
+			} catch {
 				// Storage access blocked or restricted by browser policy
 			}
 
@@ -271,7 +271,7 @@
 							break;
 						}
 					}
-				} catch (e) {
+				} catch {
 					// Invalid URL format
 				}
 			}

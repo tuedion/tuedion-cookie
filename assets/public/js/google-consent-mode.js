@@ -19,7 +19,7 @@
 	 * Compute GCM v2 update payload based on accepted category list.
 	 *
 	 * @param {string[]} acceptedCategories
-	 * @return {Object.<string, string>}
+	 * @return {Object.<string, string>} Consent signals for gtag('consent', 'update').
 	 */
 	function buildUpdatePayload(acceptedCategories) {
 		const payload = {};
@@ -79,6 +79,7 @@
 		});
 
 		if (isDebug) {
+			// eslint-disable-next-line no-console -- Debug mode only.
 			console.log(
 				'[Tuedion Cookie] GCM v2 Update Dispatched (' +
 					sourceEvent +
@@ -109,13 +110,13 @@
 		if (match) {
 			try {
 				raw = decodeURIComponent(match[1]);
-			} catch (e) {
+			} catch {
 				raw = match[1];
 			}
 		} else if (window.localStorage) {
 			try {
 				raw = window.localStorage.getItem(cookieName) || '';
-			} catch (e) {}
+			} catch {}
 		}
 
 		if (!raw) {
@@ -135,6 +136,7 @@
 					parsed.revision !== expectedRevision
 				) {
 					if (isDebug) {
+						// eslint-disable-next-line no-console -- Debug mode only.
 						console.log(
 							'[Tuedion Cookie] GCM: Cookie revision outdated (' +
 								parsed.revision +
@@ -147,14 +149,15 @@
 				}
 				updateGoogleConsent(parsed.categories, 'early_restore');
 			}
-		} catch (e) {}
+		} catch {}
 	}
 
 	restoreExistingConsent();
 
 	/**
 	 * Handle Tuedion Event Bridge callbacks.
-	 * @param e
+	 *
+	 * @param {CustomEvent} e Consent event.
 	 */
 	function onConsentEvent(e) {
 		const detail = e.detail || {};
@@ -181,6 +184,7 @@
 	window.addEventListener('tuedion:change', onConsentEvent);
 
 	if (isDebug) {
+		// eslint-disable-next-line no-console -- Debug mode only.
 		console.log(
 			'[Tuedion Cookie] GCM v2 Client Listener Registered with Mapping:',
 			mapping

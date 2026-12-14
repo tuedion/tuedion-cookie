@@ -19,7 +19,8 @@ module.exports = [
 	{
 		files: ['assets/**/*.js'],
 		languageOptions: {
-			ecmaVersion: 2017,
+			// ES2019 for optional catch binding; esbuild lowers it for the es2017 bundle.
+			ecmaVersion: 2019,
 			sourceType: 'script',
 			globals: {
 				...globals.browser,

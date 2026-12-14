@@ -24,7 +24,7 @@
 					cancelable: false,
 				});
 				window.dispatchEvent(nativeEvent);
-			} catch (e) {
+			} catch {
 				// Fallback for older browsers
 				const fallbackEvent = document.createEvent('CustomEvent');
 				fallbackEvent.initCustomEvent(eventName, true, false, detail);
@@ -36,6 +36,7 @@
 				try {
 					window.jQuery(document).trigger(eventName, [detail]);
 				} catch (jqError) {
+					// eslint-disable-next-line no-console -- Report a failed jQuery event; the native event was already sent.
 					console.warn(
 						'[Tuedion Cookie] jQuery trigger failed:',
 						jqError

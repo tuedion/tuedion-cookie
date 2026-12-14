@@ -1,3 +1,5 @@
+/* global ajaxurl */
+/* eslint-disable no-alert -- Admin screen: the browser alert, confirm and prompt dialogs report scan results and ask before a destructive action. */
 /**
  * Tuedion Cookie - Admin Cookie Scanner Controller v3.0
  * Orchestrates multi-mode crawls (Quick, Smart, Full), iframe runtime audits,
@@ -197,6 +199,24 @@ document.addEventListener('DOMContentLoaded', function () {
 				}
 			}
 
+			// Queue variables. They come before fetch(), because its callbacks use them.
+			let currentUrlIndex = 0;
+			const combinedData = {
+				mode: currentMode,
+				start_time: scanStartTime,
+				cookies: [],
+				scripts: [],
+				iframes: [],
+				storage: [],
+				pixels: [],
+				network: [],
+				scanned_urls: [],
+				discovered_urls: [],
+			};
+			let iframe = null;
+			let timeout = null;
+			let onScanMessage = null;
+
 			fetch(ajaxUrl, {
 				method: 'POST',
 				headers: {
@@ -233,24 +253,6 @@ document.addEventListener('DOMContentLoaded', function () {
 						err && err.message ? ' (' + err.message + ')' : '';
 					cleanupAndFail(strings.networkError + errDetail);
 				});
-
-			// Queue Variables
-			var currentUrlIndex = 0;
-			var combinedData = {
-				mode: currentMode,
-				start_time: scanStartTime,
-				cookies: [],
-				scripts: [],
-				iframes: [],
-				storage: [],
-				pixels: [],
-				network: [],
-				scanned_urls: [],
-				discovered_urls: [],
-			};
-			var iframe = null;
-			var timeout = null;
-			var onScanMessage = null;
 
 			function cleanup() {
 				if (timeout) {

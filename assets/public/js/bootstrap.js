@@ -1,3 +1,4 @@
+/* global iframemanager */
 /**
  * Tuedion Cookie — Public Bootstrap
  * Connects Orest Bida vanilla-cookieconsent with Tuedion Event Bridge,
@@ -12,6 +13,7 @@
 	let lastAcceptedServices = {};
 
 	if (config.disableModal) {
+		// eslint-disable-next-line no-console -- Debug switch ?tdcc_disable_modal=1: tell the developer why no banner shows.
 		console.warn(
 			'[Tuedion Cookie Telemetry] Modal & CookieConsent execution bypassed (?tdcc_disable_modal=1).'
 		);
@@ -35,11 +37,8 @@
 		}
 
 		const nativePostMessage = Window.prototype.postMessage;
-		Window.prototype.postMessage = function (
-			message,
-			targetOrigin,
-			transfer
-		) {
+		// The third native parameter (transfer) reaches nativePostMessage through arguments.
+		Window.prototype.postMessage = function (message, targetOrigin) {
 			try {
 				if (
 					targetOrigin &&
@@ -62,7 +61,7 @@
 								// Silently absorb postMessage to neutralized frame
 								return;
 							}
-						} catch (crossOriginAccessErr) {
+						} catch {
 							// Accessing this.location throws cross-origin error only when the iframe
 							// is already a REAL cross-origin frame (e.g. real youtube.com embed after consent).
 							// In this case, pass through to native postMessage!
@@ -93,7 +92,9 @@
 	 * Instant consent checker reading directly from cc_cookie.
 	 * Operates synchronously before CookieConsent UMD finishes booting.
 	 * Supports both whole-category and service-level checks.
-	 * @param service
+	 *
+	 * @param {string} [service] Service ID. Without it, only the marketing category is checked.
+	 * @return {boolean} Whether the visitor accepted it.
 	 */
 	function hasMarketingConsent(service) {
 		if (
@@ -135,14 +136,15 @@
 				return val.services.marketing.indexOf(service) !== -1;
 			}
 			return false;
-		} catch (e) {
+		} catch {
 			return false;
 		}
 	}
 
 	/**
 	 * Parse arbitrary URL into known embed service, ID, and extra query params.
-	 * @param url
+	 *
+	 * @param {string} url Embed URL.
 	 */
 	function parseEmbedSource(url) {
 		if (!url || typeof url !== 'string') {
@@ -204,7 +206,9 @@
 
 	/**
 	 * Extract original URL from iframe element attributes or parent Elementor widget metadata.
-	 * @param iframe
+	 *
+	 * @param {HTMLIFrameElement} iframe Iframe element.
+	 * @return {string} The URL, or an empty string.
 	 */
 	function extractIframeUrl(iframe) {
 		if (!iframe) {
@@ -246,7 +250,7 @@
 			) {
 				return iframe.src;
 			}
-		} catch (e) {}
+		} catch {}
 
 		// 2. Elementor widget container check
 		const elementorWidget =
@@ -262,7 +266,7 @@
 					if (s && s.vimeo_url) {
 						return s.vimeo_url;
 					}
-				} catch (e) {}
+				} catch {}
 			}
 		}
 
@@ -272,7 +276,8 @@
 	/**
 	 * Transform an unmanaged iframe element into an Orest Bida iframemanager DIV.
 	 * Instantly stops any ongoing browser network request and replaces iframe in DOM.
-	 * @param iframe
+	 *
+	 * @param {HTMLIFrameElement} iframe Iframe element.
 	 */
 	function transformIframeToDiv(iframe) {
 		if (!iframe || iframe.hasAttribute('data-tdcc-processed')) {
@@ -300,7 +305,7 @@
 		// Immediately abort browser network request
 		try {
 			iframe.src = 'about:blank';
-		} catch (e) {}
+		} catch {}
 
 		const div = document.createElement('div');
 		div.className =
@@ -494,8 +499,9 @@
 	/**
 	 * Resilient waiter for CookieConsent vendor library.
 	 * Prevents race conditions with asynchronous or delayed script execution engines (WP Rocket, Cloudflare).
-	 * @param callback
-	 * @param maxWaitMs
+	 *
+	 * @param {function(Object): void} callback    Called with window.CookieConsent when it is ready.
+	 * @param {number}                 [maxWaitMs] Maximum wait in milliseconds. Default 5000.
 	 */
 	function waitForCookieConsent(callback, maxWaitMs) {
 		const start = Date.now();
@@ -507,6 +513,7 @@
 			} else if (Date.now() - start < timeout) {
 				setTimeout(check, 50);
 			} else {
+				// eslint-disable-next-line no-console -- Without the library the banner cannot work; report it.
 				console.error(
 					'[Tuedion Cookie] CookieConsent vendor library failed to load within ' +
 						timeout +
@@ -516,33 +523,6 @@
 		}
 
 		check();
-	}
-
-	/**
-	 * Check if a specific iframe wrapper is consented by category AND service.
-	 * @param wrapper
-	 */
-	function isIframeAccepted(wrapper) {
-		if (!window.CookieConsent) {
-			return false;
-		}
-
-		const category = wrapper.getAttribute('data-tdcc-category');
-		const service = wrapper.getAttribute('data-tdcc-service');
-
-		if (!category || !window.CookieConsent.acceptedCategory(category)) {
-			return false;
-		}
-
-		// Service-level consent check
-		if (
-			service &&
-			typeof window.CookieConsent.acceptedService === 'function'
-		) {
-			return window.CookieConsent.acceptedService(service, category);
-		}
-
-		return true;
 	}
 
 	/**
@@ -936,8 +916,9 @@
 
 	/**
 	 * Transmit anonymized consent audit log to server if logging is enabled.
-	 * @param actionType
-	 * @param detail
+	 *
+	 * @param {string} actionType Log action, for example 'first_consent' or 'change'.
+	 * @param {Object} detail     Consent event detail.
 	 */
 	function logConsent(actionType, detail) {
 		if (!config.loggingEnabled || !config.ajaxUrl || !config.logNonce) {
@@ -1190,7 +1171,7 @@
 									cookieItem.name = new RegExp(
 										nameStr.slice(1, -1)
 									);
-								} catch (e) {
+								} catch {
 									// Keep as string fallback
 								}
 							}
@@ -1233,6 +1214,7 @@
 			try {
 				const processedConfig = prepareConfig(config);
 				if (config.debug) {
+					// eslint-disable-next-line no-console -- Debug mode only.
 					console.log(
 						'[Tuedion Cookie Telemetry] Invoking CookieConsent.run() with config:',
 						processedConfig
@@ -1241,6 +1223,7 @@
 				const runResult = cc.run(processedConfig);
 				if (runResult && typeof runResult.catch === 'function') {
 					runResult.catch(function (err) {
+						// eslint-disable-next-line no-console -- Report a failed CookieConsent start.
 						console.error(
 							'[Tuedion Cookie] CookieConsent run failed:',
 							err
@@ -1249,6 +1232,7 @@
 				}
 				activateConsentedIframes();
 			} catch (err) {
+				// eslint-disable-next-line no-console -- Report a failed CookieConsent start.
 				console.error(
 					'[Tuedion Cookie] Exception during CookieConsent initialization:',
 					err

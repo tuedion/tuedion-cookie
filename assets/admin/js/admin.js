@@ -1,7 +1,9 @@
+/* eslint-disable no-alert -- Admin screens ask with the browser confirm dialog before a destructive action. */
 /**
  * Tuedion Cookie — Admin Interactive Engine
  * Handles Live Preview sandbox, viewport switches, tab navigation, and wizard flow.
- * @param $
+ *
+ * @param {jQuery} $ jQuery.
  */
 
 (function ($) {
@@ -141,8 +143,9 @@
 
 	/**
 	 * Apply a Theme Preset across form fields and preview live
-	 * @param presetKey
-	 * @param origin
+	 *
+	 * @param {string} presetKey Preset key.
+	 * @param {string} origin    Control that changed: 'form' or 'preview'.
 	 */
 	function applyPreset(presetKey, origin) {
 		if (!presetKey) {
@@ -299,12 +302,13 @@
 	 * Interactive Live Preview Sandbox
 	 */
 	function initLivePreview() {
-		const $wrap = $('.tdcc-admin-wrap');
 		const $stage = $('#tdcc-sandbox-modal-container');
 
 		if (!$stage.length) {
 			return;
 		}
+
+		const $wrap = $('.tdcc-admin-wrap');
 
 		// 1. Device Viewport Switcher
 		$('.tdcc-preview-toolbar [data-device]').on('click', function () {
@@ -733,7 +737,7 @@
 			// Persist active catalogue pane across operations
 			try {
 				sessionStorage.setItem('tdcc_active_catalogue_pane', target);
-			} catch (e) {}
+			} catch {}
 
 			// Re-apply current search filter if user typed anything
 			const q = ($('#tdcc-preset-search').val() || '')
@@ -762,7 +766,7 @@
 					$targetPill.trigger('click');
 				}
 			}
-		} catch (e) {}
+		} catch {}
 
 		// Quick Search across tables
 		$('#tdcc-preset-search').on('input', function () {
@@ -785,8 +789,9 @@
 
 	/**
 	 * Floating Toast Notification Manager
-	 * @param type
-	 * @param message
+	 *
+	 * @param {string} type    Notice type, for example 'success' or 'error'.
+	 * @param {string} message Text to show.
 	 */
 	function tdccShowToast(type, message) {
 		let $container = $('#tdcc-toast-container');
@@ -842,7 +847,9 @@
 
 	/**
 	 * HTML entity escaper for safe DOM insertion
-	 * @param str
+	 *
+	 * @param {string|number|null|undefined} str Value to escape. null and undefined give an empty string.
+	 * @return {string} Escaped text.
 	 */
 	function escapeHtml(str) {
 		if (str === null || str === undefined) {
@@ -858,8 +865,9 @@
 
 	/**
 	 * Dynamic Service Row Insertion into Configured Services Table
-	 * @param svc
-	 * @param deleteUrl
+	 *
+	 * @param {Object} svc       Service data from the AJAX response.
+	 * @param {string} deleteUrl Nonce URL that deletes the service.
 	 */
 	function addServiceRowToTable(svc, deleteUrl) {
 		const $tbody = $('#tdcc-configured-services-tbody');
@@ -932,8 +940,9 @@
 
 	/**
 	 * Increment or decrement the category services counter
-	 * @param catId
-	 * @param delta
+	 *
+	 * @param {string} catId Category ID.
+	 * @param {number} delta Change of the count, for example 1 or -1.
 	 */
 	function updateCategoryCount(catId, delta) {
 		if (!catId) {
@@ -954,7 +963,8 @@
 
 	/**
 	 * Restore "+ Add Service" / "+ Add to Preferences" form buttons in catalogue tables when deleted
-	 * @param svcId
+	 *
+	 * @param {string} svcId Service ID.
 	 */
 	function restorePresetActionCells(svcId) {
 		if (!svcId) {
@@ -1112,7 +1122,6 @@
 			e.preventDefault();
 
 			const $btn = $(this);
-			const svcId = $btn.data('service-id');
 			const confirmMsg =
 				$btn.data('confirm') ||
 				strings.deleteConfirm ||
@@ -1121,6 +1130,8 @@
 			if (!window.confirm(confirmMsg)) {
 				return false;
 			}
+
+			const svcId = $btn.data('service-id');
 
 			const $row = $btn.closest('tr');
 			$row.css({ opacity: '0.4', pointerEvents: 'none' });
@@ -1319,7 +1330,7 @@
 					if (cb) {
 						cb();
 					}
-				} catch (err) {}
+				} catch {}
 				textArea.remove();
 			}
 
