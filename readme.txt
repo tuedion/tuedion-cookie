@@ -325,7 +325,7 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 == Upgrade Notice ==
 
 = 1.6.0 =
-Requires WordPress 6.9 or later. Updates CookieConsent to 3.3.1 and IframeManager to 1.3.0. Downloaded cookie definitions now live in wp-content/uploads/tuedion-cookie/. Developers: PHP class and method names changed to the WordPress style (for example Iframe_Enforcer and Script_Enforcer::script_tag()). The old names keep working with a deprecation notice until 2.0.0.
+Requires WordPress 6.9 or later. Updates CookieConsent to 3.3.1 and IframeManager to 1.3.0. Cookie definition downloads now go to wp-content/uploads/tuedion-cookie/. Developers: PHP classes and methods use WordPress-style names; the old names work with a deprecation notice until 2.0.0.
 
 == Copyright & Credits ==
 
