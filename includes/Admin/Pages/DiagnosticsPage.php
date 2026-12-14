@@ -384,50 +384,51 @@ final class DiagnosticsPage {
 						<?php echo esc_html__( 'Use these declarative hooks, helper functions, and programmatic APIs to customize consent behavior.', 'tuedion-cookie' ); ?>
 					</p>
 
-					<h3><?php echo esc_html__( '1. Register Custom Service Recipe via PHP:', 'tuedion-cookie' ); ?></h3>
+					<h3><?php echo esc_html__( '1. Register Custom Service Recipe via PHP:', 'tuedion-cookie' ); // phpcs:disable Generic.WhiteSpace.DisallowSpaceIndent, Universal.WhiteSpace.PrecisionAlignment -- The code samples in <pre> keep 4-space indentation: the browser shows it as is. ?></h3>
 					<pre class="code">&lt;?php
 \Tuedion\CookieConsent\Integrations\CustomRecipeManager::registerRecipe('custom-tracker', [
-	'name'        =&gt; 'Custom Analytics Service',
-	'category'    =&gt; 'analytics',
-	'type'        =&gt; 'script',
-	'handles'     =&gt; ['my-tracker-handle'],
-	'domains'     =&gt; ['tracker.mycompany.com'],
-	'auto_clear'  =&gt; ['/^_my_trk_/'],
-	'description' =&gt; 'Internal analytics tracking script.',
+    'name'        =&gt; 'Custom Analytics Service',
+    'category'    =&gt; 'analytics',
+    'type'        =&gt; 'script',
+    'handles'     =&gt; ['my-tracker-handle'],
+    'domains'     =&gt; ['tracker.mycompany.com'],
+    'auto_clear'  =&gt; ['/^_my_trk_/'],
+    'description' =&gt; 'Internal analytics tracking script.',
 ]);
 ?&gt;</pre>
 
 					<h3><?php echo esc_html__( '2. Map Enqueued Script to Category via Filter:', 'tuedion-cookie' ); ?></h3>
 					<pre class="code">add_filter('tuedion_cookie_script_category', function ($category, $handle, $src) {
-	if ($handle === 'custom-ad-tag') {
-		return 'marketing';
-	}
-	return $category;
+    if ($handle === 'custom-ad-tag') {
+        return 'marketing';
+    }
+    return $category;
 }, 10, 3);</pre>
 
 					<h3><?php echo esc_html__( '3. Map Embedded Iframe to Category via Filter:', 'tuedion-cookie' ); ?></h3>
 					<pre class="code">add_filter('tuedion_cookie_iframe_category', function ($category, $src) {
-	if (str_contains($src, 'myvideoplayer.com')) {
-		return 'marketing';
-	}
-	return $category;
+    if (str_contains($src, 'myvideoplayer.com')) {
+        return 'marketing';
+    }
+    return $category;
 }, 10, 2);</pre>
 
 					<h3><?php echo esc_html__( '4. JavaScript Client-side Event Bridge Listeners:', 'tuedion-cookie' ); ?></h3>
 					<pre class="code">&lt;script&gt;
 // Native DOM Event
 window.addEventListener('tuedion:consent', function (event) {
-	console.log('Consent event details:', event.detail);
+    console.log('Consent event details:', event.detail);
 });
 
 // jQuery Trigger Event
 jQuery(document).on('tuedion:consent', function (event, detail) {
-	console.log('Consent updated via jQuery:', detail);
+    console.log('Consent updated via jQuery:', detail);
 });
 &lt;/script&gt;</pre>
 				</div>
 			</div>
 		</div>
 		<?php
+		// phpcs:enable Generic.WhiteSpace.DisallowSpaceIndent, Universal.WhiteSpace.PrecisionAlignment
 	}
 }
