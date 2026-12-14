@@ -58,7 +58,7 @@ function tdcc_uninstall_single_site(): void {
 	if ( isset( $wpdb ) && $wpdb instanceof \wpdb ) {
 		// All tdcc_* transients: versioned runtime config, cookie database index, consent log rate limits.
 		// Their keys include versions and hashes, so they cannot be listed one by one.
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time cleanup on uninstall; no cache to read from.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time cleanup on uninstall; no cache to read from.
 		$wpdb->query(
 			$wpdb->prepare(
 				"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
@@ -69,7 +69,7 @@ function tdcc_uninstall_single_site(): void {
 
 		// Consent logs table (Logs\Consent_Log_Table).
 		$table_name = esc_sql( $wpdb->prefix . 'tuedion_consent_logs' );
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name escaped and cannot be parameterized in SQL.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name escaped and cannot be parameterized in SQL.
 		$wpdb->query( "DROP TABLE IF EXISTS {$table_name}" );
 	}
 
