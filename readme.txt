@@ -5,7 +5,7 @@ Tags: cookie, consent, gdpr, privacy, cookieconsent
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.5.1
+Stable tag: 1.5.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -52,43 +52,79 @@ You can use the shortcode `[tuedion_cookie_policy_link]` or add the attribute `d
 = Does it work with Google Tag Manager? =
 Yes. GTM integration is supported either by managing tags with Google Consent Mode v2 built-in checks, or by listening for the custom event `tuedion_consent_update`.
 
-== Third-Party Services ==
+== External services ==
 
-Tuedion Cookie does NOT transmit personal visitor data to external cloud services. The plugin operates 100% locally on your WordPress server.
+This plugin provides cookie consent management, granular script/iframe blocking, and Google Consent Mode v2 coordination. The plugin operates locally on your WordPress server and does not transmit visitor personal data to any external cloud services.
 
-To empower site administrators to enforce GDPR/ePrivacy compliance, the plugin maintains an offline catalogue of detection signatures ("recipes") to identify and block third-party services installed on your site until visitors grant explicit consent:
+To enforce GDPR and ePrivacy compliance, the plugin maintains recipes to identify, pause, and conditionally unlock external services that site administrators install on their websites. In addition, site administrators can optionally download public cookie definition datasets.
+
+Below is the complete disclosure of external services, why they are used, what data is sent, and links to their terms of service and privacy policies:
+
+* **Open Cookie Database** (GitHub, Inc.)
+  - Service: Open Cookie Database hosted on GitHub.
+  - Purpose: Site administrators can optionally click "Update Cookie DB" in the admin scanner to download community-curated cookie classification patterns into the WordPress uploads directory.
+  - What data is sent and when: A standard HTTP GET request is performed from the web server to GitHub's raw content endpoint only when an administrator triggers the manual update in the WordPress admin panel. No user, visitor, or site personal data is sent.
+  - Endpoint: https://raw.githubusercontent.com/jkwakman/Open-Cookie-Database/master/open-cookie-database.json
+  - Terms of Service: https://docs.github.com/en/site-policy/github-terms/github-terms-of-service
+  - Privacy Policy: https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
+
+* **Intercom Messenger** (Intercom, Inc.)
+  - Service: Intercom live chat and customer messaging platform (widget.intercom.io).
+  - Purpose: Pre-consent blocking of the Intercom messenger widget until visitors grant consent to the functionality cookie category.
+  - What data is sent and when: Tuedion Cookie transmits no visitor or site data to Intercom. Once the visitor grants consent, the plugin unblocks the Intercom widget to load directly from Intercom's servers.
+  - Terms of Service: https://www.intercom.com/legal/terms-of-service
+  - Privacy Policy: https://www.intercom.com/legal/privacy
+
+* **Tawk.to Live Chat** (Tawk.to Inc.)
+  - Service: Tawk.to live chat application (embed.tawk.to).
+  - Purpose: Pre-consent blocking of Tawk.to chat scripts until visitors grant consent to the functionality cookie category.
+  - What data is sent and when: Tuedion Cookie transmits no visitor or site data to Tawk.to. Once the visitor grants consent, the plugin unblocks the Tawk.to script to load directly from Tawk.to's servers.
+  - Terms of Service: https://www.tawk.to/terms-of-service/
+  - Privacy Policy: https://www.tawk.to/privacy-policy/
+
+* **Crisp Live Chat** (Crisp IM SARL)
+  - Service: Crisp customer support chat widget (client.crisp.chat).
+  - Purpose: Pre-consent blocking of Crisp chat scripts until visitors grant consent to the functionality cookie category.
+  - What data is sent and when: Tuedion Cookie transmits no visitor data to Crisp. Scripts are allowed to connect only after visitor consent.
+  - Terms of Service: https://crisp.chat/en/terms/
+  - Privacy Policy: https://crisp.chat/en/privacy/
 
 * **Google Analytics & Google Tag Manager** (Google LLC)
+  - Service: Web analytics and tag management (google-analytics.com, googletagmanager.com).
   - Purpose: Pre-consent script blocking and Google Consent Mode v2 signal coordination.
+  - What data is sent and when: Tuedion Cookie transmits no personal data to Google. When Google Consent Mode v2 is enabled, initial consent signals (all set to 'denied') are communicated locally to Google's dataLayer before consent, and updated to 'granted' only when the visitor explicitly accepts the corresponding category.
   - Terms of Service: https://marketingplatform.google.com/about/analytics/terms/us/
   - Privacy Policy: https://policies.google.com/privacy
 
 * **Meta Pixel** (Meta Platforms, Inc.)
-  - Purpose: Pre-consent blocking of Meta advertising scripts and pixel events.
+  - Service: Advertising conversion tracking pixel (connect.facebook.net).
+  - Purpose: Pre-consent blocking of Meta advertising scripts and pixel tracking events until marketing consent is granted.
+  - What data is sent and when: Tuedion Cookie transmits no visitor data to Meta. Tracking scripts execute only after explicit marketing consent.
   - Terms of Service: https://www.facebook.com/legal/terms
   - Privacy Policy: https://www.facebook.com/privacy/policy/
 
 * **Microsoft Clarity** (Microsoft Corporation)
-  - Purpose: Pre-consent blocking of session replay and heatmap tracking.
+  - Service: User behavior analytics and session replay (clarity.ms).
+  - Purpose: Pre-consent blocking of session replay scripts until analytics consent is granted.
+  - What data is sent and when: Tuedion Cookie transmits no visitor data to Microsoft. Clarity runs only after explicit analytics consent.
   - Terms of Use: https://clarity.microsoft.com/terms
   - Privacy Statement: https://privacy.microsoft.com/privacystatement
 
 * **Hotjar** (Hotjar Ltd)
-  - Purpose: Pre-consent blocking of user behavior analytics scripts.
+  - Service: User behavior analytics and heatmaps (hotjar.com).
+  - Purpose: Pre-consent blocking of user behavior analytics scripts until analytics consent is granted.
+  - What data is sent and when: Tuedion Cookie transmits no visitor data to Hotjar. Scripts load only after explicit consent.
   - Terms of Service: https://www.hotjar.com/legal/policies/terms-of-service/
   - Privacy Policy: https://www.hotjar.com/legal/policies/privacy/
 
 * **YouTube & Vimeo**
+  - Service: Embedded video players (youtube.com, vimeo.com).
   - Purpose: Blocking embedded iframes and presenting local placeholder cards until media consent is granted.
-  - YouTube Terms: https://www.youtube.com/t/terms
-  - Vimeo Terms: https://vimeo.com/terms
-
-* **Open Cookie Database** (GitHub / Jan Kwakman)
-  - Purpose: Site administrators can optionally click "Update Cookie DB" in the admin scanner to download the latest community-curated cookie definitions and classification patterns.
-  - Data Transmitted: No visitor, site, or administrator personal data is transmitted. Only a standard HTTP GET request is performed to fetch the public JSON file.
-  - Endpoint: https://raw.githubusercontent.com/jkwakman/Open-Cookie-Database/master/open-cookie-database.json
-  - Repository: https://github.com/jkwakman/Open-Cookie-Database
-  - License: Apache-2.0 License
+  - What data is sent and when: Tuedion Cookie prevents connections to YouTube and Vimeo until the visitor clicks the consent button on the placeholder card.
+  - YouTube Terms of Service: https://www.youtube.com/t/terms
+  - YouTube Privacy Policy: https://policies.google.com/privacy
+  - Vimeo Terms of Service: https://vimeo.com/terms
+  - Vimeo Privacy Policy: https://vimeo.com/privacy
 
 Note: Tuedion Cookie does NOT inject or initiate any of the above external services on its own. It only monitors and enforces consent on scripts and embeds that already exist on your site.
 
@@ -101,6 +137,17 @@ Note: Tuedion Cookie does NOT inject or initiate any of the above external servi
 5. **Diagnostics & Developer Hub:** Runtime configuration inspector, script tracker inventory, and cache hints.
 
 == Changelog ==
+
+= 1.5.2 =
+* Directory Guidelines Compliance: Fully adapted plugin architecture to WordPress.org Plugin Review requirements and Plugin Check standards.
+* Storage Architecture: Re-routed downloaded Open Cookie Database definitions from plugin directory to wp-content/uploads/tuedion-cookie/ with automatic index.php and .htaccess access protection and clean fallback to bundled seed data.
+* Buffer Architecture: Eliminated unclosed ob_start output buffers on template_redirect in ScriptEnforcer and IframeEnforcer, integrating WordPress 6.9+ standardized wp_template_enhancement_output_buffer filter and preserving native non-buffering hooks (script_loader_tag, the_content).
+* Security & Hardening: Deeply sanitized client scanner AJAX payloads, strictly filtering discovered_urls with esc_url_raw and protocol validation, and applying typed key/scalar whitelist validation to settings before storage in ScanModel and ScanRepository.
+* Deprecation Fix: Removed deprecated libxml_disable_entity_loader calls in UrlDiscovery, retaining internal error tracking and LIBXML_NONET XXE protection.
+* Standards & Quality: Migrated inline script outputs in Google Consent Mode v2 and Profiler telemetry to the official core wp_print_inline_script_tag() function.
+* Documentation: Fully updated the == External services == section in readme.txt with explicit purpose, data transmission, and legal policy disclosures for GitHub, Intercom, Tawk.to, Crisp, Google Analytics/GTM, Meta, Clarity, Hotjar, and YouTube/Vimeo.
+* Filesystem Standards: Migrated uninstall routine and database updater to native WP_Filesystem methods, eliminating all direct unlink, rmdir, and file_put_contents calls in compliance with WordPress Plugin Check.
+* Cache Flush: Bumped plugin and asset version to 1.5.2 to force immediate cache renewal across browsers, CDNs, and WordPress cache plugins.
 
 = 1.5.1 =
 * Fix: Resolved layout collapse on Google Maps and standalone iframes by restoring normal relative flow positioning on div[data-service].tdcc-managed outside Elementor video wrappers.

@@ -70,6 +70,21 @@ function tdcc_uninstall_plugin(): void
     } else {
         tdcc_uninstall_single_site();
     }
+
+    // Clean up uploaded runtime files (downloaded open-cookie-database)
+    $uploadDir = wp_upload_dir();
+    $storageDir = trailingslashit($uploadDir['basedir']) . 'tuedion-cookie';
+    if (is_dir($storageDir)) {
+        global $wp_filesystem;
+        if (empty($wp_filesystem)) {
+            require_once ABSPATH . 'wp-admin/includes/file.php';
+            WP_Filesystem();
+        }
+
+        if ($wp_filesystem instanceof \WP_Filesystem_Base) {
+            $wp_filesystem->delete($storageDir, true);
+        }
+    }
 }
 
 tdcc_uninstall_plugin();

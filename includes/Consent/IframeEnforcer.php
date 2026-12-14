@@ -26,8 +26,8 @@ final class IframeEnforcer
         add_filter('render_block', [self::class, 'enforceBlockIframes'], 20, 2);
         add_filter('elementor/frontend/the_content', [self::class, 'enforceContentIframes'], 20);
 
-        // Global output buffer for frontend requests to catch Elementor popups, templates, and header/footer iframes
-        add_action('template_redirect', [self::class, 'startGlobalBuffer'], 1);
+        // WordPress 6.9+ standardized template enhancement output buffer
+        add_filter('wp_template_enhancement_output_buffer', [self::class, 'processBufferedOutput'], 99);
     }
 
     /**
@@ -63,26 +63,13 @@ final class IframeEnforcer
     }
 
     /**
-     * Start output buffer on frontend requests.
-     */
-    public static function startGlobalBuffer(): void
-    {
-        if (is_admin() || (defined('REST_REQUEST') && REST_REQUEST) || (defined('DOING_AJAX') && DOING_AJAX) || (defined('DOING_CRON') && DOING_CRON) || is_feed()) {
-            return;
-        }
-
-        if (!self::shouldEnforce()) {
-            return;
-        }
-
-        ob_start([self::class, 'processBufferedOutput']);
-    }
-
-    /**
      * Buffer callback processing all iframes in the final rendered HTML.
      */
     public static function processBufferedOutput(string $html): string
     {
+        if (!self::shouldEnforce()) {
+            return $html;
+        }
         if (!str_contains($html, '<iframe')) {
             return $html;
         }

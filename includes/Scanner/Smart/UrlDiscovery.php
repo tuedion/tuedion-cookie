@@ -114,8 +114,7 @@ final class UrlDiscovery
     {
         $urls = [];
 
-        // Disable entity loader to guard against XXE attacks
-        $prevEntityLoader = libxml_disable_entity_loader(true);
+        // Guard against XXE attacks via LIBXML_NONET and internal error tracking
         $prevErrors = libxml_use_internal_errors(true);
 
         try {
@@ -170,9 +169,6 @@ final class UrlDiscovery
         } finally {
             libxml_clear_errors();
             libxml_use_internal_errors($prevErrors);
-            if (PHP_VERSION_ID < 80000) {
-                libxml_disable_entity_loader($prevEntityLoader);
-            }
         }
 
         return $urls;

@@ -70,7 +70,7 @@ final class ScriptEnforcer
     public static function register(): void
     {
         add_filter('script_loader_tag', [self::class, 'enforceScriptTag'], 99, 3);
-        add_action('template_redirect', [self::class, 'startGlobalBuffer'], 1);
+        add_filter('wp_template_enhancement_output_buffer', [self::class, 'filterBufferedHtml'], 99);
     }
 
     /**
@@ -320,40 +320,33 @@ final class ScriptEnforcer
     }
 
     /**
-     * Start global HTML output buffer on the frontend to intercept hardcoded or un-enqueued inline scripts.
+     * Filter complete HTML buffer output and rewrite unmanaged third-party inline/direct scripts.
+     * Hooked to WordPress 6.9+ wp_template_enhancement_output_buffer standardized buffer.
      */
-    public static function startGlobalBuffer(): void
+    public static function filterBufferedHtml(string $html): string
     {
         if (is_admin()) {
-            return;
+            return $html;
         }
 
         if (wp_doing_ajax() || wp_doing_cron() || (defined('REST_REQUEST') && REST_REQUEST) || is_feed()) {
-            return;
+            return $html;
         }
 
         if (Profiler::isScriptEnforcerDisabled()) {
-            return;
+            return $html;
         }
 
         if (!Frontend::shouldLoad()) {
-            return;
+            return $html;
         }
 
         $settings = Repository::getSettings();
         $blockingEnabled = $settings['advanced']['script_blocking'] ?? true;
         if (!$blockingEnabled) {
-            return;
+            return $html;
         }
 
-        ob_start([self::class, 'filterBufferedHtml']);
-    }
-
-    /**
-     * Filter complete HTML buffer output and rewrite unmanaged third-party inline/direct scripts.
-     */
-    public static function filterBufferedHtml(string $html): string
-    {
         if (stripos($html, '<html') === false || stripos($html, '<body') === false) {
             return $html;
         }

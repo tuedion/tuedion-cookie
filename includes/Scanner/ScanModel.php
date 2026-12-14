@@ -63,21 +63,59 @@ final class ScanModel
      */
     public static function fromArray(array $data): self
     {
+        $rawDiscovered = (array) ($data['discovered_urls'] ?? []);
+        $cleanDiscovered = [];
+        foreach ($rawDiscovered as $u) {
+            if (is_string($u)) {
+                $clean = esc_url_raw(trim($u));
+                if ($clean !== '') {
+                    $cleanDiscovered[] = $clean;
+                }
+            }
+        }
+
+        $rawScanned = (array) ($data['scanned_urls'] ?? []);
+        $cleanScanned = [];
+        foreach ($rawScanned as $u) {
+            if (is_string($u)) {
+                $clean = esc_url_raw(trim($u));
+                if ($clean !== '') {
+                    $cleanScanned[] = $clean;
+                }
+            }
+        }
+
+        $rawSettings = (array) ($data['settings'] ?? []);
+        $cleanSettings = [];
+        foreach ($rawSettings as $k => $v) {
+            $ck = sanitize_key((string) $k);
+            if ($ck === '') {
+                continue;
+            }
+            if (is_bool($v)) {
+                $cleanSettings[$ck] = $v;
+            } elseif (is_numeric($v)) {
+                $cleanSettings[$ck] = (int) $v;
+            } elseif (is_string($v)) {
+                $cleanSettings[$ck] = sanitize_text_field($v);
+            }
+        }
+
         return new self(
-            id: (string) ($data['id'] ?? uniqid('scan_', true)),
-            mode: (string) ($data['mode'] ?? self::MODE_QUICK),
-            status: (string) ($data['status'] ?? self::STATUS_COMPLETED),
-            startedAt: (string) ($data['started_at'] ?? current_time('mysql')),
-            completedAt: isset($data['completed_at']) ? (string) $data['completed_at'] : null,
-            durationSeconds: (int) ($data['duration_seconds'] ?? 0),
-            discoveredUrls: (array) ($data['discovered_urls'] ?? []),
-            scannedUrls: (array) ($data['scanned_urls'] ?? []),
+            id: sanitize_key((string) ($data['id'] ?? uniqid('scan_', true))),
+            mode: sanitize_key((string) ($data['mode'] ?? self::MODE_QUICK)),
+            status: sanitize_key((string) ($data['status'] ?? self::STATUS_COMPLETED)),
+            startedAt: sanitize_text_field((string) ($data['started_at'] ?? current_time('mysql'))),
+            completedAt: isset($data['completed_at']) ? sanitize_text_field((string) $data['completed_at']) : null,
+            durationSeconds: max(0, (int) ($data['duration_seconds'] ?? 0)),
+            discoveredUrls: $cleanDiscovered,
+            scannedUrls: $cleanScanned,
             failedUrls: (array) ($data['failed_urls'] ?? []),
             detectedServices: (array) ($data['detected_services'] ?? []),
             detectedCookies: (array) ($data['detected_cookies'] ?? []),
             unknownResources: (array) ($data['unknown_resources'] ?? []),
             diff: (array) ($data['diff'] ?? []),
-            settings: (array) ($data['settings'] ?? [])
+            settings: $cleanSettings
         );
     }
 

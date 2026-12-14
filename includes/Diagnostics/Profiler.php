@@ -342,47 +342,54 @@ final class Profiler
                 </div>
             </div>
         </div>
-
-        <script data-cfasync="false" data-pagespeed-no-defer data-no-defer="1" data-rocketignore="true">
-            (function() {
-                var summary = <?php echo wp_json_encode($summary); ?>;
-                console.group('🛡️ [Tuedion Cookie Pro Telemetry]');
-                console.log('⚡ Execution Time:', summary.elapsed_ms + ' ms');
-                console.log('💾 Peak PHP Memory:', summary.peak_memory_mb + ' MB');
-                console.log('🚀 Cache Plugins:', summary.cache_plugins);
-                console.log('🚫 Scripts Blocked:', summary.scripts_blocked, 'of', summary.scripts_total);
+        <?php
+        $telemetryJs = sprintf(
+            '(function() {
+                var summary = %s;
+                console.group("🛡️ [Tuedion Cookie Pro Telemetry]");
+                console.log("⚡ Execution Time:", summary.elapsed_ms + " ms");
+                console.log("💾 Peak PHP Memory:", summary.peak_memory_mb + " MB");
+                console.log("🚀 Cache Plugins:", summary.cache_plugins);
+                console.log("🚫 Scripts Blocked:", summary.scripts_blocked, "of", summary.scripts_total);
                 console.table(summary.script_events);
                 if (summary.iframe_events && summary.iframe_events.length > 0) {
-                    console.log('🖼️ Iframes Blocked:', summary.iframes_blocked);
+                    console.log("🖼️ Iframes Blocked:", summary.iframes_blocked);
                     console.table(summary.iframe_events);
                 }
                 console.groupEnd();
 
-                // Live client timing monitor
-                window.addEventListener('load', function() {
-                    var nav = performance.getEntriesByType('navigation')[0];
+                window.addEventListener("load", function() {
+                    var nav = performance.getEntriesByType("navigation")[0];
                     if (nav) {
-                        console.log('⏱️ [Browser Navigation Timings]', {
-                            'TTFB (Response Start)': Math.round(nav.responseStart) + 'ms',
-                            'DOM Interactive': Math.round(nav.domInteractive) + 'ms',
-                            'DOM Complete': Math.round(nav.domComplete) + 'ms',
-                            'Load Event End': Math.round(nav.loadEventEnd) + 'ms'
+                        console.log("⏱️ [Browser Navigation Timings]", {
+                            "TTFB (Response Start)": Math.round(nav.responseStart) + "ms",
+                            "DOM Interactive": Math.round(nav.domInteractive) + "ms",
+                            "DOM Complete": Math.round(nav.domComplete) + "ms",
+                            "Load Event End": Math.round(nav.loadEventEnd) + "ms"
                         });
                     }
                 });
 
-                // Catch and display any unhandled JS error
-                window.addEventListener('error', function(err) {
-                    var hudBody = document.getElementById('tdcc-debug-body');
+                window.addEventListener("error", function(err) {
+                    var hudBody = document.getElementById("tdcc-debug-body");
                     if (hudBody) {
-                        var errDiv = document.createElement('div');
-                        errDiv.style.cssText = 'background:#7f1d1d;color:#fecaca;padding:8px;border-radius:6px;margin-top:8px;font-size:11px;word-break:break-word;';
-                        errDiv.innerHTML = '<strong>❌ Uncaught JS Error:</strong> ' + (err.message || 'Unknown Error') + '<br><small>' + (err.filename || '') + ':' + (err.lineno || '');
+                        var errDiv = document.createElement("div");
+                        errDiv.style.cssText = "background:#7f1d1d;color:#fecaca;padding:8px;border-radius:6px;margin-top:8px;font-size:11px;word-break:break-word;";
+                        errDiv.textContent = "❌ Uncaught JS Error: " + (err.message || "Unknown Error") + " (" + (err.filename || "") + ":" + (err.lineno || "") + ")";
                         hudBody.prepend(errDiv);
                     }
                 });
-            })();
-        </script>
-        <?php
+            })();',
+            (string) wp_json_encode($summary)
+        );
+
+        if (function_exists('wp_print_inline_script_tag')) {
+            wp_print_inline_script_tag($telemetryJs, [
+                'id'                      => 'tuedion-cookie-profiler-telemetry',
+                'data-cfasync'            => 'false',
+                'data-pagespeed-no-defer' => '',
+                'data-rocketignore'       => 'true',
+            ]);
+        }
     }
 }

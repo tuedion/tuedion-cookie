@@ -1348,7 +1348,42 @@ final class CookieScanner
             ],
         ];
 
-        // 16. Persist to ScanRepository and update backward-compatible option
+        // 16. Strictly sanitize discovered_urls and settings before building ScanModel
+        $rawDiscovered = !empty($payload['discovered_urls']) && is_array($payload['discovered_urls'])
+            ? $payload['discovered_urls']
+            : $scannedUrls;
+
+        $cleanDiscoveredUrls = [];
+        foreach ($rawDiscovered as $dUrl) {
+            if (is_string($dUrl)) {
+                $clean = esc_url_raw(trim($dUrl));
+                if ($clean !== '' && (str_starts_with($clean, 'http://') || str_starts_with($clean, 'https://'))) {
+                    $cleanDiscoveredUrls[] = $clean;
+                }
+            }
+        }
+        $cleanDiscoveredUrls = array_values(array_unique($cleanDiscoveredUrls));
+        if (empty($cleanDiscoveredUrls)) {
+            $cleanDiscoveredUrls = $scannedUrls;
+        }
+
+        $rawSettings = (array) ($payload['settings'] ?? []);
+        $cleanSettings = [];
+        foreach ($rawSettings as $sKey => $sVal) {
+            $cleanKey = sanitize_key((string) $sKey);
+            if ($cleanKey === '') {
+                continue;
+            }
+            if (is_bool($sVal)) {
+                $cleanSettings[$cleanKey] = $sVal;
+            } elseif (is_int($sVal) || is_numeric($sVal)) {
+                $cleanSettings[$cleanKey] = (int) $sVal;
+            } elseif (is_string($sVal)) {
+                $cleanSettings[$cleanKey] = sanitize_text_field($sVal);
+            }
+        }
+
+        // Persist to ScanRepository and update backward-compatible option
         $scanModel = new ScanModel(
             id: $scanId,
             mode: $mode,
@@ -1356,13 +1391,13 @@ final class CookieScanner
             startedAt: $startedAt,
             completedAt: current_time('mysql'),
             durationSeconds: $duration,
-            discoveredUrls: (array) ($payload['discovered_urls'] ?? $scannedUrls),
+            discoveredUrls: $cleanDiscoveredUrls,
             scannedUrls: $scannedUrls,
             detectedServices: $detectedServices,
             detectedCookies: $detectedCookies,
             unknownResources: $allUnknowns,
             diff: $diff,
-            settings: (array) ($payload['settings'] ?? [])
+            settings: $cleanSettings
         );
         ScanRepository::saveScan($scanModel);
 

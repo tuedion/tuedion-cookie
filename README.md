@@ -2,7 +2,7 @@
 
 [![WordPress Version](https://img.shields.io/badge/WordPress-%3E%3D%206.2-blue.svg?style=flat-square&logo=wordpress)](https://wordpress.org)
 [![PHP Version](https://img.shields.io/badge/PHP-%3E%3D%208.2-777bb4.svg?style=flat-square&logo=php)](https://php.net)
-[![Stable Release](https://img.shields.io/badge/version-1.5.1-success.svg?style=flat-square)](https://github.com/tuedion/tuedion-cookie)
+[![Stable Release](https://img.shields.io/badge/version-1.5.2-success.svg?style=flat-square)](https://github.com/tuedion/tuedion-cookie)
 [![Accessibility](https://img.shields.io/badge/WCAG-2.2%20AA%20Compliant-green.svg?style=flat-square)](https://www.w3.org/WAI/standards-guidelines/wcag/)
 [![Google Consent Mode](https://img.shields.io/badge/Google%20Consent%20Mode-v2%20Ready-F4B400.svg?style=flat-square&logo=google)](https://developers.google.com/tag-platform/security/guides/consent)
 [![License](https://img.shields.io/badge/License-GPLv2%20or%20later-orange.svg?style=flat-square)](https://www.gnu.org/licenses/gpl-2.0.html)
@@ -182,6 +182,17 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 ---
 
 ## 📝 Changelog
+
+### = 1.5.2 =
+* **Directory Guidelines Compliance:** Fully adapted plugin architecture to WordPress.org Plugin Review requirements and Plugin Check standards.
+* **Uploads Storage Architecture:** Re-routed downloaded Open Cookie Database definitions from the plugin directory to `wp-content/uploads/tuedion-cookie/` with automatic `.htaccess` and `index.php` protection and reliable fallback to bundled seed data.
+* **Buffer Safety & Modernization:** Eliminated unclosed `ob_start` output buffers on `template_redirect` in `ScriptEnforcer` and `IframeEnforcer`, integrating WordPress 6.9+ standardized `wp_template_enhancement_output_buffer` filter and preserving native non-buffering hooks (`script_loader_tag`, `the_content`).
+* **Input Sanitization & Hardening:** Deeply sanitized client scanner AJAX payloads, strictly filtering `discovered_urls` with `esc_url_raw` and protocol validation, and applying typed key/scalar whitelist validation to `settings` before storage in `ScanModel` and `ScanRepository`.
+* **Deprecation Fix:** Removed deprecated `libxml_disable_entity_loader` calls in `UrlDiscovery`, retaining internal error tracking and `LIBXML_NONET` XXE protection.
+* **Standards & Inline Script Modernization:** Migrated inline script outputs in Google Consent Mode v2 and Profiler telemetry to the official core `wp_print_inline_script_tag()` function.
+* **External Services Disclosure:** Fully updated the `== External services ==` section in `readme.txt` with explicit purpose, data transmission, and legal policy disclosures for GitHub, Intercom, Tawk.to, Crisp, Google Analytics/GTM, Meta, Clarity, Hotjar, and YouTube/Vimeo.
+* **Filesystem Standards:** Migrated uninstall routine and database updater to native `WP_Filesystem` methods, eliminating all direct `unlink`, `rmdir`, and `file_put_contents` calls in compliance with WordPress Plugin Check.
+* **Cache Flush:** Bumped plugin and asset version to 1.5.2 to force immediate cache renewal across browsers, CDNs, and WordPress cache plugins.
 
 ### = 1.5.1 =
 * **Iframe & Google Maps Layout Fix:** Resolved layout collapse on Google Maps and standalone iframes by restoring normal relative flow positioning on `div[data-service].tdcc-managed` outside Elementor video wrappers.

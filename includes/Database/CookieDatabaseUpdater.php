@@ -51,8 +51,9 @@ final class CookieDatabaseUpdater
      */
     public static function downloadAndApply(): array
     {
-        $targetFile = TUEDION_COOKIE_PATH . 'data/cookies/open-cookie-database.json';
-        $metaFile   = TUEDION_COOKIE_PATH . 'data/cookies/metadata.json';
+        $storageDir = CookieDatabase::getCustomStorageDir();
+        $targetFile = $storageDir . '/open-cookie-database.json';
+        $metaFile   = $storageDir . '/metadata.json';
 
         $response = wp_remote_get(self::REMOTE_DATA_URL, [
             'timeout'     => 20,
@@ -240,10 +241,20 @@ final class CookieDatabaseUpdater
             ];
         }
 
-        // Fail-safe atomic write
+        // Fail-safe atomic write to runtime uploads directory using WP_Filesystem
+        global $wp_filesystem;
+        if (empty($wp_filesystem)) {
+            require_once ABSPATH . 'wp-admin/includes/file.php';
+            WP_Filesystem();
+        }
+
         $dir = dirname($targetFile);
         if (!is_dir($dir)) {
             wp_mkdir_p($dir);
+            if ($wp_filesystem instanceof \WP_Filesystem_Base) {
+                $wp_filesystem->put_contents($dir . '/index.php', "<?php\n// Silence is golden.\n", FS_CHMOD_FILE);
+                $wp_filesystem->put_contents($dir . '/.htaccess', "Deny from all\n", FS_CHMOD_FILE);
+            }
         }
 
         $encodedJson = wp_json_encode($validItems, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
@@ -254,8 +265,12 @@ final class CookieDatabaseUpdater
             ];
         }
 
-        $written = file_put_contents($targetFile, $encodedJson, LOCK_EX);
-        if ($written === false) {
+        $written = false;
+        if ($wp_filesystem instanceof \WP_Filesystem_Base) {
+            $written = $wp_filesystem->put_contents($targetFile, $encodedJson, FS_CHMOD_FILE);
+        }
+
+        if (!$written) {
             return [
                 'success' => false,
                 'message' => __('Failed to write cookie definitions file to disk. Check directory permissions.', 'tuedion-cookie'),
@@ -270,7 +285,10 @@ final class CookieDatabaseUpdater
             'license'       => 'Apache-2.0',
             'records_count' => count($validItems),
         ];
-        file_put_contents($metaFile, (string) wp_json_encode($meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), LOCK_EX);
+
+        if ($wp_filesystem instanceof \WP_Filesystem_Base) {
+            $wp_filesystem->put_contents($metaFile, (string) wp_json_encode($meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), FS_CHMOD_FILE);
+        }
 
         CookieDatabase::clearCache();
 

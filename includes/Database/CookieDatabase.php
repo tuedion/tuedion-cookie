@@ -13,7 +13,7 @@ if (!defined('ABSPATH')) {
  */
 final class CookieDatabase
 {
-    public const TRANSIENT_KEY = 'tdcc_cookie_db_index_v151';
+    public const TRANSIENT_KEY = 'tdcc_cookie_db_index_v152';
 
     /**
      * @var array{exact: array<string, array<string, mixed>>, wildcard: list<array<string, mixed>>, metadata: array<string, mixed>}|null
@@ -37,13 +37,35 @@ final class CookieDatabase
             return self::$data;
         }
 
-        $jsonPath = TUEDION_COOKIE_PATH . 'data/cookies/open-cookie-database.json';
+        $jsonPath = self::getDatabaseFilePath();
         self::$data = CookieDatabaseLoader::load($jsonPath);
 
         // Cache in transient for 24 hours (or until manual update/cache clear)
         set_transient(self::TRANSIENT_KEY, self::$data, DAY_IN_SECONDS);
 
         return self::$data;
+    }
+
+    /**
+     * Resolve path to the cookie database JSON file (uploads directory if updated, else bundled seed).
+     */
+    public static function getDatabaseFilePath(): string
+    {
+        $customFile = self::getCustomStorageDir() . '/open-cookie-database.json';
+        if (file_exists($customFile) && is_readable($customFile)) {
+            return $customFile;
+        }
+
+        return TUEDION_COOKIE_PATH . 'data/cookies/open-cookie-database.json';
+    }
+
+    /**
+     * Get runtime storage directory in wp-content/uploads/ for downloaded cookie definitions.
+     */
+    public static function getCustomStorageDir(): string
+    {
+        $uploadDir = wp_upload_dir();
+        return trailingslashit($uploadDir['basedir']) . 'tuedion-cookie';
     }
 
     /**
