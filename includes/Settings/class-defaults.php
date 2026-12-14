@@ -124,6 +124,8 @@ final class Defaults {
 				),
 				// Google advertising services: consent for one of them grants the three ad signals.
 				'ad_services'        => array( 'google-ads' ),
+				// Google analytics services: consent for one of them grants analytics_storage.
+				'analytics_services' => array( 'google-analytics' ),
 			),
 			'logging'     => array(
 				'enabled'        => false, // Default OFF: zero writes.

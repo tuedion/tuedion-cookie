@@ -11,7 +11,8 @@
  * - an embed placeholder opens only for its own accepted service;
  * - a script without data-service needs consent for the whole category;
  * - the Google Consent Mode ad signals need an accepted Google advertising
- *   service or the whole category (see isSignalGranted);
+ *   service or the whole category, and analytics_storage needs an accepted
+ *   Google analytics service or the whole category (see isSignalGranted);
  * - the other signals need an accepted service of their category that is
  *   not a content embed (see categoryGrantsSignals).
  */
@@ -33,6 +34,12 @@
 	 * advertiser (for example the Meta Pixel) does not grant them.
 	 */
 	const AD_SIGNALS = ['ad_storage', 'ad_user_data', 'ad_personalization'];
+
+	/**
+	 * The Google Consent Mode signal for analytics. Consent for another
+	 * analytics tool (for example Hotjar) does not grant it.
+	 */
+	const ANALYTICS_SIGNALS = ['analytics_storage'];
 
 	/**
 	 * Return the value when it is an array, otherwise an empty array.
@@ -355,18 +362,39 @@
 	}
 
 	/**
+	 * The Google services whose consent grants the signal, or null when the
+	 * signal does not depend on Google services.
+	 *
+	 * @param {string}   signal            Signal name.
+	 * @param {string[]} adServices        Google advertising service IDs.
+	 * @param {string[]} analyticsServices Google analytics service IDs.
+	 * @return {string[]|null} Service IDs, or null.
+	 */
+	function googleServicesFor(signal, adServices, analyticsServices) {
+		if (has(AD_SIGNALS, signal)) {
+			return toList(adServices);
+		}
+		if (has(ANALYTICS_SIGNALS, signal)) {
+			return toList(analyticsServices);
+		}
+		return null;
+	}
+
+	/**
 	 * Whether one Google Consent Mode signal is granted. Rules, in order:
 	 * 1. security_storage, and a signal mapped to "necessary": granted.
 	 * 2. ad_storage, ad_user_data, ad_personalization: granted when the
 	 *    visitor accepted a service from adServices (in any category), or
 	 *    accepted the mapped category as a whole (allowsCategoryScripts).
-	 * 3. Any other signal: categoryGrantsSignals.
+	 * 3. analytics_storage: the same rule with analyticsServices.
+	 * 4. Any other signal: categoryGrantsSignals.
 	 *
-	 * @param {Object}   consent          Normalized consent record, or null.
-	 * @param {string}   signal           Signal name.
-	 * @param {string}   category         Category ID the signal is mapped to.
-	 * @param {Object}   categoryServices Defined services per category.
-	 * @param {string[]} adServices       Google advertising service IDs.
+	 * @param {Object}   consent             Normalized consent record, or null.
+	 * @param {string}   signal              Signal name.
+	 * @param {string}   category            Category ID the signal is mapped to.
+	 * @param {Object}   categoryServices    Defined services per category.
+	 * @param {string[]} [adServices]        Google advertising service IDs. Missing means none.
+	 * @param {string[]} [analyticsServices] Google analytics service IDs. Missing means none.
 	 * @return {boolean} True when the signal is granted.
 	 */
 	function isSignalGranted(
@@ -374,14 +402,20 @@
 		signal,
 		category,
 		categoryServices,
-		adServices
+		adServices,
+		analyticsServices
 	) {
 		if (signal === 'security_storage' || category === 'necessary') {
 			return true;
 		}
-		if (has(AD_SIGNALS, signal)) {
+		const googleServices = googleServicesFor(
+			signal,
+			adServices,
+			analyticsServices
+		);
+		if (googleServices) {
 			return (
-				isAnyServiceAccepted(consent, adServices) ||
+				isAnyServiceAccepted(consent, googleServices) ||
 				allowsCategoryScripts(consent, category, categoryServices)
 			);
 		}
@@ -391,13 +425,20 @@
 	/**
 	 * Build the gtag('consent', 'update') payload.
 	 *
-	 * @param {Object}                 consent          Normalized consent record, or null.
-	 * @param {Object.<string,string>} mapping          Signal => category ID.
-	 * @param {Object}                 categoryServices Defined services per category.
-	 * @param {string[]}               [adServices]     Google advertising service IDs. Missing means none.
+	 * @param {Object}                 consent             Normalized consent record, or null.
+	 * @param {Object.<string,string>} mapping             Signal => category ID.
+	 * @param {Object}                 categoryServices    Defined services per category.
+	 * @param {string[]}               [adServices]        Google advertising service IDs. Missing means none.
+	 * @param {string[]}               [analyticsServices] Google analytics service IDs. Missing means none.
 	 * @return {Object.<string,string>} Signal => 'granted' or 'denied'.
 	 */
-	function gcmSignals(consent, mapping, categoryServices, adServices) {
+	function gcmSignals(
+		consent,
+		mapping,
+		categoryServices,
+		adServices,
+		analyticsServices
+	) {
 		const result = {};
 		for (const signal in mapping) {
 			if (!Object.prototype.hasOwnProperty.call(mapping, signal)) {
@@ -408,7 +449,8 @@
 				signal,
 				mapping[signal],
 				categoryServices,
-				toList(adServices)
+				adServices,
+				analyticsServices
 			)
 				? 'granted'
 				: 'denied';
@@ -419,6 +461,7 @@
 	root.tdccConsentScope = Object.freeze({
 		EMBED_SERVICES: EMBED_SERVICES.slice(),
 		AD_SIGNALS: AD_SIGNALS.slice(),
+		ANALYTICS_SIGNALS: ANALYTICS_SIGNALS.slice(),
 		normalize,
 		parse,
 		read,

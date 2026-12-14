@@ -51,6 +51,14 @@ final class Gcm_Mapping {
 	);
 
 	/**
+	 * The analytics signal. It is granted only by a Google analytics service
+	 * (get_analytics_services()) or by consent for the whole mapped category.
+	 */
+	public const ANALYTICS_SIGNALS = array(
+		self::SIGNAL_ANALYTICS_STORAGE,
+	);
+
+	/**
 	 * Default Google advertising services: the service IDs of the plugin catalogue that are
 	 * Google advertising products. google-ads covers Google Ads, DoubleClick and AdSense tags.
 	 *
@@ -61,6 +69,17 @@ final class Gcm_Mapping {
 	}
 
 	/**
+	 * Default Google analytics services: the service IDs of the plugin catalogue that are
+	 * Google analytics products. google-analytics covers GA4 and gtag.js. Google Tag Manager
+	 * is not in the list: it is a container, and its tags read the consent signals themselves.
+	 *
+	 * @return list<string> Service IDs.
+	 */
+	public static function get_default_analytics_services(): array {
+		return array( 'google-analytics' );
+	}
+
+	/**
 	 * Google advertising services from settings or defaults.
 	 * Consent for one of them grants ad_storage, ad_user_data and ad_personalization.
 	 *
@@ -68,13 +87,7 @@ final class Gcm_Mapping {
 	 * @return list<string> Service IDs.
 	 */
 	public static function get_ad_services( ?array $gcm_settings = null ): array {
-		if ( null === $gcm_settings ) {
-			$settings     = \Tuedion\CookieConsent\Settings\Repository::get_settings();
-			$gcm_settings = is_array( $settings['gcm'] ?? null ) ? $settings['gcm'] : array();
-		}
-		$services = isset( $gcm_settings['ad_services'] ) && is_array( $gcm_settings['ad_services'] )
-			? $gcm_settings['ad_services']
-			: self::get_default_ad_services();
+		$services = self::get_configured_services( $gcm_settings, 'ad_services', self::get_default_ad_services() );
 
 		/**
 		 * Filter the Google advertising services. Consent for one of them grants the three
@@ -85,6 +98,43 @@ final class Gcm_Mapping {
 		$services = apply_filters( 'tuedion_cookie_gcm_ad_services', $services );
 
 		return self::sanitize_service_ids( is_array( $services ) ? $services : self::get_default_ad_services() );
+	}
+
+	/**
+	 * Google analytics services from settings or defaults.
+	 * Consent for one of them grants analytics_storage.
+	 *
+	 * @param array<string, mixed>|null $gcm_settings Custom GCM settings or null to fetch from repository.
+	 * @return list<string> Service IDs.
+	 */
+	public static function get_analytics_services( ?array $gcm_settings = null ): array {
+		$services = self::get_configured_services( $gcm_settings, 'analytics_services', self::get_default_analytics_services() );
+
+		/**
+		 * Filter the Google analytics services. Consent for one of them grants the
+		 * Google Consent Mode analytics_storage signal. Return service IDs.
+		 *
+		 * @param list<string> $services Service IDs.
+		 */
+		$services = apply_filters( 'tuedion_cookie_gcm_analytics_services', $services );
+
+		return self::sanitize_service_ids( is_array( $services ) ? $services : self::get_default_analytics_services() );
+	}
+
+	/**
+	 * A service list from the GCM settings, or the default list when the setting is missing.
+	 *
+	 * @param array<string, mixed>|null $gcm_settings Custom GCM settings or null to fetch from repository.
+	 * @param string                    $key          Settings key, for example 'ad_services'.
+	 * @param string[]                  $defaults     Default service IDs.
+	 * @return array<mixed> Raw list.
+	 */
+	private static function get_configured_services( ?array $gcm_settings, string $key, array $defaults ): array {
+		if ( null === $gcm_settings ) {
+			$settings     = \Tuedion\CookieConsent\Settings\Repository::get_settings();
+			$gcm_settings = is_array( $settings['gcm'] ?? null ) ? $settings['gcm'] : array();
+		}
+		return isset( $gcm_settings[ $key ] ) && is_array( $gcm_settings[ $key ] ) ? $gcm_settings[ $key ] : $defaults;
 	}
 
 	/**

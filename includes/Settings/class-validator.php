@@ -298,6 +298,9 @@ final class Validator {
 				'ad_services'        => isset( $gcm['ad_services'] ) && is_array( $gcm['ad_services'] )
 					? Gcm_Mapping::sanitize_service_ids( $gcm['ad_services'] )
 					: $default_gcm['ad_services'],
+				'analytics_services' => isset( $gcm['analytics_services'] ) && is_array( $gcm['analytics_services'] )
+					? Gcm_Mapping::sanitize_service_ids( $gcm['analytics_services'] )
+					: $default_gcm['analytics_services'],
 			);
 		}
 

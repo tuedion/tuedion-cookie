@@ -71,6 +71,10 @@ const ALL_CATEGORIES = ['necessary', 'functionality', 'analytics', 'marketing'];
 // Default of the "Google Advertising Services" setting.
 const AD_SERVICES = ['google-ads'];
 const AD_SIGNALS = ['ad_storage', 'ad_user_data', 'ad_personalization'];
+// Default of the "Google Analytics Services" setting.
+const ANALYTICS_SERVICES = ['google-analytics'];
+// Analytics with a second, non-Google tool.
+const DEFINED_WITH_HOTJAR = { ...DEFINED, analytics: ['google-analytics', 'hotjar'] };
 
 for (const [label, file] of [
 	['source', SOURCE],
@@ -84,7 +88,7 @@ for (const [label, file] of [
 			categories: ['necessary', 'marketing'],
 			services: { marketing: ['youtube'] },
 		});
-		const signals = scope.gcmSignals(consent, MAPPING, defs, AD_SERVICES);
+		const signals = scope.gcmSignals(consent, MAPPING, defs, AD_SERVICES, ANALYTICS_SERVICES);
 		assert.equal(signals.ad_storage, 'denied');
 		assert.equal(signals.ad_user_data, 'denied');
 		assert.equal(signals.ad_personalization, 'denied');
@@ -107,7 +111,7 @@ for (const [label, file] of [
 			categories: ['necessary', 'marketing'],
 			services: { marketing: ['youtube', 'vimeo', 'google-maps'] },
 		});
-		const signals = scope.gcmSignals(consent, MAPPING, defs, AD_SERVICES);
+		const signals = scope.gcmSignals(consent, MAPPING, defs, AD_SERVICES, ANALYTICS_SERVICES);
 		assert.equal(signals.ad_storage, 'denied');
 		assert.equal(scope.allowsCategoryScripts(consent, 'marketing', defs), false);
 	});
@@ -119,7 +123,7 @@ for (const [label, file] of [
 			categories: ['necessary', 'marketing'],
 			services: { marketing: ['facebook-pixel'] },
 		});
-		const signals = scope.gcmSignals(consent, MAPPING, defs, AD_SERVICES);
+		const signals = scope.gcmSignals(consent, MAPPING, defs, AD_SERVICES, ANALYTICS_SERVICES);
 		for (const signal of AD_SIGNALS) {
 			assert.equal(signals[signal], 'denied', signal);
 		}
@@ -138,7 +142,7 @@ for (const [label, file] of [
 			categories: ['necessary', 'marketing'],
 			services: { marketing: ['google-ads'] },
 		});
-		const signals = scope.gcmSignals(consent, MAPPING, defs, AD_SERVICES);
+		const signals = scope.gcmSignals(consent, MAPPING, defs, AD_SERVICES, ANALYTICS_SERVICES);
 		for (const signal of AD_SIGNALS) {
 			assert.equal(signals[signal], 'granted', signal);
 		}
@@ -158,7 +162,7 @@ for (const [label, file] of [
 			categories: ['necessary', 'analytics'],
 			services: { analytics: ['google-ads'] },
 		});
-		const signals = scope.gcmSignals(consent, MAPPING, defs, AD_SERVICES);
+		const signals = scope.gcmSignals(consent, MAPPING, defs, AD_SERVICES, ANALYTICS_SERVICES);
 		assert.equal(signals.ad_storage, 'granted');
 	});
 
@@ -172,7 +176,7 @@ for (const [label, file] of [
 				marketing: ['facebook-pixel', 'google-maps', 'youtube', 'vimeo'],
 			},
 		});
-		const signals = scope.gcmSignals(consent, MAPPING, defs, AD_SERVICES);
+		const signals = scope.gcmSignals(consent, MAPPING, defs, AD_SERVICES, ANALYTICS_SERVICES);
 		for (const signal of AD_SIGNALS) {
 			assert.equal(signals[signal], 'granted', signal);
 		}
@@ -194,7 +198,7 @@ for (const [label, file] of [
 				marketing: ['facebook-pixel', 'google-maps', 'youtube', 'vimeo'],
 			},
 		});
-		const signals = scope.gcmSignals(consent, MAPPING, defs, AD_SERVICES);
+		const signals = scope.gcmSignals(consent, MAPPING, defs, AD_SERVICES, ANALYTICS_SERVICES);
 		for (const signal of Object.keys(MAPPING)) {
 			assert.equal(signals[signal], 'granted', signal);
 		}
@@ -207,6 +211,71 @@ for (const [label, file] of [
 		}
 	});
 
+	test(label + ': only Hotjar accepted keeps analytics_storage denied', () => {
+		const { scope } = load(file);
+		const defs = scope.withEmbedServices(DEFINED_WITH_HOTJAR);
+		const consent = scope.normalize({
+			categories: ['necessary', 'analytics'],
+			services: { analytics: ['hotjar'] },
+		});
+		const signals = scope.gcmSignals(
+			consent,
+			MAPPING,
+			defs,
+			AD_SERVICES,
+			ANALYTICS_SERVICES
+		);
+		assert.equal(signals.analytics_storage, 'denied');
+		for (const signal of AD_SIGNALS) {
+			assert.equal(signals[signal], 'denied', signal);
+		}
+		assert.equal(scope.isServiceAccepted(consent, 'analytics', 'hotjar'), true);
+		assert.deepEqual([...scope.wholeCategories(consent, defs)], ['necessary']);
+	});
+
+	test(label + ': an accepted Google analytics service grants analytics_storage', () => {
+		const { scope } = load(file);
+		const defs = scope.withEmbedServices(DEFINED_WITH_HOTJAR);
+		const consent = scope.normalize({
+			categories: ['necessary', 'analytics'],
+			services: { analytics: ['google-analytics'] },
+		});
+		const signals = scope.gcmSignals(
+			consent,
+			MAPPING,
+			defs,
+			AD_SERVICES,
+			ANALYTICS_SERVICES
+		);
+		assert.equal(signals.analytics_storage, 'granted');
+		assert.equal(signals.ad_storage, 'denied');
+		assert.equal(signals.functionality_storage, 'denied');
+		// Without a Google analytics service list, only the whole category grants it.
+		const none = scope.gcmSignals(consent, MAPPING, defs, AD_SERVICES);
+		assert.equal(none.analytics_storage, 'denied');
+	});
+
+	test(label + ': the whole analytics category grants analytics_storage', () => {
+		const { scope } = load(file);
+		const defs = scope.withEmbedServices(DEFINED_WITH_HOTJAR);
+		const consent = scope.normalize({
+			categories: ['necessary', 'analytics'],
+			services: { analytics: ['google-analytics', 'hotjar'] },
+		});
+		const signals = scope.gcmSignals(
+			consent,
+			MAPPING,
+			defs,
+			AD_SERVICES,
+			[]
+		);
+		assert.equal(signals.analytics_storage, 'granted');
+		assert.deepEqual(
+			[...scope.wholeCategories(consent, defs)],
+			['necessary', 'analytics']
+		);
+	});
+
 	test(label + ': a category without services follows the category', () => {
 		const { scope } = load(file);
 		const defs = scope.withEmbedServices(DEFINED);
@@ -214,7 +283,7 @@ for (const [label, file] of [
 			categories: ['necessary', 'functionality'],
 			services: { functionality: [] },
 		});
-		const signals = scope.gcmSignals(consent, MAPPING, defs, AD_SERVICES);
+		const signals = scope.gcmSignals(consent, MAPPING, defs, AD_SERVICES, ANALYTICS_SERVICES);
 		assert.equal(signals.functionality_storage, 'granted');
 		assert.equal(signals.personalization_storage, 'granted');
 		assert.equal(signals.ad_storage, 'denied');
@@ -232,7 +301,7 @@ for (const [label, file] of [
 			services: { marketing: ['youtube', 'vimeo', 'google-maps'] },
 		});
 		assert.equal(
-			scope.gcmSignals(onlyEmbeds, MAPPING, defs, AD_SERVICES).ad_storage,
+			scope.gcmSignals(onlyEmbeds, MAPPING, defs, AD_SERVICES, ANALYTICS_SERVICES).ad_storage,
 			'denied'
 		);
 		const all = scope.normalize({
@@ -242,13 +311,13 @@ for (const [label, file] of [
 				marketing: ['youtube', 'vimeo', 'google-maps'],
 			},
 		});
-		assert.equal(scope.gcmSignals(all, MAPPING, defs, AD_SERVICES).ad_storage, 'granted');
+		assert.equal(scope.gcmSignals(all, MAPPING, defs, AD_SERVICES, ANALYTICS_SERVICES).ad_storage, 'granted');
 	});
 
 	test(label + ': no consent denies everything except security', () => {
 		const { scope } = load(file);
 		const defs = scope.withEmbedServices(DEFINED);
-		const signals = scope.gcmSignals(null, MAPPING, defs, AD_SERVICES);
+		const signals = scope.gcmSignals(null, MAPPING, defs, AD_SERVICES, ANALYTICS_SERVICES);
 		assert.equal(signals.security_storage, 'granted');
 		assert.equal(signals.ad_storage, 'denied');
 		assert.equal(signals.analytics_storage, 'denied');

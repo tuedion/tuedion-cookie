@@ -22,6 +22,9 @@
 	const adServices = Array.isArray(gcmConfig.adServices)
 		? gcmConfig.adServices
 		: [];
+	const analyticsServices = Array.isArray(gcmConfig.analyticsServices)
+		? gcmConfig.analyticsServices
+		: [];
 	const isDebug = Boolean(gcmConfig.debug);
 
 	/**
@@ -43,7 +46,8 @@
 			consent,
 			mapping,
 			categoryServices,
-			adServices
+			adServices,
+			analyticsServices
 		);
 
 		// 1. Core gtag update

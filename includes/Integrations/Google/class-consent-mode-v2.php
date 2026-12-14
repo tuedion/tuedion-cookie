@@ -85,17 +85,19 @@ final class Consent_Mode_V2 {
 		$debug_mode         = ! empty( $settings['advanced']['debug_mode'] );
 
 		$client_config = array(
-			'enabled'          => true,
-			'mapping'          => $mapping,
-			'debug'            => $debug_mode,
-			'adsDataRedaction' => $ads_data_redaction,
-			'urlPassthrough'   => $url_passthrough,
-			'cookieName'       => $cookie_name,
-			'revision'         => $current_revision,
+			'enabled'           => true,
+			'mapping'           => $mapping,
+			'debug'             => $debug_mode,
+			'adsDataRedaction'  => $ads_data_redaction,
+			'urlPassthrough'    => $url_passthrough,
+			'cookieName'        => $cookie_name,
+			'revision'          => $current_revision,
 			// Signals are derived from the accepted services (consent-scope.js), so the client needs the defined services.
-			'categoryServices' => self::get_category_services(),
+			'categoryServices'  => self::get_category_services(),
 			// Only these services, or the whole mapped category, grant the three ad signals.
-			'adServices'       => Gcm_Mapping::get_ad_services( $gcm_settings ),
+			'adServices'        => Gcm_Mapping::get_ad_services( $gcm_settings ),
+			// Only these services, or the whole mapped category, grant analytics_storage.
+			'analyticsServices' => Gcm_Mapping::get_analytics_services( $gcm_settings ),
 		);
 
 		// Format early inline JavaScript.
@@ -126,7 +128,7 @@ final class Consent_Mode_V2 {
 		$inline_js .= "        var consent = scope.read(cfg.cookieName, cfg.revision);\n";
 		$inline_js .= "        if (!consent) { return; }\n";
 		$inline_js .= "        var defs = scope.withEmbedServices(cfg.categoryServices || {});\n";
-		$inline_js .= "        var u = scope.gcmSignals(consent, cfg.mapping, defs, cfg.adServices);\n";
+		$inline_js .= "        var u = scope.gcmSignals(consent, cfg.mapping, defs, cfg.adServices, cfg.analyticsServices);\n";
 		$inline_js .= "        gtag('consent', 'update', u);\n";
 		$inline_js .= "        window.dataLayer.push({event: 'tuedion_consent_update', source_event: 'early_head_restore', tuedion_accepted_categories: scope.wholeCategories(consent, defs), tuedion_accepted_services: consent.services, consent_signals: u});\n";
 		$inline_js .= "    } catch (e) {}\n";

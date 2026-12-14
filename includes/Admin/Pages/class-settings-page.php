@@ -196,6 +196,11 @@ final class Settings_Page {
 				$settings['gcm']['ad_services'] = Gcm_Mapping::sanitize_service_ids( array_map( 'trim', $raw_ad_services ) );
 			}
 
+			if ( isset( $_POST['gcm_analytics_services'] ) ) {
+				$raw_analytics_services                = explode( ',', sanitize_text_field( wp_unslash( (string) $_POST['gcm_analytics_services'] ) ) );
+				$settings['gcm']['analytics_services'] = Gcm_Mapping::sanitize_service_ids( array_map( 'trim', $raw_analytics_services ) );
+			}
+
 			// Consent Logging save.
 			$settings['logging']['enabled']        = ! empty( $_POST['logging_enabled'] );
 			$settings['logging']['retention_days'] = isset( $_POST['logging_retention_days'] ) ? max( 7, min( 730, absint( wp_unslash( $_POST['logging_retention_days'] ) ) ) ) : 90;
@@ -254,6 +259,7 @@ final class Settings_Page {
 		$url_passthrough    = ! empty( $gcm['url_passthrough'] );
 		$active_mapping     = Gcm_Mapping::get_active_mapping( $gcm );
 		$gcm_ad_services    = isset( $gcm['ad_services'] ) && is_array( $gcm['ad_services'] ) ? $gcm['ad_services'] : Gcm_Mapping::get_default_ad_services();
+		$gcm_analytics      = isset( $gcm['analytics_services'] ) && is_array( $gcm['analytics_services'] ) ? $gcm['analytics_services'] : Gcm_Mapping::get_default_analytics_services();
 
 		$logging         = $settings['logging'] ?? Defaults::get()['logging'];
 		$logging_enabled = ! empty( $logging['enabled'] );
@@ -689,6 +695,21 @@ final class Settings_Page {
 						<?php
 						/* translators: %s: Default service ID list, for example "google-ads". */
 						echo esc_html( sprintf( __( 'Default: %s. Diagnostics > Google Consent Mode shows which consent grants each signal.', 'tuedion-cookie' ), implode( ', ', Gcm_Mapping::get_default_ad_services() ) ) );
+						?>
+					</p>
+
+					<h3 style="margin-top: 1.5rem; margin-bottom: 0.5rem;"><?php echo esc_html__( 'Google Analytics Services', 'tuedion-cookie' ); ?></h3>
+					<p class="description">
+						<?php echo esc_html__( 'analytics_storage is granted only when the visitor accepts one of these services, or accepts the whole category that this signal is mapped to. Consent for another analytics tool, for example Hotjar, keeps it denied.', 'tuedion-cookie' ); ?>
+					</p>
+					<p>
+						<label for="tdcc-gcm-analytics-services"><?php echo esc_html__( 'Service IDs, separated by commas:', 'tuedion-cookie' ); ?></label><br>
+						<input type="text" class="regular-text" name="gcm_analytics_services" id="tdcc-gcm-analytics-services" value="<?php echo esc_attr( implode( ', ', $gcm_analytics ) ); ?>">
+					</p>
+					<p class="description">
+						<?php
+						/* translators: %s: Default service ID list, for example "google-analytics". */
+						echo esc_html( sprintf( __( 'Default: %s. Diagnostics > Google Consent Mode shows which consent grants each signal.', 'tuedion-cookie' ), implode( ', ', Gcm_Mapping::get_default_analytics_services() ) ) );
 						?>
 					</p>
 				</div>

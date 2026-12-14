@@ -320,8 +320,11 @@ final class Diagnostics_Page {
 					<?php endif; ?>
 
 					<?php
-					$gcm_mapping     = Gcm_Mapping::get_active_mapping();
-					$gcm_ad_services = Gcm_Mapping::get_ad_services();
+					$gcm_mapping       = Gcm_Mapping::get_active_mapping();
+					$gcm_service_lists = array(
+						'ad'        => Gcm_Mapping::get_ad_services(),
+						'analytics' => Gcm_Mapping::get_analytics_services(),
+					);
 					?>
 					<table class="widefat striped" style="margin-top:1rem; max-width:900px;">
 						<thead>
@@ -350,12 +353,13 @@ final class Diagnostics_Page {
 										<?php
 										if ( $is_granted ) {
 											echo esc_html__( 'Always.', 'tuedion-cookie' );
-										} elseif ( in_array( $sig, Gcm_Mapping::AD_SIGNALS, true ) ) {
+										} elseif ( in_array( $sig, Gcm_Mapping::AD_SIGNALS, true ) || in_array( $sig, Gcm_Mapping::ANALYTICS_SIGNALS, true ) ) {
+											$sig_services = in_array( $sig, Gcm_Mapping::AD_SIGNALS, true ) ? $gcm_service_lists['ad'] : $gcm_service_lists['analytics'];
 											echo esc_html(
 												sprintf(
 													/* translators: 1: Comma-separated service IDs, 2: Category ID. */
 													__( 'The visitor accepts one of these services: %1$s. Or the visitor accepts every service of the "%2$s" category.', 'tuedion-cookie' ),
-													array() === $gcm_ad_services ? '-' : implode( ', ', $gcm_ad_services ),
+													array() === $sig_services ? '-' : implode( ', ', $sig_services ),
 													$cat
 												)
 											);
