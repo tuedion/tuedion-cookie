@@ -40,7 +40,9 @@ const OUT_ROOT = path.join(__dirname, 'baseline', 'out');
 const DIST_DIR = path.join(ROOT, 'dist', 'tuedion-cookie');
 const SITE = 'http://localhost:8895';
 const ADMIN_USER = 'admin';
-const ADMIN_PASS = 'password';
+// capture installs the test site itself (wp core install), so the admin password is random
+// for each run, lives only in memory and is never written to a file.
+const ADMIN_PASS = crypto.randomBytes(18).toString('base64url');
 const FIXED_UUID = '11111111-2222-4333-8444-555555555555';
 
 const ADMIN_PAGES = [

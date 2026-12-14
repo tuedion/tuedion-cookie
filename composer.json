@@ -21,7 +21,7 @@
     },
     "scripts": {
         "lint:phpcs": "phpcs",
-        "lint:compat": "phpcs --standard=PHPCompatibilityWP --runtime-set testVersion 8.2- --extensions=php --ignore=vendor/*,node_modules/* .",
+        "lint:compat": "phpcs --standard=PHPCompatibilityWP --runtime-set testVersion 8.2- --extensions=php --ignore=vendor/*,node_modules/*,dist/* .",
         "lint:phpstan": "phpstan analyse --memory-limit=1G"
     }
 }
