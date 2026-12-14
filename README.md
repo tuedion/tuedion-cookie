@@ -39,7 +39,7 @@ Built natively on top of Orest Bida’s high-performance [vanilla-cookieconsent]
 
 ### 3. Dynamic Iframe Enforcement & Placeholder Cards
 - Deny-before-consent blocking for **YouTube**, **Vimeo**, **Google Maps**, and generic iframes.
-- Automatic transformation of blocked embeds into interactive, responsive Orest Bida placeholder cards featuring video cover thumbnails, custom notices, and single-click unlock buttons (*"Çerezleri Kabul Et ve İzle"*, *"Her Zaman İzin Ver"*).
+- Automatic transformation of blocked embeds into interactive, responsive Orest Bida placeholder cards featuring custom notices, an optional YouTube cover thumbnail (off by default, because the image loads from Google before consent), and single-click unlock buttons (*"Çerezleri Kabul Et ve İzle"*, *"Her Zaman İzin Ver"*).
 - Includes an integrated `Window.prototype.postMessage` shield that absorbs polling loops from Elementor and YouTube API on blocked frames, eliminating console origin errors.
 
 ### 4. Google Consent Mode v2 (CoExists with Site Kit & GTM)
@@ -73,7 +73,7 @@ Built natively on top of Orest Bida’s high-performance [vanilla-cookieconsent]
 | **Pricing** | Free & Open Source (GPLv2+) | Recurring monthly subscription per domain/pageviews |
 | **Frontend Weight** | About 20 KB JS + 10 KB CSS gzipped (vanilla JS, no framework) | 80KB – 250KB heavy bundled frameworks |
 | **PageSpeed Impact** | Negligible (0ms render block) | High (delaying LCP, CLS shifts) |
-| **Iframe Handling** | Dynamic placeholders with cover preview | Empty white boxes or broken layouts |
+| **Iframe Handling** | Local placeholders; optional YouTube cover image | Empty white boxes or broken layouts |
 | **Cache Compatibility** | Native bypass rules for 12+ caching engines | Prone to serving stale cached consent state |
 
 ---
@@ -213,6 +213,8 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 ## 📝 Changelog
 
 ### = 1.6.0 =
+* **Privacy:** Video placeholders no longer load thumbnails from third parties by default. Before this version every YouTube placeholder loaded its cover from i3.ytimg.com and every Vimeo placeholder from vumbnail.com before consent, so visitor IP addresses reached Google and the vumbnail.com operator. A new setting, "YouTube Thumbnails Before Consent" (off by default), shows the YouTube cover from i.ytimg.com. Vimeo thumbnails are removed.
+* **WP Rocket:** The plugin no longer writes its exclusion list into WP Rocket's saved settings (wp_rocket_settings). The rocket_delay_js_exclusions and rocket_exclude_js filters keep the plugin files out of delay and minification. A one-time upgrade step removes the 22 entries that earlier versions added; entries you added yourself stay. Earlier versions also removed matching entries from WP Rocket's "Excluded JavaScript Files" for defer; the upgrade cannot restore those, so check that list if you had added one of the plugin's own file names to it.
 * **Libraries:** Updated CookieConsent from 3.1.0 to 3.3.1 and IframeManager from 1.2.5 to 1.3.0. The plugin always runs CookieConsent in opt-in mode, so the opt-out change in CookieConsent 3.2.1 does not apply.
 * **Fix:** IframeManager 1.3 ignores a second run() call. The plugin now calls reset() before it runs IframeManager again for iframes added after page load (popups, AJAX content), so those iframes still get a consent placeholder.
 * **Compatibility:** Tested up to WordPress 7.2.

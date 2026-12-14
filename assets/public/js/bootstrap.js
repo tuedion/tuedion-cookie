@@ -205,10 +205,12 @@
         div.setAttribute('data-original-src', parsed.originalSrc);
 
         if (parsed.service === 'youtube') {
-            div.setAttribute('data-thumbnail', 'https://i3.ytimg.com/vi/' + parsed.id + '/hqdefault.jpg');
+            // Thumbnail only when the site owner turned it on: the image comes from Google before consent.
+            if (config.videoThumbnails === true) {
+                div.setAttribute('data-thumbnail', 'https://i.ytimg.com/vi/' + parsed.id + '/hqdefault.jpg');
+            }
             div.setAttribute('data-title', iframe.getAttribute('title') || 'YouTube');
         } else if (parsed.service === 'vimeo') {
-            div.setAttribute('data-thumbnail', 'https://vumbnail.com/' + parsed.id + '.jpg');
             div.setAttribute('data-title', iframe.getAttribute('title') || 'Vimeo');
         } else if (parsed.service === 'google-maps') {
             div.setAttribute('data-title', iframe.getAttribute('title') || 'Google Maps');
@@ -466,7 +468,8 @@
             services: {
                 youtube: {
                     embedUrl: 'https://www.youtube.com/embed/{data-id}',
-                    thumbnailUrl: 'https://i3.ytimg.com/vi/{data-id}/hqdefault.jpg',
+                    // undefined (not '') so that iframemanager loads no image when thumbnails are off.
+                    thumbnailUrl: config.videoThumbnails === true ? 'https://i.ytimg.com/vi/{data-id}/hqdefault.jpg' : undefined,
                     iframe: {
                         allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen;',
                         'data-tdcc-consented': '1',
@@ -521,7 +524,6 @@
                 },
                 vimeo: {
                     embedUrl: 'https://player.vimeo.com/video/{data-id}',
-                    thumbnailUrl: 'https://vumbnail.com/{data-id}.jpg',
                     iframe: {
                         allow: 'autoplay; fullscreen; picture-in-picture;',
                         'data-tdcc-consented': '1',

@@ -257,6 +257,15 @@ final class IframeEnforcer
     /**
      * Render an Orest Bida iframemanager compliant placeholder DIV.
      */
+    /**
+     * Whether the site owner allows video thumbnails in consent placeholders (off by default).
+     */
+    private static function videoThumbnailsEnabled(): bool
+    {
+        $settings = Repository::getSettings();
+        return !empty($settings['advanced']['video_thumbnails']);
+    }
+
     private static function renderPlaceholderWrapper(
         string $attributesStr,
         string $serviceId,
@@ -290,12 +299,11 @@ final class IframeEnforcer
             $styleAttr = sprintf(' style="min-height: %s;"', esc_attr($hVal));
         }
 
-        // Determine thumbnail if available
+        // Thumbnail: only for YouTube and only when the site owner turned it on (advanced.video_thumbnails).
+        // The image comes from i.ytimg.com before consent, so the visitor's IP address reaches Google.
         $thumbnailAttr = '';
-        if ($serviceId === 'youtube' && !empty($id)) {
-            $thumbnailAttr = sprintf(' data-thumbnail="https://i3.ytimg.com/vi/%s/hqdefault.jpg"', esc_attr($id));
-        } elseif ($serviceId === 'vimeo' && !empty($id)) {
-            $thumbnailAttr = sprintf(' data-thumbnail="https://vumbnail.com/%s.jpg"', esc_attr($id));
+        if ($serviceId === 'youtube' && !empty($id) && self::videoThumbnailsEnabled()) {
+            $thumbnailAttr = sprintf(' data-thumbnail="https://i.ytimg.com/vi/%s/hqdefault.jpg"', esc_attr($id));
         }
 
         // Extract or default title if present

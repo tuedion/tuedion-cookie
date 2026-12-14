@@ -109,6 +109,7 @@ final class SettingsPage
             $settings['advanced']['script_blocking']    = !empty($_POST['script_blocking']);
             $settings['advanced']['iframe_blocking']    = !empty($_POST['iframe_blocking']);
             $settings['advanced']['reload_on_revoke']   = !empty($_POST['reload_on_revoke']);
+            $settings['advanced']['video_thumbnails']   = !empty($_POST['video_thumbnails']);
             $settings['advanced']['clean_on_uninstall'] = !empty($_POST['clean_on_uninstall']);
             $settings['advanced']['debug_mode']         = !empty($_POST['debug_mode']);
 
@@ -213,6 +214,7 @@ final class SettingsPage
         $scriptBlocking   = !empty($advanced['script_blocking']);
         $iframeBlocking   = !empty($advanced['iframe_blocking']);
         $reloadOnRevoke   = !empty($advanced['reload_on_revoke']);
+        $videoThumbnails  = !empty($advanced['video_thumbnails']);
         $cleanOnUninstall = !empty($advanced['clean_on_uninstall']);
         $debugMode        = !empty($advanced['debug_mode']);
 
@@ -805,6 +807,18 @@ final class SettingsPage
                                         <input type="checkbox" name="iframe_blocking" id="tdcc-iframe-blocking" value="1" <?php checked($iframeBlocking); ?>>
                                         <?php echo esc_html__('Enable Iframe & Video embed blocking (replaces YouTube, Vimeo, Google Maps with consent placeholders).', 'tuedion-cookie'); ?>
                                     </label>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row"><?php echo esc_html__('YouTube Thumbnails Before Consent', 'tuedion-cookie'); ?></th>
+                                <td>
+                                    <label for="tdcc-video-thumbnails">
+                                        <input type="checkbox" name="video_thumbnails" id="tdcc-video-thumbnails" value="1" <?php checked($videoThumbnails); ?>>
+                                        <?php echo esc_html__('Show the YouTube video thumbnail in the consent placeholder.', 'tuedion-cookie'); ?>
+                                    </label>
+                                    <p class="description">
+                                        <?php echo esc_html__('Off by default. When on, the visitor\'s browser loads the thumbnail image from i.ytimg.com (Google) before the visitor gives consent, so Google receives the visitor\'s IP address. Other embeds never show a thumbnail before consent.', 'tuedion-cookie'); ?>
+                                    </p>
                                 </td>
                             </tr>
                             <tr>

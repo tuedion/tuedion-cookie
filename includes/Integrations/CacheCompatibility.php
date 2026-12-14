@@ -46,6 +46,35 @@ final class CacheCompatibility
         'cc_cookie',
     ];
 
+    /**
+     * The exact entries that versions before 1.6.0 wrote into wp_rocket_settings (union of all releases).
+     * Used only to remove them again. Do not change: it must match what was written.
+     */
+    private const LEGACY_ROCKET_PATTERNS = [
+        'tuedion',
+        'tuedion-cookie',
+        'tuedion-cookie.bundle.min.js',
+        'tuedion-cookie.bundle.min.css',
+        'tuedion-cookie-bundle',
+        'cookieconsent',
+        'cookieconsent.umd.js',
+        'cookieconsent-vendor',
+        'iframemanager',
+        'iframemanager.js',
+        'iframemanager.css',
+        'iframemanager-vendor',
+        'tdcc-managed',
+        'tuedion-cookie-bootstrap',
+        'tuedion-cookie-event-bridge',
+        'tuedion-cookie-persistent-trigger',
+        'tuedion-cookie-public',
+        'tuedion-cookie-gcm',
+        'google-consent-mode.js',
+        'tuedionCookieConfig',
+        'tuedionGcmConfig',
+        'cc_cookie',
+    ];
+
     public static function register(): void
     {
         // 1. WP Rocket — Exclude from Delay JS (interaction delay), but allow Defer JS
@@ -87,9 +116,7 @@ final class CacheCompatibility
         add_action('tuedion_cookie_settings_saved', [self::class, 'purgeAllCaches']);
         add_action('tuedion_cookie_purge_cache', [self::class, 'purgeAllCaches']);
 
-        // Sync exclusions to WP Rocket DB option on activation and settings save
-        add_action('tuedion_cookie_settings_saved', [self::class, 'syncWpRocketExclusions']);
-        add_action('tuedion_cookie_activated', [self::class, 'syncWpRocketExclusions']);
+        // WP Rocket settings are never written: the rocket_* filters above apply the exclusions at runtime.
     }
 
     /**
@@ -135,55 +162,39 @@ final class CacheCompatibility
     }
 
     /**
-     * Write exclusion patterns directly to WP Rocket's database option.
-     * Ensures exclusions persist in page-cached HTML where PHP filters don't run.
+     * Remove the exclusion entries that versions before 1.6.0 wrote into WP Rocket's saved settings.
+     *
+     * Those versions merged LEGACY_ROCKET_PATTERNS into the delay_js_exclusions and exclude_js
+     * lists of the wp_rocket_settings option. The plugin now uses only the rocket_* filters, which
+     * change nothing in the database. This removes exact matches of the old entries; every other
+     * entry stays. Runs once from MigrationRunner (schema 1.0.2) and on a fresh install.
      */
-    public static function syncWpRocketExclusions(): void
+    public static function removeLegacyWpRocketExclusions(): void
     {
-        if (!defined('WP_ROCKET_VERSION')) {
-            return;
-        }
-
-        $rocketOptions = get_option('wp_rocket_settings', []);
+        $rocketOptions = get_option('wp_rocket_settings');
         if (!is_array($rocketOptions)) {
             return;
         }
 
         $dirty = false;
+        foreach (['delay_js_exclusions', 'exclude_js'] as $listKey) {
+            if (!isset($rocketOptions[$listKey]) || !is_array($rocketOptions[$listKey])) {
+                continue;
+            }
 
-        // Sync delay_js_exclusions
-        $delayExclusions = is_array($rocketOptions['delay_js_exclusions'] ?? null) ? $rocketOptions['delay_js_exclusions'] : [];
-        $originalCount = count($delayExclusions);
-        $delayExclusions = array_unique(array_merge($delayExclusions, self::EXCLUDED_PATTERNS));
-        if (count($delayExclusions) !== $originalCount) {
-            $rocketOptions['delay_js_exclusions'] = array_values($delayExclusions);
-            $dirty = true;
-        }
+            $kept = array_values(array_filter(
+                $rocketOptions[$listKey],
+                static fn(mixed $entry): bool => !in_array($entry, self::LEGACY_ROCKET_PATTERNS, true)
+            ));
 
-        // Ensure our patterns are NOT in exclude_defer_js (so WP Rocket allows defer)
-        $deferExclusions = is_array($rocketOptions['exclude_defer_js'] ?? null) ? $rocketOptions['exclude_defer_js'] : [];
-        $cleanedDefer = array_values(array_diff($deferExclusions, self::EXCLUDED_PATTERNS));
-        if (count($cleanedDefer) !== count($deferExclusions)) {
-            $rocketOptions['exclude_defer_js'] = $cleanedDefer;
-            $dirty = true;
-        }
-
-        // Sync exclude_js (minification)
-        $minifyExclusions = is_array($rocketOptions['exclude_js'] ?? null) ? $rocketOptions['exclude_js'] : [];
-        $originalMinifyCount = count($minifyExclusions);
-        $minifyExclusions = array_unique(array_merge($minifyExclusions, self::EXCLUDED_PATTERNS));
-        if (count($minifyExclusions) !== $originalMinifyCount) {
-            $rocketOptions['exclude_js'] = array_values($minifyExclusions);
-            $dirty = true;
+            if (count($kept) !== count($rocketOptions[$listKey])) {
+                $rocketOptions[$listKey] = $kept;
+                $dirty = true;
+            }
         }
 
         if ($dirty) {
             update_option('wp_rocket_settings', $rocketOptions);
-
-            // Clear WP Rocket cache so new exclusions take effect
-            if (function_exists('rocket_clean_domain')) {
-                rocket_clean_domain();
-            }
         }
     }
 

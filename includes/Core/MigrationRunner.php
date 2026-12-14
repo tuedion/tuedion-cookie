@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tuedion\CookieConsent\Core;
 
+use Tuedion\CookieConsent\Integrations\CacheCompatibility;
 use Tuedion\CookieConsent\Settings\Schema;
 use Tuedion\CookieConsent\Settings\Repository;
 
@@ -26,6 +27,8 @@ final class MigrationRunner
             Repository::initializeDefaults();
             add_option(Schema::SCHEMA_VERSION_OPTION, TUEDION_COOKIE_SCHEMA_VERSION, '', 'no');
             add_option('tuedion_cookie_activated_at', current_time('mysql'), '', 'no');
+            // A site may still hold entries from an old version that was deleted without its data.
+            CacheCompatibility::removeLegacyWpRocketExclusions();
         } else {
             self::checkAndMigrate();
         }
@@ -55,6 +58,11 @@ final class MigrationRunner
                 $settings['languages']['auto_detect'] = 'document';
                 Repository::updateSettings($settings);
             }
+        }
+
+        // 1.0.2 (plugin 1.6.0): stop writing WP Rocket settings and remove the entries older versions wrote.
+        if (version_compare($fromVersion, '1.0.2', '<')) {
+            CacheCompatibility::removeLegacyWpRocketExclusions();
         }
     }
 }

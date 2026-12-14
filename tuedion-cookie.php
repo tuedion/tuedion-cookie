@@ -27,7 +27,7 @@ define('TUEDION_COOKIE_VERSION', '1.6.0');
 define('TUEDION_COOKIE_FILE', __FILE__);
 define('TUEDION_COOKIE_PATH', plugin_dir_path(__FILE__));
 define('TUEDION_COOKIE_URL', plugin_dir_url(__FILE__));
-define('TUEDION_COOKIE_SCHEMA_VERSION', '1.0.1');
+define('TUEDION_COOKIE_SCHEMA_VERSION', '1.0.2');
 define('TUEDION_COOKIE_MIN_PHP', '8.2.0');
 define('TUEDION_COOKIE_MIN_WP', '6.9');
 

@@ -227,6 +227,8 @@ final class Frontend
         $config['loggingEnabled'] = $isLoggingEnabled;
         $config['disableModal'] = Profiler::isModalDisabled();
         $config['debug'] = Profiler::isDebugActive();
+        // Placeholder thumbnails are loaded from i.ytimg.com before consent, so they need an explicit opt-in.
+        $config['videoThumbnails'] = !empty($settings['advanced']['video_thumbnails']);
 
         $inlineScript = sprintf(
             'window.tuedionCookieConfig = %s;',

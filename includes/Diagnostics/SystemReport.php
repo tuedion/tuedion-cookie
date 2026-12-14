@@ -35,6 +35,7 @@ final class SystemReport
             'script_blocking'       => !empty($advanced['script_blocking']) ? 'Active (Deny-Before-Consent)' : 'Disabled',
             'iframe_blocking'       => !empty($advanced['iframe_blocking']) ? 'Active (Placeholder Mode)' : 'Disabled',
             'reload_on_revoke'      => !empty($advanced['reload_on_revoke']) ? 'Enabled' : 'Disabled',
+            'video_thumbnails'      => !empty($advanced['video_thumbnails']) ? 'Enabled (loads i.ytimg.com before consent)' : 'Disabled',
             'gcm_v2_status'         => !empty($gcm['enabled']) ? 'Enabled (Early Default in <head>)' : 'Disabled',
             'gcm_wait_for_update'   => sprintf('%d ms', (int) ($gcm['wait_for_update'] ?? 500)),
             'google_site_kit'       => $siteKit['active'] ? sprintf('Active (%s)%s', $siteKit['version'], $siteKit['has_duplicate_risk'] ? ' - DUPLICATE RISK' : '') : 'Not Installed',

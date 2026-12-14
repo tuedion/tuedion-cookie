@@ -52,12 +52,15 @@ You can use the shortcode `[tuedion_cookie_policy_link]` or add the attribute `d
 = Does it work with Google Tag Manager? =
 Yes. GTM integration is supported either by managing tags with Google Consent Mode v2 built-in checks, or by listening for the custom event `tuedion_consent_update`.
 
+= What happens to my data when I delete the plugin? =
+By default nothing is deleted: settings, scan results and the consent log table stay in the database. The consent log can be your record of when and how visitors gave consent, so the plugin does not remove it without an explicit choice. To delete everything on uninstall, turn on "Uninstall Cleanup" (Settings, "Advanced & Data Governance") before you delete the plugin. On multisite, each site follows its own setting.
+
 = Why does the plugin require WordPress 6.9 or later? =
 To block scripts and iframes that a theme or another plugin prints directly into the page, Tuedion Cookie filters the final page HTML. Since version 1.6.0 it does this only through the template enhancement output buffer that WordPress 6.9 added to core. The plugin no longer opens an output buffer of its own. On older WordPress versions this blocking could not work, so the plugin does not start there and shows a notice to administrators instead.
 
 == External services ==
 
-Tuedion Cookie runs on your own WordPress server. It contacts an external service only in the case listed under "Services this plugin connects to". It never sends visitor personal data to an external service.
+Tuedion Cookie runs on your own WordPress server. It contacts an external service only in the cases listed under "Services this plugin connects to". With the default settings, no visitor data goes to an external service before consent. Only the optional "YouTube Thumbnails Before Consent" setting changes this (see below).
 
 = Services this plugin connects to =
 
@@ -70,6 +73,13 @@ Tuedion Cookie runs on your own WordPress server. It contacts an external servic
   - Dataset source: https://github.com/jkwakman/Open-Cookie-Database
   - GitHub Terms of Service: https://docs.github.com/en/site-policy/github-terms/github-terms-of-service
   - GitHub Privacy Statement: https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
+
+* **YouTube thumbnail images** (Google LLC; i.ytimg.com), optional
+  - What it is used for: Shows the video's cover image inside the consent placeholder of a blocked YouTube embed.
+  - When it is used: Only when the site owner turns on "YouTube Thumbnails Before Consent" (Settings, "Advanced & Data Governance"). It is off by default. No other embed shows a thumbnail before consent.
+  - What data is sent: The visitor's browser requests the image `https://i.ytimg.com/vi/<video id>/hqdefault.jpg` before the visitor gives consent. Google receives the visitor's IP address, browser user agent and the page address (referrer), as with any image request.
+  - YouTube Terms of Service: https://www.youtube.com/t/terms
+  - Google Privacy Policy: https://policies.google.com/privacy
 
 = Cookie scanner requests =
 
@@ -101,7 +111,7 @@ The plugin contains a local catalogue of known third-party services: domain name
 * **Hotjar** (Hotjar Ltd, part of Contentsquare; hotjar.com), category: analytics.
   - Terms of Service: https://www.hotjar.com/legal/policies/terms-of-service/
   - Privacy Policy: https://www.hotjar.com/legal/policies/privacy/
-* **YouTube** (Google LLC; youtube.com) and **Vimeo** (Vimeo.com, Inc.; vimeo.com) embedded videos. The plugin replaces the embed with a local placeholder card. The video player loads only after the visitor clicks the consent button on the card.
+* **YouTube** (Google LLC; youtube.com) and **Vimeo** (Vimeo.com, Inc.; vimeo.com) embedded videos. The plugin replaces the embed with a local placeholder card. The video player loads only after the visitor clicks the consent button on the card. By default the card loads no image from YouTube or Vimeo; see "YouTube thumbnail images" above for the optional YouTube cover image.
   - YouTube Terms of Service: https://www.youtube.com/t/terms
   - Google Privacy Policy: https://policies.google.com/privacy
   - Vimeo Terms of Service: https://vimeo.com/terms
@@ -128,6 +138,8 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 == Changelog ==
 
 = 1.6.0 =
+* Privacy: Video placeholders no longer load thumbnails from third parties by default. Before this version every YouTube placeholder loaded its cover from i3.ytimg.com and every Vimeo placeholder from vumbnail.com before consent, so visitor IP addresses reached Google and the vumbnail.com operator. A new setting, "YouTube Thumbnails Before Consent" (off by default), shows the YouTube cover from i.ytimg.com. Vimeo thumbnails are removed.
+* WP Rocket: The plugin no longer writes its exclusion list into WP Rocket's saved settings (wp_rocket_settings). The rocket_delay_js_exclusions and rocket_exclude_js filters keep the plugin files out of delay and minification. A one-time upgrade step removes the 22 entries that earlier versions added; entries you added yourself stay. Earlier versions also removed matching entries from WP Rocket's "Excluded JavaScript Files" for defer; the upgrade cannot restore those, so check that list if you had added one of the plugin's own file names to it.
 * Libraries: Updated CookieConsent from 3.1.0 to 3.3.1 and IframeManager from 1.2.5 to 1.3.0. The plugin always runs CookieConsent in opt-in mode, so the opt-out change in CookieConsent 3.2.1 does not apply.
 * Fix: IframeManager 1.3 ignores a second run() call. The plugin now calls reset() before it runs IframeManager again for iframes added after page load (popups, AJAX content), so those iframes still get a consent placeholder.
 * Compatibility: Tested up to WordPress 7.2.

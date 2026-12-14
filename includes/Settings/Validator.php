@@ -253,6 +253,7 @@ final class Validator
                 'script_blocking'    => isset($settings['advanced']['script_blocking']) ? (bool) $settings['advanced']['script_blocking'] : true,
                 'iframe_blocking'    => isset($settings['advanced']['iframe_blocking']) ? (bool) $settings['advanced']['iframe_blocking'] : true,
                 'reload_on_revoke'   => !empty($settings['advanced']['reload_on_revoke']),
+                'video_thumbnails'   => !empty($settings['advanced']['video_thumbnails']),
             ];
         }
 

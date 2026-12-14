@@ -97,6 +97,8 @@ final class Defaults
                 'debug_mode'         => false,
                 'script_blocking'    => true,
                 'iframe_blocking'    => true,
+                // Off by default: a thumbnail is loaded from Google (i.ytimg.com) before consent.
+                'video_thumbnails'   => false,
                 'reload_on_revoke'   => true,
             ],
             'gcm'         => [
