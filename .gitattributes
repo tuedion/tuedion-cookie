@@ -4,7 +4,7 @@
 * text=auto eol=lf
 
 # WordPress.org release zip (git archive): leave out development files only.
-# THIRD-PARTY-NOTICES.md, LICENSE and the vendor LICENSE files must stay in the zip.
+# THIRD-PARTY-NOTICES.txt, LICENSE and the vendor LICENSE files must stay in the zip.
 # Paths start with "/" so that they match only at the repository root
 # (for example "/vendor" must not match assets/vendor).
 .git* export-ignore

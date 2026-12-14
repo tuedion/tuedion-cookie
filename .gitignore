@@ -23,8 +23,9 @@ yarn-error.log*
 # Composer dependencies (PHPCS tooling); the plugin itself has no Composer runtime code
 /vendor/
 
-# Local WordPress environment overrides
+# Local WordPress environment: override file and the release copy that wp-env mounts
 /.wp-env.override.json
+/dist/
 
 # Release zips built with "npm run zip"
 /tuedion-cookie*.zip

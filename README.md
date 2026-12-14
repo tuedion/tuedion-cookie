@@ -140,7 +140,7 @@ npm run zip            # writes tuedion-cookie.zip from the last commit (HEAD)
 ```
 
 - The bundles contain the CookieConsent and IframeManager release files from `assets/vendor/` byte for byte, plus the minified plugin files from `assets/public/`.
-- `npm run zip` uses `git archive`, so only committed files enter the zip. `.gitattributes` (`export-ignore`) leaves out development files: `README.md`, `package*.json`, `scripts/`, Composer and PHPCS files, and `.git*`. `THIRD-PARTY-NOTICES.md` and every `LICENSE` file stay in the zip.
+- `npm run zip` uses `git archive`, so only committed files enter the zip. `.gitattributes` (`export-ignore`) leaves out development files: `README.md`, `package*.json`, `scripts/`, Composer and PHPCS files, and `.git*`. `THIRD-PARTY-NOTICES.txt` and every `LICENSE` file stay in the zip.
 - The zip has a top-level `tuedion-cookie/` folder, as the WordPress.org plugin uploader expects.
 
 PHP checks (Composer, PHP 8.2 or later):
@@ -219,7 +219,7 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 * **Fix:** IframeManager 1.3 ignores a second run() call. The plugin now calls reset() before it runs IframeManager again for iframes added after page load (popups, AJAX content), so those iframes still get a consent placeholder.
 * **Compatibility:** Tested up to WordPress 7.2.
 * **Admin:** The About, Dashboard, Diagnostics and Wizard screens and the system report read the bundled library versions from one constant. The About screen now lists IframeManager.
-* **Licensing:** THIRD-PARTY-NOTICES.md now covers IframeManager, and its LICENSE file ships with the plugin.
+* **Licensing:** The third-party notices file is now THIRD-PARTY-NOTICES.txt (Plugin Check accepts no other markdown file in the plugin root). It now covers IframeManager, and its LICENSE file ships with the plugin.
 * **Fix:** The "theme switched" entry of the site change watcher recorded the previous theme name, because after_switch_theme passes the old theme. It now records the new theme.
 * **Compatibility:** The consent log CSV export passes the CSV escape character explicitly, as PHP 8.4 requires. The file now follows RFC 4180: a backslash in a value is an ordinary character.
 * **Standards:** The PHP code passes WordPress Coding Standards 3.4 (security, database, escaping, i18n and WordPress API rules; PSR-12 layout kept) and PHPCompatibilityWP for PHP 8.2 and later. Unused hook arguments were removed, and every remaining phpcs:ignore states its reason.
@@ -394,5 +394,5 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 - **Tuedion Cookie** is licensed under the [GNU General Public License v2.0 or later](LICENSE).
 - Powered by [Orest Bida's CookieConsent](https://github.com/orestbida/cookieconsent) (MIT License) and [IframeManager](https://github.com/orestbida/iframemanager) (MIT License).
 - Cookie definitions dataset provided by [Open Cookie Database](https://github.com/jkwakman/Open-Cookie-Database) by Jan Kwakman and contributors (Apache License 2.0).
-- Detailed third-party notices and full license texts available in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+- Detailed third-party notices and full license texts available in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 - Designed and maintained by [Tuedion](https://tuedion.com).
