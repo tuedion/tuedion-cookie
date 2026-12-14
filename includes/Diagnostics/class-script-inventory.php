@@ -89,14 +89,14 @@ final class Script_Inventory {
 			$queue = $wp_scripts->registered;
 		}
 
-		foreach ( $queue as $handle => $scriptObj ) {
-			$src       = is_object( $scriptObj ) && isset( $scriptObj->src ) ? (string) $scriptObj->src : '';
-			$handleStr = (string) $handle;
+		foreach ( $queue as $handle => $script_obj ) {
+			$src       = is_object( $script_obj ) && isset( $script_obj->src ) ? (string) $script_obj->src : '';
+			$handle_str = (string) $handle;
 
 			// 1. Core check
-			if ( in_array( $handleStr, self::CORE_HANDLES, true ) || str_contains( $src, '/wp-includes/js/' ) ) {
+			if ( in_array( $handle_str, self::CORE_HANDLES, true ) || str_contains( $src, '/wp-includes/js/' ) ) {
 				$core[] = array(
-					'handle' => $handleStr,
+					'handle' => $handle_str,
 					'src'    => $src,
 					'type'   => 'core',
 				);
@@ -104,10 +104,10 @@ final class Script_Inventory {
 			}
 
 			// 2. Recipe match check
-			$recipe = Recipe_Registry::findRecipeForScript( $handleStr, $src );
+			$recipe = Recipe_Registry::findRecipeForScript( $handle_str, $src );
 			if ( $recipe !== null ) {
 				$managed[] = array(
-					'handle'   => $handleStr,
+					'handle'   => $handle_str,
 					'src'      => $src,
 					'type'     => 'managed',
 					'recipe'   => $recipe['name'] ?? $recipe['id'],
@@ -117,18 +117,18 @@ final class Script_Inventory {
 			}
 
 			// 3. Check for unmanaged tracking patterns
-			$isKnownTracker = false;
-			$srcLower       = strtolower( $src );
+			$is_known_tracker = false;
+			$src_lower       = strtolower( $src );
 			foreach ( self::KNOWN_TRACKER_DOMAINS as $domain ) {
-				if ( str_contains( $srcLower, $domain ) ) {
-					$isKnownTracker = true;
+				if ( str_contains( $src_lower, $domain ) ) {
+					$is_known_tracker = true;
 					break;
 				}
 			}
 
-			if ( $isKnownTracker ) {
+			if ( $is_known_tracker ) {
 				$unmanaged[] = array(
-					'handle'             => $handleStr,
+					'handle'             => $handle_str,
 					'src'                => $src,
 					'type'               => 'unmanaged_tracker',
 					'risk'               => 'high',
@@ -139,7 +139,7 @@ final class Script_Inventory {
 
 			// 4. Standard functional theme/plugin script
 			$functional[] = array(
-				'handle' => $handleStr,
+				'handle' => $handle_str,
 				'src'    => $src,
 				'type'   => 'functional',
 			);

@@ -27,12 +27,12 @@ final class Cache_Inspector {
 	 * }
 	 */
 	public static function inspect(): array {
-		$activePlugins = array();
+		$active_plugins = array();
 		$hints         = array();
 
 		// 1. WP Rocket
 		if ( defined( 'WP_ROCKET_VERSION' ) || function_exists( 'rocket_clean_domain' ) ) {
-			$activePlugins[] = array(
+			$active_plugins[] = array(
 				'name'    => 'WP Rocket',
 				'status'  => 'Active & Hooked',
 				'version' => defined( 'WP_ROCKET_VERSION' ) ? WP_ROCKET_VERSION : 'detected',
@@ -42,7 +42,7 @@ final class Cache_Inspector {
 
 		// 2. LiteSpeed Cache
 		if ( defined( 'LSCWP_V' ) ) {
-			$activePlugins[] = array(
+			$active_plugins[] = array(
 				'name'    => 'LiteSpeed Cache',
 				'status'  => 'Active & Hooked',
 				'version' => (string) LSCWP_V,
@@ -52,7 +52,7 @@ final class Cache_Inspector {
 
 		// 3. Autoptimize
 		if ( defined( 'AUTOPTIMIZE_PLUGIN_VERSION' ) ) {
-			$activePlugins[] = array(
+			$active_plugins[] = array(
 				'name'    => 'Autoptimize',
 				'status'  => 'Active & Hooked',
 				'version' => (string) AUTOPTIMIZE_PLUGIN_VERSION,
@@ -62,7 +62,7 @@ final class Cache_Inspector {
 
 		// 4. SiteGround Optimizer
 		if ( defined( 'SiteGround_Optimizer\VERSION' ) ) {
-			$activePlugins[] = array(
+			$active_plugins[] = array(
 				'name'    => 'SiteGround Optimizer',
 				'status'  => 'Active & Hooked',
 				'version' => (string) \SiteGround_Optimizer\VERSION,
@@ -72,7 +72,7 @@ final class Cache_Inspector {
 
 		// 5. Perfmatters
 		if ( defined( 'PERFMATTERS_VERSION' ) ) {
-			$activePlugins[] = array(
+			$active_plugins[] = array(
 				'name'    => 'Perfmatters',
 				'status'  => 'Active & Hooked',
 				'version' => (string) PERFMATTERS_VERSION,
@@ -82,7 +82,7 @@ final class Cache_Inspector {
 
 		// 6. FlyingPress
 		if ( defined( 'FLYING_PRESS_VERSION' ) ) {
-			$activePlugins[] = array(
+			$active_plugins[] = array(
 				'name'    => 'FlyingPress',
 				'status'  => 'Active & Hooked',
 				'version' => (string) FLYING_PRESS_VERSION,
@@ -91,18 +91,18 @@ final class Cache_Inspector {
 		}
 
 		// 7. Check Cloudflare
-		$isCloudflare = isset( $_SERVER['HTTP_CF_RAY'] ) || isset( $_SERVER['HTTP_CF_CONNECTING_IP'] );
-		if ( $isCloudflare ) {
+		$is_cloudflare = isset( $_SERVER['HTTP_CF_RAY'] ) || isset( $_SERVER['HTTP_CF_CONNECTING_IP'] );
+		if ( $is_cloudflare ) {
 			$hints[] = __( 'Cloudflare CDN detected: Ensure Rocket Loader does not alter consent scripts. Tuedion Cookie applies data-cfasync="false" to all consent tags.', 'tuedion-cookie' );
 		}
 
-		if ( empty( $activePlugins ) ) {
+		if ( empty( $active_plugins ) ) {
 			$hints[] = __( 'No page caching plugins detected. Server-side caching or object caching may still be active.', 'tuedion-cookie' );
 		}
 
 		return array(
-			'active_caching_plugins' => $activePlugins,
-			'cloudflare_detected'    => $isCloudflare,
+			'active_caching_plugins' => $active_plugins,
+			'cloudflare_detected'    => $is_cloudflare,
 			'exclusions_summary'     => Cache_Compatibility::EXCLUDED_PATTERNS,
 			'hints'                  => $hints,
 		);

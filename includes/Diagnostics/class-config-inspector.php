@@ -45,28 +45,28 @@ final class Config_Inspector {
 		}
 
 		// Check if current language exists
-		$defaultLang = $config['language']['default'] ?? 'en';
-		if ( ! isset( $translations[ $defaultLang ] ) ) {
+		$default_lang = $config['language']['default'] ?? 'en';
+		if ( ! isset( $translations[ $default_lang ] ) ) {
 			/* translators: %s: Language code */
-			$issues[] = sprintf( __( 'The default language "%s" is not defined in translations.', 'tuedion-cookie' ), $defaultLang );
+			$issues[] = sprintf( __( 'The default language "%s" is not defined in translations.', 'tuedion-cookie' ), $default_lang );
 		}
 
 		// 3. AutoClear validation
-		$autoClearCount = 0;
-		foreach ( $categories as $catId => $catConfig ) {
-			if ( ! empty( $catConfig['autoClear']['cookies'] ) ) {
-				$autoClearCount += count( $catConfig['autoClear']['cookies'] );
+		$auto_clear_count = 0;
+		foreach ( $categories as $cat_id => $cat_config ) {
+			if ( ! empty( $cat_config['autoClear']['cookies'] ) ) {
+				$auto_clear_count += count( $cat_config['autoClear']['cookies'] );
 			}
 		}
 
-		$formattedJson = (string) wp_json_encode( $config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+		$formatted_json = (string) wp_json_encode( $config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
 
 		$summary = array(
 			'revision'                 => (int) ( $config['revision'] ?? 1 ),
-			'default_language'         => (string) $defaultLang,
+			'default_language'         => (string) $default_lang,
 			'languages_count'          => count( $translations ),
 			'categories_count'         => count( $categories ),
-			'autoclear_rules'          => $autoClearCount,
+			'autoclear_rules'          => $auto_clear_count,
 			'root_element'             => (string) ( $config['root'] ?? 'body' ),
 			'auto_show'                => ! empty( $config['autoShow'] ),
 			'disable_page_interaction' => ! empty( $config['disablePageInteraction'] ),
@@ -74,7 +74,7 @@ final class Config_Inspector {
 
 		return array(
 			'config'         => $config,
-			'formatted_json' => $formattedJson,
+			'formatted_json' => $formatted_json,
 			'is_valid'       => empty( $issues ),
 			'summary'        => $summary,
 			'issues'         => $issues,

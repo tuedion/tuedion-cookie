@@ -40,29 +40,29 @@ final class Support_Report_Exporter {
 	public static function compilePackage(): array {
 		$theme          = wp_get_theme();
 		$settings       = Repository::getSettings();
-		$maskedSettings = self::maskSensitiveValues( $settings );
+		$masked_settings = self::maskSensitiveValues( $settings );
 
-		$activePlugins = array();
+		$active_plugins = array();
 		if ( function_exists( 'get_plugins' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/plugin.php';
-			$allPlugins = get_plugins();
-			$activeList = (array) get_option( 'active_plugins', array() );
+			$all_plugins = get_plugins();
+			$active_list = (array) get_option( 'active_plugins', array() );
 
-			foreach ( $activeList as $pluginFile ) {
-				if ( isset( $allPlugins[ $pluginFile ] ) ) {
-					$activePlugins[] = array(
-						'name'    => $allPlugins[ $pluginFile ]['Name'] ?? $pluginFile,
-						'version' => $allPlugins[ $pluginFile ]['Version'] ?? 'unknown',
-						'file'    => $pluginFile,
+			foreach ( $active_list as $plugin_file ) {
+				if ( isset( $all_plugins[ $plugin_file ] ) ) {
+					$active_plugins[] = array(
+						'name'    => $all_plugins[ $plugin_file ]['Name'] ?? $plugin_file,
+						'version' => $all_plugins[ $plugin_file ]['Version'] ?? 'unknown',
+						'file'    => $plugin_file,
 					);
 				}
 			}
 		}
 
-		$configReport  = Config_Inspector::inspect();
-		$cacheReport   = Cache_Inspector::inspect();
-		$scriptReport  = Script_Inventory::getInventory();
-		$siteKitReport = Site_Kit_Detector::getDiagnostics();
+		$config_report  = Config_Inspector::inspect();
+		$cache_report   = Cache_Inspector::inspect();
+		$script_report  = Script_Inventory::getInventory();
+		$site_kit_report = Site_Kit_Detector::getDiagnostics();
 
 		return array(
 			'generator'      => 'Tuedion Cookie Support Exporter',
@@ -83,16 +83,16 @@ final class Support_Report_Exporter {
 				'version'  => $theme->get( 'Version' ),
 				'is_child' => $theme->parent() !== false,
 			),
-			'active_plugins' => $activePlugins,
-			'settings'       => $maskedSettings,
-			'config_summary' => $configReport['summary'],
-			'cache'          => $cacheReport,
-			'google_stack'   => $siteKitReport,
+			'active_plugins' => $active_plugins,
+			'settings'       => $masked_settings,
+			'config_summary' => $config_report['summary'],
+			'cache'          => $cache_report,
+			'google_stack'   => $site_kit_report,
 			'scripts'        => array(
-				'total_scanned' => $scriptReport['total'],
-				'managed_count' => count( $scriptReport['managed'] ),
-				'core_count'    => count( $scriptReport['core'] ),
-				'unmanaged'     => $scriptReport['unmanaged'],
+				'total_scanned' => $script_report['total'],
+				'managed_count' => count( $script_report['managed'] ),
+				'core_count'    => count( $script_report['core'] ),
+				'unmanaged'     => $script_report['unmanaged'],
 			),
 		);
 	}
@@ -107,17 +107,17 @@ final class Support_Report_Exporter {
 		if ( is_array( $data ) ) {
 			$cleaned = array();
 			foreach ( $data as $k => $v ) {
-				$keyLower    = strtolower( (string) $k );
-				$isSensitive = false;
+				$key_lower    = strtolower( (string) $k );
+				$is_sensitive = false;
 
 				foreach ( self::SENSITIVE_KEYS as $sensitive ) {
-					if ( str_contains( $keyLower, $sensitive ) ) {
-						$isSensitive = true;
+					if ( str_contains( $key_lower, $sensitive ) ) {
+						$is_sensitive = true;
 						break;
 					}
 				}
 
-				if ( $isSensitive && is_string( $v ) && $v !== '' ) {
+				if ( $is_sensitive && is_string( $v ) && $v !== '' ) {
 					$cleaned[ $k ] = '***MASKED***';
 				} else {
 					$cleaned[ $k ] = self::maskSensitiveValues( $v );

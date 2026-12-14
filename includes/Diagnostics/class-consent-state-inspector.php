@@ -36,35 +36,35 @@ final class Consent_State_Inspector {
 	 */
 	public static function inspect(): array {
 		$settings        = Repository::getSettings();
-		$currentRevision = (int) ( $settings['revision'] ?? 1 );
-		$cookieName      = isset( $settings['cookie']['name'] ) ? (string) $settings['cookie']['name'] : self::COOKIE_NAME;
+		$current_revision = (int) ( $settings['revision'] ?? 1 );
+		$cookie_name      = isset( $settings['cookie']['name'] ) ? (string) $settings['cookie']['name'] : self::COOKIE_NAME;
 
-		$rawCookie = isset( $_COOKIE[ $cookieName ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ $cookieName ] ) ) : '';
+		$raw_cookie = isset( $_COOKIE[ $cookie_name ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ $cookie_name ] ) ) : '';
 
-		$acceptedCategories = array();
-		$acceptedServices   = array();
-		$consentUuid        = '';
-		$cookieRevision     = 0;
+		$accepted_categories = array();
+		$accepted_services   = array();
+		$consent_uuid        = '';
+		$cookie_revision     = 0;
 
-		if ( $rawCookie !== '' ) {
-			$decoded = json_decode( stripslashes( $rawCookie ), true );
+		if ( $raw_cookie !== '' ) {
+			$decoded = json_decode( stripslashes( $raw_cookie ), true );
 			if ( is_array( $decoded ) ) {
-				$acceptedCategories = (array) ( $decoded['categories'] ?? array() );
-				$consentUuid        = (string) ( $decoded['consentId'] ?? '' );
-				$cookieRevision     = (int) ( $decoded['revision'] ?? 0 );
+				$accepted_categories = (array) ( $decoded['categories'] ?? array() );
+				$consent_uuid        = (string) ( $decoded['consentId'] ?? '' );
+				$cookie_revision     = (int) ( $decoded['revision'] ?? 0 );
 
 				// CookieConsent 3.x stores services as an object: category name to a list of service names.
-				$rawServices = $decoded['services'] ?? array();
-				if ( is_array( $rawServices ) ) {
-					foreach ( $rawServices as $catServices ) {
-						if ( is_array( $catServices ) ) {
-							foreach ( $catServices as $svc ) {
+				$raw_services = $decoded['services'] ?? array();
+				if ( is_array( $raw_services ) ) {
+					foreach ( $raw_services as $cat_services ) {
+						if ( is_array( $cat_services ) ) {
+							foreach ( $cat_services as $svc ) {
 								if ( is_string( $svc ) ) {
-									$acceptedServices[] = $svc;
+									$accepted_services[] = $svc;
 								}
 							}
-						} elseif ( is_string( $catServices ) ) {
-							$acceptedServices[] = $catServices;
+						} elseif ( is_string( $cat_services ) ) {
+							$accepted_services[] = $cat_services;
 						}
 					}
 				}
@@ -72,30 +72,30 @@ final class Consent_State_Inspector {
 		}
 
 		// Calculate GCM signal states
-		$gcmSettings = $settings['gcm'] ?? array();
-		$mapping     = Gcm_Mapping::getActiveMapping( $gcmSettings );
-		$gcmSignals  = array();
+		$gcm_settings = $settings['gcm'] ?? array();
+		$mapping     = Gcm_Mapping::getActiveMapping( $gcm_settings );
+		$gcm_signals  = array();
 
 		foreach ( Gcm_Mapping::ALL_SIGNALS as $signal ) {
 			$cat = $mapping[ $signal ] ?? 'marketing';
 			if ( $cat === 'necessary' ) {
-				$gcmSignals[ $signal ] = 'granted';
-			} elseif ( ! empty( $acceptedCategories ) && in_array( $cat, $acceptedCategories, true ) ) {
-				$gcmSignals[ $signal ] = 'granted';
+				$gcm_signals[ $signal ] = 'granted';
+			} elseif ( ! empty( $accepted_categories ) && in_array( $cat, $accepted_categories, true ) ) {
+				$gcm_signals[ $signal ] = 'granted';
 			} else {
-				$gcmSignals[ $signal ] = 'denied';
+				$gcm_signals[ $signal ] = 'denied';
 			}
 		}
 
 		return array(
-			'has_cookie'          => $rawCookie !== '',
-			'raw_cookie'          => $rawCookie,
-			'consent_uuid'        => $consentUuid,
-			'accepted_categories' => array_values( array_map( 'strval', $acceptedCategories ) ),
-			'accepted_services'   => array_values( array_map( 'strval', $acceptedServices ) ),
-			'revision'            => $cookieRevision,
-			'is_revision_current' => $rawCookie !== '' && ( $cookieRevision === $currentRevision ),
-			'gcm_signals'         => $gcmSignals,
+			'has_cookie'          => $raw_cookie !== '',
+			'raw_cookie'          => $raw_cookie,
+			'consent_uuid'        => $consent_uuid,
+			'accepted_categories' => array_values( array_map( 'strval', $accepted_categories ) ),
+			'accepted_services'   => array_values( array_map( 'strval', $accepted_services ) ),
+			'revision'            => $cookie_revision,
+			'is_revision_current' => $raw_cookie !== '' && ( $cookie_revision === $current_revision ),
+			'gcm_signals'         => $gcm_signals,
 		);
 	}
 }

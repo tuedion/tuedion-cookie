@@ -183,21 +183,21 @@ final class Profiler {
 	 */
 	public static function getSummary(): array {
 		$now       = microtime( true );
-		$elapsedMs = round( ( $now - ( self::$startTime ?: $now ) ) * 1000, 2 );
-		$peakMemMb = round( memory_get_peak_usage( true ) / 1048576, 2 );
+		$elapsed_ms = round( ( $now - ( self::$startTime ?: $now ) ) * 1000, 2 );
+		$peak_mem_mb = round( memory_get_peak_usage( true ) / 1048576, 2 );
 
-		$blockedCount = 0;
+		$blocked_count = 0;
 		foreach ( self::$scriptEvents as $ev ) {
 			if ( $ev['action'] === 'BLOCKED' ) {
-				++$blockedCount;
+				++$blocked_count;
 			}
 		}
 
 		return array(
-			'elapsed_ms'      => $elapsedMs,
-			'peak_memory_mb'  => $peakMemMb,
+			'elapsed_ms'      => $elapsed_ms,
+			'peak_memory_mb'  => $peak_mem_mb,
 			'scripts_total'   => count( self::$scriptEvents ),
-			'scripts_blocked' => $blockedCount,
+			'scripts_blocked' => $blocked_count,
 			'iframes_blocked' => count( self::$iframeEvents ),
 			'cache_plugins'   => Cache_Compatibility::getActiveCachePlugins(),
 			'isolation_flags' => array(
@@ -240,13 +240,13 @@ final class Profiler {
 	 */
 	public static function renderDebugOverlay(): void {
 		$summary      = self::getSummary();
-		$cachePlugins = ! empty( $summary['cache_plugins'] ) ? implode( ', ', $summary['cache_plugins'] ) : 'None Detected';
-		$jsonData     = wp_json_encode( $summary, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
+		$cache_plugins = ! empty( $summary['cache_plugins'] ) ? implode( ', ', $summary['cache_plugins'] ) : 'None Detected';
+		$json_data     = wp_json_encode( $summary, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
 
-		$serverHost       = isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : '';
-		$serverUri        = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
-		$currentUrl       = ( is_ssl() ? 'https://' : 'http://' ) . $serverHost . $serverUri;
-		$urlWithoutParams = strtok( $currentUrl, '?' ) ?: $currentUrl;
+		$server_host       = isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : '';
+		$server_uri        = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+		$current_url       = ( is_ssl() ? 'https://' : 'http://' ) . $server_host . $server_uri;
+		$url_without_params = strtok( $current_url, '?' ) ?: $current_url;
 
 		?>
 		<!-- TUEDION COOKIE PRO DIAGNOSTIC HUD -->
@@ -277,7 +277,7 @@ final class Profiler {
 				</div>
 
 				<div style="margin-bottom:12px;background:#090d16;padding:8px 10px;border-radius:6px;border:1px solid #1e293b;font-size:11px;">
-					<div style="color:#94a3b8;margin-bottom:2px;"><strong>Cache / Delayer:</strong> <?php echo esc_html( $cachePlugins ); ?></div>
+					<div style="color:#94a3b8;margin-bottom:2px;"><strong>Cache / Delayer:</strong> <?php echo esc_html( $cache_plugins ); ?></div>
 					<div style="color:#94a3b8;"><strong>Peak PHP Memory:</strong> <?php echo esc_html( (string) $summary['peak_memory_mb'] ); ?> MB</div>
 				</div>
 
@@ -285,22 +285,22 @@ final class Profiler {
 				<div style="margin-bottom:14px;">
 					<div style="color:#cbd5e1;font-weight:600;font-size:11px;margin-bottom:6px;text-transform:uppercase;">Surgical Isolation Toggles:</div>
 					<div style="display:flex;flex-wrap:wrap;gap:4px;">
-						<a href="<?php echo esc_url( add_query_arg( 'tdcc_disable_scripts', '1', $currentUrl ) ); ?>" style="display:inline-block;padding:4px 8px;border-radius:4px;background:<?php echo $summary['isolation_flags']['disable_scripts'] ? '#dc2626' : '#1e293b'; ?>;color:#fff;text-decoration:none;font-size:11px;border:1px solid #334155;">
+						<a href="<?php echo esc_url( add_query_arg( 'tdcc_disable_scripts', '1', $current_url ) ); ?>" style="display:inline-block;padding:4px 8px;border-radius:4px;background:<?php echo $summary['isolation_flags']['disable_scripts'] ? '#dc2626' : '#1e293b'; ?>;color:#fff;text-decoration:none;font-size:11px;border:1px solid #334155;">
 							<?php echo $summary['isolation_flags']['disable_scripts'] ? '✓ Scripts Disabled' : 'Disable Scripts'; ?>
 						</a>
-						<a href="<?php echo esc_url( add_query_arg( 'tdcc_disable_iframes', '1', $currentUrl ) ); ?>" style="display:inline-block;padding:4px 8px;border-radius:4px;background:<?php echo $summary['isolation_flags']['disable_iframes'] ? '#dc2626' : '#1e293b'; ?>;color:#fff;text-decoration:none;font-size:11px;border:1px solid #334155;">
+						<a href="<?php echo esc_url( add_query_arg( 'tdcc_disable_iframes', '1', $current_url ) ); ?>" style="display:inline-block;padding:4px 8px;border-radius:4px;background:<?php echo $summary['isolation_flags']['disable_iframes'] ? '#dc2626' : '#1e293b'; ?>;color:#fff;text-decoration:none;font-size:11px;border:1px solid #334155;">
 							<?php echo $summary['isolation_flags']['disable_iframes'] ? '✓ Iframes Disabled' : 'Disable Iframes'; ?>
 						</a>
-						<a href="<?php echo esc_url( add_query_arg( 'tdcc_disable_modal', '1', $currentUrl ) ); ?>" style="display:inline-block;padding:4px 8px;border-radius:4px;background:<?php echo $summary['isolation_flags']['disable_modal'] ? '#dc2626' : '#1e293b'; ?>;color:#fff;text-decoration:none;font-size:11px;border:1px solid #334155;">
+						<a href="<?php echo esc_url( add_query_arg( 'tdcc_disable_modal', '1', $current_url ) ); ?>" style="display:inline-block;padding:4px 8px;border-radius:4px;background:<?php echo $summary['isolation_flags']['disable_modal'] ? '#dc2626' : '#1e293b'; ?>;color:#fff;text-decoration:none;font-size:11px;border:1px solid #334155;">
 							<?php echo $summary['isolation_flags']['disable_modal'] ? '✓ Modal Disabled' : 'Disable Modal'; ?>
 						</a>
-						<a href="<?php echo esc_url( add_query_arg( 'tdcc_disable_gcm', '1', $currentUrl ) ); ?>" style="display:inline-block;padding:4px 8px;border-radius:4px;background:<?php echo $summary['isolation_flags']['disable_gcm'] ? '#dc2626' : '#1e293b'; ?>;color:#fff;text-decoration:none;font-size:11px;border:1px solid #334155;">
+						<a href="<?php echo esc_url( add_query_arg( 'tdcc_disable_gcm', '1', $current_url ) ); ?>" style="display:inline-block;padding:4px 8px;border-radius:4px;background:<?php echo $summary['isolation_flags']['disable_gcm'] ? '#dc2626' : '#1e293b'; ?>;color:#fff;text-decoration:none;font-size:11px;border:1px solid #334155;">
 							<?php echo $summary['isolation_flags']['disable_gcm'] ? '✓ GCM Disabled' : 'Disable GCM'; ?>
 						</a>
-						<a href="<?php echo esc_url( add_query_arg( 'tdcc_safe', '1', $currentUrl ) ); ?>" style="display:inline-block;padding:4px 8px;border-radius:4px;background:#7f1d1d;color:#fff;text-decoration:none;font-size:11px;border:1px solid #ef4444;">
+						<a href="<?php echo esc_url( add_query_arg( 'tdcc_safe', '1', $current_url ) ); ?>" style="display:inline-block;padding:4px 8px;border-radius:4px;background:#7f1d1d;color:#fff;text-decoration:none;font-size:11px;border:1px solid #ef4444;">
 							Bypass Plugin
 						</a>
-						<a href="<?php echo esc_url( $urlWithoutParams . '?tdcc_debug=1' ); ?>" style="display:inline-block;padding:4px 8px;border-radius:4px;background:#0369a1;color:#fff;text-decoration:none;font-size:11px;border:1px solid #0ea5e9;">
+						<a href="<?php echo esc_url( $url_without_params . '?tdcc_debug=1' ); ?>" style="display:inline-block;padding:4px 8px;border-radius:4px;background:#0369a1;color:#fff;text-decoration:none;font-size:11px;border:1px solid #0ea5e9;">
 							Reset URL
 						</a>
 					</div>
@@ -332,7 +332,7 @@ final class Profiler {
 			</div>
 		</div>
 		<?php
-		$telemetryJs = sprintf(
+		$telemetry_js = sprintf(
 			'(function() {
                 var summary = %s;
                 console.group("🛡️ [Tuedion Cookie Pro Telemetry]");
@@ -373,7 +373,7 @@ final class Profiler {
 		);
 
 		wp_print_inline_script_tag(
-			$telemetryJs,
+			$telemetry_js,
 			array(
 				'id'                      => 'tuedion-cookie-profiler-telemetry',
 				'data-cfasync'            => 'false',

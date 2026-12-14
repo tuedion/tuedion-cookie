@@ -24,9 +24,9 @@ final class Admin_Bar_Debugger {
 	/**
 	 * Add diagnostic nodes to admin bar.
 	 *
-	 * @param \WP_Admin_Bar $adminBar
+	 * @param \WP_Admin_Bar $admin_bar
 	 */
-	public static function addAdminBarMenu( \WP_Admin_Bar $adminBar ): void {
+	public static function addAdminBarMenu( \WP_Admin_Bar $admin_bar ): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
@@ -34,18 +34,18 @@ final class Admin_Bar_Debugger {
 		$consent = Consent_State_Inspector::inspect();
 		if ( $consent['has_cookie'] ) {
 			/* translators: %s: Comma-separated list of accepted categories */
-			$statusText = sprintf( __( 'Consent: %s', 'tuedion-cookie' ), implode( ', ', $consent['accepted_categories'] ) );
+			$status_text = sprintf( __( 'Consent: %s', 'tuedion-cookie' ), implode( ', ', $consent['accepted_categories'] ) );
 		} else {
-			$statusText = __( 'Consent: Not Set / Pending', 'tuedion-cookie' );
+			$status_text = __( 'Consent: Not Set / Pending', 'tuedion-cookie' );
 		}
 
-		$rootId = 'tuedion-cookie-debug';
+		$root_id = 'tuedion-cookie-debug';
 
 		// 1. Root Node
-		$adminBar->add_node(
+		$admin_bar->add_node(
 			array(
-				'id'    => $rootId,
-				'title' => '<span class="ab-icon dashicons dashicons-shield-alt" style="margin-top:2px;"></span> ' . esc_html( $statusText ),
+				'id'    => $root_id,
+				'title' => '<span class="ab-icon dashicons dashicons-shield-alt" style="margin-top:2px;"></span> ' . esc_html( $status_text ),
 				'href'  => admin_url( 'admin.php?page=tuedion-cookie-diagnostics' ),
 			)
 		);
@@ -53,12 +53,12 @@ final class Admin_Bar_Debugger {
 		// 2. Subnode: UUID
 		if ( $consent['has_cookie'] && ! empty( $consent['consent_uuid'] ) ) {
 			/* translators: %s: Truncated consent UUID */
-			$uuidTitle = sprintf( __( 'UUID: %s', 'tuedion-cookie' ), substr( $consent['consent_uuid'], 0, 16 ) . '...' );
-			$adminBar->add_node(
+			$uuid_title = sprintf( __( 'UUID: %s', 'tuedion-cookie' ), substr( $consent['consent_uuid'], 0, 16 ) . '...' );
+			$admin_bar->add_node(
 				array(
-					'parent' => $rootId,
-					'id'     => $rootId . '-uuid',
-					'title'  => $uuidTitle,
+					'parent' => $root_id,
+					'id'     => $root_id . '-uuid',
+					'title'  => $uuid_title,
 					'href'   => admin_url( 'admin.php?page=tuedion-cookie-logs&s=' . rawurlencode( $consent['consent_uuid'] ) ),
 				)
 			);
@@ -67,22 +67,22 @@ final class Admin_Bar_Debugger {
 		// 3. Subnode: Revision
 		if ( $consent['has_cookie'] ) {
 			/* translators: %d: Policy revision number */
-			$revTitle = sprintf( __( 'Policy Revision: v%d', 'tuedion-cookie' ), $consent['revision'] );
-			$adminBar->add_node(
+			$rev_title = sprintf( __( 'Policy Revision: v%d', 'tuedion-cookie' ), $consent['revision'] );
+			$admin_bar->add_node(
 				array(
-					'parent' => $rootId,
-					'id'     => $rootId . '-revision',
-					'title'  => $revTitle,
+					'parent' => $root_id,
+					'id'     => $root_id . '-revision',
+					'title'  => $rev_title,
 					'href'   => admin_url( 'admin.php?page=tuedion-cookie-diagnostics' ),
 				)
 			);
 		}
 
 		// 4. Subnode: Open Preferences
-		$adminBar->add_node(
+		$admin_bar->add_node(
 			array(
-				'parent' => $rootId,
-				'id'     => $rootId . '-open-pref',
+				'parent' => $root_id,
+				'id'     => $root_id . '-open-pref',
 				'title'  => __( 'Open Preferences Modal', 'tuedion-cookie' ),
 				'href'   => '#',
 				'meta'   => array(
@@ -92,10 +92,10 @@ final class Admin_Bar_Debugger {
 		);
 
 		// 5. Subnode: Reset Cookie
-		$adminBar->add_node(
+		$admin_bar->add_node(
 			array(
-				'parent' => $rootId,
-				'id'     => $rootId . '-reset',
+				'parent' => $root_id,
+				'id'     => $root_id . '-reset',
 				'title'  => __( 'Clear Consent Cookie & Reload', 'tuedion-cookie' ),
 				'href'   => '#',
 				'meta'   => array(
@@ -105,10 +105,10 @@ final class Admin_Bar_Debugger {
 		);
 
 		// 6. Subnode: Go to Diagnostics
-		$adminBar->add_node(
+		$admin_bar->add_node(
 			array(
-				'parent' => $rootId,
-				'id'     => $rootId . '-diagnostics',
+				'parent' => $root_id,
+				'id'     => $root_id . '-diagnostics',
 				'title'  => __( 'Go to Full Diagnostics & Report &rarr;', 'tuedion-cookie' ),
 				'href'   => admin_url( 'admin.php?page=tuedion-cookie-diagnostics' ),
 			)

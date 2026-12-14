@@ -22,9 +22,9 @@ final class System_Report {
 		$settings     = \Tuedion\CookieConsent\Settings\Repository::getSettings();
 		$advanced     = $settings['advanced'] ?? array();
 		$gcm          = $settings['gcm'] ?? array();
-		$cachePlugins = \Tuedion\CookieConsent\Integrations\Cache_Compatibility::getActiveCachePlugins();
+		$cache_plugins = \Tuedion\CookieConsent\Integrations\Cache_Compatibility::getActiveCachePlugins();
 		$recipes      = \Tuedion\CookieConsent\Integrations\Recipe_Registry::getAll();
-		$siteKit      = \Tuedion\CookieConsent\Integrations\Google\Site_Kit_Detector::getDiagnostics();
+		$site_kit      = \Tuedion\CookieConsent\Integrations\Google\Site_Kit_Detector::getDiagnostics();
 
 		return array(
 			'plugin_version'        => TUEDION_COOKIE_VERSION,
@@ -37,9 +37,9 @@ final class System_Report {
 			'video_thumbnails'      => ! empty( $advanced['video_thumbnails'] ) ? 'Enabled (loads i.ytimg.com before consent)' : 'Disabled',
 			'gcm_v2_status'         => ! empty( $gcm['enabled'] ) ? 'Enabled (Early Default in <head>)' : 'Disabled',
 			'gcm_wait_for_update'   => sprintf( '%d ms', (int) ( $gcm['wait_for_update'] ?? 500 ) ),
-			'google_site_kit'       => $siteKit['active'] ? sprintf( 'Active (%s)%s', $siteKit['version'], $siteKit['has_duplicate_risk'] ? ' - DUPLICATE RISK' : '' ) : 'Not Installed',
+			'google_site_kit'       => $site_kit['active'] ? sprintf( 'Active (%s)%s', $site_kit['version'], $site_kit['has_duplicate_risk'] ? ' - DUPLICATE RISK' : '' ) : 'Not Installed',
 			'registered_recipes'    => (string) count( $recipes ),
-			'detected_cache_layers' => ! empty( $cachePlugins ) ? implode( ', ', $cachePlugins ) : 'None detected',
+			'detected_cache_layers' => ! empty( $cache_plugins ) ? implode( ', ', $cache_plugins ) : 'None detected',
 			'php_version'           => PHP_VERSION,
 			'php_memory_limit'      => ini_get( 'memory_limit' ) ?: 'N/A',
 			'wordpress_version'     => get_bloginfo( 'version' ),
