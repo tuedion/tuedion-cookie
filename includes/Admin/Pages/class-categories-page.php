@@ -48,6 +48,11 @@ final class Categories_Page {
 			wp_send_json_error( array( 'message' => __( 'Invalid service preset identifier.', 'tuedion-cookie' ) ) );
 		}
 
+		// Serialize settings writes: a second request at the same time must not remove this change.
+		if ( ! Repository::lock_settings() ) {
+			wp_send_json_error( array( 'message' => __( 'The settings were changed by another request. Reload the page and try again.', 'tuedion-cookie' ) ) );
+		}
+
 		$all_recipes = Recipe_Registry::get_all();
 		$recipe      = $all_recipes[ $preset_key ] ?? null;
 
@@ -152,6 +157,11 @@ final class Categories_Page {
 		$svc_id = sanitize_key( (string) ( $_POST['service_id'] ?? '' ) );
 		if ( '' === $svc_id ) {
 			wp_send_json_error( array( 'message' => __( 'Invalid service identifier.', 'tuedion-cookie' ) ) );
+		}
+
+		// Serialize settings writes: a second request at the same time must not remove this change.
+		if ( ! Repository::lock_settings() ) {
+			wp_send_json_error( array( 'message' => __( 'The settings were changed by another request. Reload the page and try again.', 'tuedion-cookie' ) ) );
 		}
 
 		$settings          = Repository::get_settings();

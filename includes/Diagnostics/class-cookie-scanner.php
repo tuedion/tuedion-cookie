@@ -1876,6 +1876,11 @@ final class Cookie_Scanner {
 			wp_send_json_error( array( 'message' => __( 'Unauthorized permission.', 'tuedion-cookie' ) ), 403 );
 		}
 
+		// Serialize settings writes: a second request at the same time must not remove this change.
+		if ( ! Repository::lock_settings() ) {
+			wp_send_json_error( array( 'message' => __( 'The settings were changed by another request. Reload the page and try again.', 'tuedion-cookie' ) ) );
+		}
+
 		$synced_count = self::sync_detected_services_to_settings();
 		/* translators: %d: Number of synchronized services */
 		$sync_message = sprintf( __( '%d services synchronized to cookie preferences.', 'tuedion-cookie' ), $synced_count );

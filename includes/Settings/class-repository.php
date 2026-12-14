@@ -26,6 +26,72 @@ final class Repository {
 	private static ?array $cached_settings = null;
 
 	/**
+	 * Name of the settings lock. WP_Upgrader stores it as the option "tuedion_cookie_settings.lock".
+	 */
+	public const LOCK_NAME = 'tuedion_cookie_settings';
+
+	/**
+	 * A lock older than this many seconds is stale (its request ended without a release).
+	 */
+	private const LOCK_TIMEOUT = 30;
+
+	/**
+	 * True while this request holds the settings lock.
+	 *
+	 * @var bool
+	 */
+	private static bool $holds_lock = false;
+
+	/**
+	 * Take the settings lock before an admin AJAX request reads, changes and saves the settings.
+	 * Two such requests at the same time would otherwise both read the old settings, and the
+	 * second save would remove the change of the first. The request waits up to $wait_seconds
+	 * for a lock that another request holds. The lock is released at shutdown at the latest.
+	 * After the lock is taken, the next get_settings() reads the option from the database again.
+	 *
+	 * @param int $wait_seconds Longest wait for the lock, in seconds.
+	 * @return bool False when another request still holds the lock.
+	 */
+	public static function lock_settings( int $wait_seconds = 5 ): bool {
+		if ( self::$holds_lock ) {
+			return true;
+		}
+		if ( ! class_exists( 'WP_Upgrader' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+		}
+
+		$deadline = microtime( true ) + max( 0, $wait_seconds );
+		do {
+			if ( \WP_Upgrader::create_lock( self::LOCK_NAME, self::LOCK_TIMEOUT ) ) {
+				self::$holds_lock = true;
+				add_action( 'shutdown', array( self::class, 'unlock_settings' ) );
+
+				// Another request may have saved the settings while this one waited.
+				self::$cached_settings = null;
+				wp_cache_delete( Schema::OPTION_NAME, 'options' );
+				$alloptions = wp_load_alloptions();
+				if ( isset( $alloptions[ Schema::OPTION_NAME ] ) ) {
+					wp_cache_delete( 'alloptions', 'options' );
+				}
+				return true;
+			}
+			usleep( 200000 );
+		} while ( microtime( true ) < $deadline );
+
+		return false;
+	}
+
+	/**
+	 * Release the settings lock if this request holds it.
+	 */
+	public static function unlock_settings(): void {
+		if ( self::$holds_lock ) {
+			\WP_Upgrader::release_lock( self::LOCK_NAME );
+			self::$holds_lock = false;
+		}
+	}
+
+	/**
 	 * Get full stored settings array merged with defaults.
 	 *
 	 * @return array<string, mixed>
