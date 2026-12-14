@@ -1,5 +1,7 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Auto detect text files, store them with LF and check them out with LF.
+# eol=lf overrides core.autocrlf, so git archive never writes CRLF into a
+# release zip and PHPCS (Generic.Files.LineEndings) sees LF on Windows too.
+* text=auto eol=lf
 
 # WordPress.org release export-ignore rules
 .git* export-ignore
@@ -7,4 +9,3 @@ package.json export-ignore
 package-lock.json export-ignore
 scripts/ export-ignore
 *.md export-ignore
-
