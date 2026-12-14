@@ -240,9 +240,9 @@ final class Iframe_Enforcer {
 				}
 
 				$service_id = $parsed['service'];
-				$id        = $parsed['id'];
-				$params    = $parsed['params'];
-				$category  = $parsed['category'];
+				$id         = $parsed['id'];
+				$params     = $parsed['params'];
+				$category   = $parsed['category'];
 
 				Profiler::recordIframe( $src, $category, $service_id );
 

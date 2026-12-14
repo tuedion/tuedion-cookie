@@ -73,7 +73,7 @@ final class Recipe_Registry {
 	 * @return string
 	 */
 	public static function resolveServiceCategory( string $service_id, string $default_category ): string {
-		$settings           = Repository::getSettings();
+		$settings            = Repository::getSettings();
 		$configured_services = $settings['services'] ?? array();
 
 		if ( is_array( $configured_services ) ) {

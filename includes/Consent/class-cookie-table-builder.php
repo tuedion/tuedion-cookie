@@ -597,7 +597,7 @@ final class Cookie_Table_Builder {
 				$seen[ $name ] = true;
 				$dict          = self::COOKIE_DICTIONARY[ $name ] ?? null;
 				$desc          = $dict['desc'][ $lang ] ?? $dict['desc']['en'] ?? __( 'Essential system cookie.', 'tuedion-cookie' );
-				$dur_key        = $dict['duration'] ?? 'session';
+				$dur_key       = $dict['duration'] ?? 'session';
 				$body[]        = array(
 					'name'     => $name,
 					'domain'   => $current_domain,
@@ -610,7 +610,7 @@ final class Cookie_Table_Builder {
 			if ( defined( 'POLYLANG_VERSION' ) || function_exists( 'pll_current_language' ) ) {
 				$seen['pll_language'] = true;
 				$dict                 = self::COOKIE_DICTIONARY['pll_language'] ?? null;
-				$dur_key               = $dict['duration'] ?? '1y';
+				$dur_key              = $dict['duration'] ?? '1y';
 				$body[]               = array(
 					'name'     => 'pll_language',
 					'domain'   => $current_domain,
@@ -623,7 +623,7 @@ final class Cookie_Table_Builder {
 			if ( defined( 'ICL_SITEPRESS_VERSION' ) ) {
 				$seen['_icl_visitor_lang_js'] = true;
 				$dict                         = self::COOKIE_DICTIONARY['_icl_visitor_lang_js'] ?? null;
-				$dur_key                       = $dict['duration'] ?? '24h';
+				$dur_key                      = $dict['duration'] ?? '24h';
 				$body[]                       = array(
 					'name'     => '_icl_visitor_lang_js',
 					'domain'   => $current_domain,
@@ -636,7 +636,7 @@ final class Cookie_Table_Builder {
 		// ---------------------------------------------------------------------
 		// 2. CONFIGURED TRACKING SERVICES ($settings['services'])
 		// ---------------------------------------------------------------------
-		$settings           = Repository::getSettings();
+		$settings            = Repository::getSettings();
 		$configured_services = (array) ( $settings['services'] ?? array() );
 
 		foreach ( $configured_services as $svc ) {
@@ -651,7 +651,7 @@ final class Cookie_Table_Builder {
 				continue;
 			}
 
-			$svc_id  = (string) ( $svc['id'] ?? '' );
+			$svc_id = (string) ( $svc['id'] ?? '' );
 			$recipe = Recipe_Registry::get( $svc_id );
 
 			// Determine cookies to declare for this service
@@ -678,14 +678,14 @@ final class Cookie_Table_Builder {
 				// Lookup in multilingual dictionary
 				$dict = self::COOKIE_DICTIONARY[ $clean_name ] ?? null;
 				if ( $dict !== null ) {
-					$desc   = $dict['desc'][ $lang ] ?? $dict['desc']['en'] ?? '';
-					$domain = $dict['domain_type'] === 'current' ? $current_domain : $dict['domain_type'];
+					$desc    = $dict['desc'][ $lang ] ?? $dict['desc']['en'] ?? '';
+					$domain  = $dict['domain_type'] === 'current' ? $current_domain : $dict['domain_type'];
 					$dur_key = $dict['duration'] ?? '1y';
 				} else {
 					/* translators: %s: Service name or identifier */
 					$fallback_desc = sprintf( __( 'Cookie used by %s.', 'tuedion-cookie' ), $svc['label'] ?? $svc_id );
-					$desc         = (string) ( $recipe['description'] ?? $fallback_desc );
-					$domain       = $current_domain;
+					$desc          = (string) ( $recipe['description'] ?? $fallback_desc );
+					$domain        = $current_domain;
 					$dur_key       = (string) ( $recipe['duration'] ?? '1y' );
 				}
 
@@ -731,12 +731,12 @@ final class Cookie_Table_Builder {
 			// Check dictionary for translated description first
 			$dict = self::COOKIE_DICTIONARY[ $name ] ?? null;
 			if ( $dict !== null ) {
-				$desc   = $dict['desc'][ $lang ] ?? $dict['desc']['en'] ?? '';
-				$domain = $dict['domain_type'] === 'current' ? $current_domain : $dict['domain_type'];
+				$desc    = $dict['desc'][ $lang ] ?? $dict['desc']['en'] ?? '';
+				$domain  = $dict['domain_type'] === 'current' ? $current_domain : $dict['domain_type'];
 				$dur_key = $dict['duration'] ?? 'session';
 			} else {
-				$desc   = (string) ( $dc['description'] ?? __( 'Detected tracking cookie.', 'tuedion-cookie' ) );
-				$domain = (string) ( $dc['domain'] ?? $current_domain );
+				$desc    = (string) ( $dc['description'] ?? __( 'Detected tracking cookie.', 'tuedion-cookie' ) );
+				$domain  = (string) ( $dc['domain'] ?? $current_domain );
 				$dur_key = (string) ( $dc['duration'] ?? 'session' );
 			}
 

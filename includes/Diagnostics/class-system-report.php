@@ -18,12 +18,12 @@ final class System_Report {
 	 * @return array<string, string|bool|int>
 	 */
 	public static function compile(): array {
-		$theme        = wp_get_theme();
-		$settings     = \Tuedion\CookieConsent\Settings\Repository::getSettings();
-		$advanced     = $settings['advanced'] ?? array();
-		$gcm          = $settings['gcm'] ?? array();
+		$theme         = wp_get_theme();
+		$settings      = \Tuedion\CookieConsent\Settings\Repository::getSettings();
+		$advanced      = $settings['advanced'] ?? array();
+		$gcm           = $settings['gcm'] ?? array();
 		$cache_plugins = \Tuedion\CookieConsent\Integrations\Cache_Compatibility::getActiveCachePlugins();
-		$recipes      = \Tuedion\CookieConsent\Integrations\Recipe_Registry::getAll();
+		$recipes       = \Tuedion\CookieConsent\Integrations\Recipe_Registry::getAll();
 		$site_kit      = \Tuedion\CookieConsent\Integrations\Google\Site_Kit_Detector::getDiagnostics();
 
 		return array(

@@ -264,7 +264,7 @@ final class Privacy_Tools {
 			'tuedion_cookie_table'
 		);
 
-		$lang  = ! empty( $atts['lang'] ) ? sanitize_key( (string) $atts['lang'] ) : Language_Resolver::getCurrentLanguage();
+		$lang   = ! empty( $atts['lang'] ) ? sanitize_key( (string) $atts['lang'] ) : Language_Resolver::getCurrentLanguage();
 		$cat_id = sanitize_key( (string) $atts['category'] );
 
 		$table = Cookie_Table_Builder::build( $cat_id, $lang );

@@ -28,7 +28,7 @@ final class Cache_Inspector {
 	 */
 	public static function inspect(): array {
 		$active_plugins = array();
-		$hints         = array();
+		$hints          = array();
 
 		// 1. WP Rocket
 		if ( defined( 'WP_ROCKET_VERSION' ) || function_exists( 'rocket_clean_domain' ) ) {
@@ -37,7 +37,7 @@ final class Cache_Inspector {
 				'status'  => 'Active & Hooked',
 				'version' => defined( 'WP_ROCKET_VERSION' ) ? WP_ROCKET_VERSION : 'detected',
 			);
-			$hints[]         = __( 'WP Rocket is active: Tuedion Cookie has hooked rocket_delay_js_exclusions and rocket_exclude_defer_js automatically.', 'tuedion-cookie' );
+			$hints[]          = __( 'WP Rocket is active: Tuedion Cookie has hooked rocket_delay_js_exclusions and rocket_exclude_defer_js automatically.', 'tuedion-cookie' );
 		}
 
 		// 2. LiteSpeed Cache
@@ -47,7 +47,7 @@ final class Cache_Inspector {
 				'status'  => 'Active & Hooked',
 				'version' => (string) LSCWP_V,
 			);
-			$hints[]         = __( 'LiteSpeed Cache is active: Automatic JS deferral and delay exclusions are registered.', 'tuedion-cookie' );
+			$hints[]          = __( 'LiteSpeed Cache is active: Automatic JS deferral and delay exclusions are registered.', 'tuedion-cookie' );
 		}
 
 		// 3. Autoptimize
@@ -57,7 +57,7 @@ final class Cache_Inspector {
 				'status'  => 'Active & Hooked',
 				'version' => (string) AUTOPTIMIZE_PLUGIN_VERSION,
 			);
-			$hints[]         = __( 'Autoptimize is active: Script exclude filter autoptimize_filter_js_exclude is hooked.', 'tuedion-cookie' );
+			$hints[]          = __( 'Autoptimize is active: Script exclude filter autoptimize_filter_js_exclude is hooked.', 'tuedion-cookie' );
 		}
 
 		// 4. SiteGround Optimizer
@@ -67,7 +67,7 @@ final class Cache_Inspector {
 				'status'  => 'Active & Hooked',
 				'version' => (string) \SiteGround_Optimizer\VERSION,
 			);
-			$hints[]         = __( 'SiteGround Optimizer is active: JS combine and minify exclusions are hooked.', 'tuedion-cookie' );
+			$hints[]          = __( 'SiteGround Optimizer is active: JS combine and minify exclusions are hooked.', 'tuedion-cookie' );
 		}
 
 		// 5. Perfmatters
@@ -77,7 +77,7 @@ final class Cache_Inspector {
 				'status'  => 'Active & Hooked',
 				'version' => (string) PERFMATTERS_VERSION,
 			);
-			$hints[]         = __( 'Perfmatters is active: Delay and Defer JS filters are hooked.', 'tuedion-cookie' );
+			$hints[]          = __( 'Perfmatters is active: Delay and Defer JS filters are hooked.', 'tuedion-cookie' );
 		}
 
 		// 6. FlyingPress
@@ -87,7 +87,7 @@ final class Cache_Inspector {
 				'status'  => 'Active & Hooked',
 				'version' => (string) FLYING_PRESS_VERSION,
 			);
-			$hints[]         = __( 'FlyingPress is active: Delay/defer exclusions are registered.', 'tuedion-cookie' );
+			$hints[]          = __( 'FlyingPress is active: Delay/defer exclusions are registered.', 'tuedion-cookie' );
 		}
 
 		// 7. Check Cloudflare

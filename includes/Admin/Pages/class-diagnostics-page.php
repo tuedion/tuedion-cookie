@@ -323,7 +323,7 @@ final class Diagnostics_Page {
 						<tbody>
 							<?php foreach ( Gcm_Mapping::ALL_SIGNALS as $sig ) : ?>
 								<?php
-								$cat       = $gcm_mapping[ $sig ] ?? 'marketing';
+								$cat        = $gcm_mapping[ $sig ] ?? 'marketing';
 								$is_granted = ( $sig === 'security_storage' || $cat === 'necessary' );
 								?>
 								<tr>

@@ -55,7 +55,7 @@ final class Repository {
 			}
 		}
 
-		$defaults         = Defaults::get();
+		$defaults          = Defaults::get();
 		$stored_categories = isset( $stored['categories'] ) && is_array( $stored['categories'] ) ? array_values( $stored['categories'] ) : null;
 		$stored_services   = isset( $stored['services'] ) && is_array( $stored['services'] ) ? array_values( $stored['services'] ) : null;
 
@@ -104,7 +104,7 @@ final class Repository {
 			unset( $svc );
 		}
 
-		$updated              = update_option( Schema::OPTION_NAME, $settings );
+		$updated               = update_option( Schema::OPTION_NAME, $settings );
 		self::$cached_settings = null;
 		Compiler::clearCache();
 

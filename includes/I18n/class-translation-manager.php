@@ -115,7 +115,7 @@ final class Translation_Manager {
 	public static function exportToJson( ?string $specific_lang = null ): string {
 		$settings   = Repository::getSettings();
 		$categories = $settings['categories'] ?? array();
-		$all_packs   = Language_Packs::getAll( $categories );
+		$all_packs  = Language_Packs::getAll( $categories );
 
 		// Merge custom translations if present (cleanse static cookieTable first)
 		$custom = get_option( self::CUSTOM_TRANSLATIONS_OPTION, array() );

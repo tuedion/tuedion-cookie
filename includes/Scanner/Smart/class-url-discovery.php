@@ -132,7 +132,7 @@ final class Url_Discovery {
 					}
 				}
 
-				$followed = 0;
+				$followed  = 0;
 				$home_host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
 				foreach ( $sub_sitemaps as $sub_url ) {
 					if ( $followed >= self::MAX_SUB_SITEMAPS ) {

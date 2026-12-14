@@ -36,21 +36,21 @@ final class Content_Sampler {
 	): array {
 		// Normalize if the first argument is an options array with targets, strategy or sample size keys.
 		if ( isset( $target_types['targets'] ) || isset( $target_types['strategy'] ) || isset( $target_types['sample_size'] ) || isset( $target_types['sample_limit'] ) ) {
-			$strategy    = (string) ( $target_types['strategy'] ?? $strategy );
+			$strategy     = (string) ( $target_types['strategy'] ?? $strategy );
 			$sample_limit = (int) ( $target_types['sample_size'] ?? $target_types['sample_limit'] ?? $sample_limit );
-			$param       = (string) ( $target_types['param'] ?? $param );
+			$param        = (string) ( $target_types['param'] ?? $param );
 			$target_types = (array) ( $target_types['targets'] ?? array( 'home', 'page', 'post' ) );
 		}
 
 		// Ensure all target types are flat strings
 		$target_types = array_values( array_filter( array_map( 'strval', $target_types ), static fn( $t ) => $t !== '' ) );
 
-		$results  = array();
+		$results   = array();
 		$seen_urls = array();
 
 		// 1. Home Page is ALWAYS priority #1
 		$home_url                     = home_url( '/?' . $param );
-		$results[]                   = array(
+		$results[]                    = array(
 			'key'     => 'home',
 			'label'   => __( 'Front Page / Home', 'tuedion-cookie' ),
 			'url'     => $home_url,
@@ -63,7 +63,7 @@ final class Content_Sampler {
 		}
 
 		$remaining_slots = $sample_limit - 1;
-		$front_page_id    = (int) get_option( 'page_on_front' );
+		$front_page_id   = (int) get_option( 'page_on_front' );
 
 		// Orderby / Order configuration
 		$orderby = match ( $strategy ) {
@@ -98,8 +98,8 @@ final class Content_Sampler {
 					$shop_url = (string) get_permalink( $shop_id );
 					if ( $shop_url !== '' && ! isset( $seen_urls[ $shop_url ] ) ) {
 						$seen_urls[ $shop_url ] = true;
-						$sep                  = str_contains( $shop_url, '?' ) ? '&' : '?';
-						$results[]            = array(
+						$sep                    = str_contains( $shop_url, '?' ) ? '&' : '?';
+						$results[]              = array(
 							'key'     => 'product_shop',
 							'label'   => __( 'WooCommerce Shop', 'tuedion-cookie' ),
 							'url'     => $shop_url . $sep . $param,
@@ -124,7 +124,7 @@ final class Content_Sampler {
 				'no_found_rows'  => true,
 			);
 
-			$posts     = get_posts( $query_args );
+			$posts      = get_posts( $query_args );
 			$cpt_obj    = get_post_type_object( $type_slug );
 			$type_label = $cpt_obj ? ( $cpt_obj->labels->singular_name ?? $cpt_obj->label ) : ucfirst( $type_slug );
 
@@ -142,7 +142,7 @@ final class Content_Sampler {
 				}
 
 				$seen_urls[ $permalink ] = true;
-				$sep                    = str_contains( $permalink, '?' ) ? '&' : '?';
+				$sep                     = str_contains( $permalink, '?' ) ? '&' : '?';
 
 				$results[] = array(
 					'key'     => $type_slug,

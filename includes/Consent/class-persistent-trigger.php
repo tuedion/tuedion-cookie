@@ -65,17 +65,17 @@ final class Persistent_Trigger {
 			return;
 		}
 
-		$mode             = (string) ( $trigger['mode'] ?? 'both' );
-		$pos              = (string) ( $trigger['position'] ?? 'bottom-left' );
+		$mode              = (string) ( $trigger['mode'] ?? 'both' );
+		$pos               = (string) ( $trigger['position'] ?? 'bottom-left' );
 		$mobile_pos        = (string) ( $trigger['mobile_position'] ?? 'bottom-left' );
 		$offset_x          = (int) ( $trigger['offset_x'] ?? 20 );
 		$offset_y          = (int) ( $trigger['offset_y'] ?? 20 );
-		$mob_offset_x       = (int) ( $trigger['mobile_offset_x'] ?? 16 );
-		$mob_offset_y       = (int) ( $trigger['mobile_offset_y'] ?? 16 );
+		$mob_offset_x      = (int) ( $trigger['mobile_offset_x'] ?? 16 );
+		$mob_offset_y      = (int) ( $trigger['mobile_offset_y'] ?? 16 );
 		$visibility_policy = (string) ( $trigger['visibility_policy'] ?? 'after_choice' );
 
 		// Resolve label based on current locale across 9 languages
-		$lang          = Language_Resolver::getCurrentLanguage();
+		$lang           = Language_Resolver::getCurrentLanguage();
 		$trigger_labels = array(
 			'en' => 'Cookie Preferences',
 			'tr' => 'Çerez Tercihleri',

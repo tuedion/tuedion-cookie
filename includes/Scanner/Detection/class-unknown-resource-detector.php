@@ -52,7 +52,7 @@ final class Unknown_Resource_Detector {
 
 		if ( $domain === '' ) {
 			$parsed_host = (string) wp_parse_url( $identifier, PHP_URL_HOST );
-			$domain     = $parsed_host !== '' ? strtolower( $parsed_host ) : $home_host;
+			$domain      = $parsed_host !== '' ? strtolower( $parsed_host ) : $home_host;
 		} else {
 			$domain = strtolower( $domain );
 		}
@@ -122,7 +122,7 @@ final class Unknown_Resource_Detector {
 			$type       = (string) ( $cand['type'] ?? self::TYPE_SCRIPT );
 			$identifier = (string) ( $cand['url'] ?? $cand['name'] ?? '' );
 			$domain     = (string) ( $cand['domain'] ?? '' );
-			$source_url  = (string) ( $cand['source_url'] ?? '' );
+			$source_url = (string) ( $cand['source_url'] ?? '' );
 
 			$res = $this->inspectAndRecord( $type, $identifier, $source_url, $domain );
 			if ( $res !== null ) {

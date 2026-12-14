@@ -24,7 +24,7 @@ final class Dashboard_Page {
 		$categories = $settings['categories'] ?? array();
 		$services   = $settings['services'] ?? array();
 
-		$status_labels       = array(
+		$status_labels        = array(
 			Schema::STATUS_ENABLED  => __( 'Active (Publish)', 'tuedion-cookie' ),
 			Schema::STATUS_DRAFT    => __( 'Draft (Preview Only)', 'tuedion-cookie' ),
 			Schema::STATUS_DISABLED => __( 'Disabled', 'tuedion-cookie' ),

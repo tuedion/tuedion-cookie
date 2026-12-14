@@ -48,9 +48,9 @@ final class Consent_Mode_V2 {
 			return;
 		}
 
-		$settings    = Repository::getSettings();
+		$settings     = Repository::getSettings();
 		$gcm_settings = $settings['gcm'] ?? Defaults::get()['gcm'];
-		$mapping     = Gcm_Mapping::getActiveMapping( $gcm_settings );
+		$mapping      = Gcm_Mapping::getActiveMapping( $gcm_settings );
 
 		// Check if visitor already has a valid consent cookie from a previous session (Early Restore)
 		$cookie_name      = isset( $settings['cookie']['name'] ) ? (string) $settings['cookie']['name'] : 'cc_cookie';
@@ -68,12 +68,12 @@ final class Consent_Mode_V2 {
 		}
 
 		// Wait for update timeout (default 500ms)
-		$wait_for_update                    = max( 100, min( 5000, (int) ( $gcm_settings['wait_for_update'] ?? 500 ) ) );
+		$wait_for_update                   = max( 100, min( 5000, (int) ( $gcm_settings['wait_for_update'] ?? 500 ) ) );
 		$default_states['wait_for_update'] = $wait_for_update;
 
 		$ads_data_redaction = ! empty( $gcm_settings['ads_data_redaction'] );
-		$url_passthrough   = ! empty( $gcm_settings['url_passthrough'] );
-		$debug_mode        = ! empty( $settings['advanced']['debug_mode'] );
+		$url_passthrough    = ! empty( $gcm_settings['url_passthrough'] );
+		$debug_mode         = ! empty( $settings['advanced']['debug_mode'] );
 
 		$client_config = array(
 			'enabled'          => true,
@@ -86,9 +86,9 @@ final class Consent_Mode_V2 {
 		);
 
 		// Format early inline JavaScript
-		$json_states        = (string) wp_json_encode( $default_states, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
-		$json_config        = (string) wp_json_encode( $client_config, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
-		$json_mapping       = (string) wp_json_encode( $mapping, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
+		$json_states         = (string) wp_json_encode( $default_states, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
+		$json_config         = (string) wp_json_encode( $client_config, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
+		$json_mapping        = (string) wp_json_encode( $mapping, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
 		$escaped_cookie_name = esc_js( $cookie_name );
 
 		$inline_js  = "window.dataLayer = window.dataLayer || [];\n";

@@ -57,7 +57,7 @@ final class Forms_Adapter {
 	 * Inspect if CAPTCHA recipes are configured under a non-necessary category.
 	 */
 	public static function isCaptchaConsentRequired(): bool {
-		$recipes     = Recipe_Registry::getAll();
+		$recipes      = Recipe_Registry::getAll();
 		$captcha_keys = array( 'google-recaptcha', 'hcaptcha', 'cloudflare-turnstile' );
 
 		foreach ( $captcha_keys as $key ) {

@@ -43,7 +43,7 @@ final class Consent_Logs_Page {
 			}
 		}
 
-		$notice     = null;
+		$notice      = null;
 		$notice_type = 'success';
 
 		// Handle Manual Purge
@@ -54,7 +54,7 @@ final class Consent_Logs_Page {
 
 		// Filtering & Pagination
 		$page     = max( 1, isset( $_GET['paged'] ) ? absint( wp_unslash( $_GET['paged'] ) ) : 1 );
-		$per_page  = 25;
+		$per_page = 25;
 		$search   = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
 		$action   = isset( $_GET['action_filter'] ) ? sanitize_key( wp_unslash( $_GET['action_filter'] ) ) : '';
 		$revision = isset( $_GET['rev_filter'] ) && $_GET['rev_filter'] !== '' ? absint( wp_unslash( $_GET['rev_filter'] ) ) : null;
@@ -69,13 +69,13 @@ final class Consent_Logs_Page {
 			)
 		);
 
-		$items      = $query_result['items'];
-		$total      = $query_result['total'];
+		$items       = $query_result['items'];
+		$total       = $query_result['total'];
 		$total_pages = (int) ceil( $total / $per_page );
 
-		$stats            = Log_Cleaner::getLogStats();
+		$stats              = Log_Cleaner::getLogStats();
 		$is_logging_enabled = Consent_Logger::isLoggingEnabled();
-		$export_nonce      = wp_create_nonce( 'tdcc_export_logs_csv_nonce' );
+		$export_nonce       = wp_create_nonce( 'tdcc_export_logs_csv_nonce' );
 		?>
 		<div class="wrap tdcc-admin-wrap">
 			<header class="tdcc-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">

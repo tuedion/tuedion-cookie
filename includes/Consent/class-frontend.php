@@ -61,10 +61,10 @@ final class Frontend {
 		}
 
 		$settings = Repository::getSettings();
-		$is_debug  = ! empty( $settings['advanced']['debug_mode'] ) || ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG );
+		$is_debug = ! empty( $settings['advanced']['debug_mode'] ) || ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG );
 
 		// Theme dynamic CSS variables
-		$theme    = (array) ( $settings['theme'] ?? Defaults::get()['theme'] );
+		$theme     = (array) ( $settings['theme'] ?? Defaults::get()['theme'] );
 		$theme_css = Theme_Manager::generateCss( $theme );
 
 		// Native script loading strategy (always available: the plugin requires WordPress 6.9+)
@@ -218,7 +218,7 @@ final class Frontend {
 
 		// 8. Compile and inject deterministic runtime configuration
 		$config                   = Compiler::compile();
-		$is_logging_enabled         = ! empty( $settings['logging']['enabled'] );
+		$is_logging_enabled       = ! empty( $settings['logging']['enabled'] );
 		$config['ajaxUrl']        = admin_url( 'admin-ajax.php' );
 		$config['logNonce']       = $is_logging_enabled ? wp_create_nonce( 'tdcc_log_consent_nonce' ) : '';
 		$config['loggingEnabled'] = $is_logging_enabled;

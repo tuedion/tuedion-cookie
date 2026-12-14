@@ -56,12 +56,12 @@ final class Site_Kit_Detector {
 	 * @return array{active: bool, version: string, consent_mode_enabled: bool, has_duplicate_risk: bool, warning_message: string}
 	 */
 	public static function getDiagnostics(): array {
-		$active     = self::isSiteKitActive();
-		$version    = defined( 'GOOGLESITEKIT_VERSION' ) ? (string) GOOGLESITEKIT_VERSION : 'Not Active';
+		$active       = self::isSiteKitActive();
+		$version      = defined( 'GOOGLESITEKIT_VERSION' ) ? (string) GOOGLESITEKIT_VERSION : 'Not Active';
 		$site_kit_gcm = self::isSiteKitConsentModeEnabled();
 
 		$has_duplicate_risk = $active && $site_kit_gcm;
-		$warning_message   = '';
+		$warning_message    = '';
 
 		if ( $has_duplicate_risk ) {
 			$warning_message = __(

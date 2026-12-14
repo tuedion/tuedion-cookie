@@ -21,7 +21,7 @@ final class Experience_Page {
 			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'tuedion-cookie' ) );
 		}
 
-		$notice     = null;
+		$notice      = null;
 		$notice_type = 'success';
 
 		$allowed_tabs = array( 'tab-banner', 'tab-preferences', 'tab-theme', 'tab-trigger', 'tab-revision' );
@@ -34,8 +34,8 @@ final class Experience_Page {
 		if ( isset( $_POST['tuedion_experience_save'] ) && check_admin_referer( 'tuedion_experience_action', 'tuedion_experience_nonce' ) ) {
 			$settings = Repository::getSettings();
 
-			$action_type         = sanitize_key( (string) ( $_POST['action_type_btn'] ?? $_POST['action_type'] ?? 'draft' ) );
-			$is_publish          = ( $action_type === 'publish' );
+			$action_type        = sanitize_key( (string) ( $_POST['action_type_btn'] ?? $_POST['action_type'] ?? 'draft' ) );
+			$is_publish         = ( $action_type === 'publish' );
 			$settings['status'] = $is_publish ? Schema::STATUS_ENABLED : Schema::STATUS_DRAFT;
 
 			// Revision bump
@@ -122,7 +122,7 @@ final class Experience_Page {
 					? esc_html__( 'Configuration published successfully and is now active on frontend.', 'tuedion-cookie' )
 					: esc_html__( 'Draft configuration saved. You can preview changes below.', 'tuedion-cookie' );
 			} else {
-				$notice     = implode( '<br>', $validation['errors'] );
+				$notice      = implode( '<br>', $validation['errors'] );
 				$notice_type = 'error';
 			}
 		}

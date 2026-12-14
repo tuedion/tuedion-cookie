@@ -44,7 +44,7 @@ final class Settings_Page {
 		}
 
 		$export_json = Translation_Manager::exportToJson();
-		$filename   = 'tuedion-cookie-translations-' . gmdate( 'Y-m-d' ) . '.json';
+		$filename    = 'tuedion-cookie-translations-' . gmdate( 'Y-m-d' ) . '.json';
 
 		header( 'Content-Description: File Transfer' );
 		header( 'Content-Type: application/octet-stream' );
@@ -73,7 +73,7 @@ final class Settings_Page {
 			}
 		}
 
-		$notice     = null;
+		$notice      = null;
 		$notice_type = 'success';
 
 		// Handle JSON Import
@@ -81,7 +81,7 @@ final class Settings_Page {
             // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated via JSON importer below.
 			$raw_json      = isset( $_POST['translation_json'] ) ? wp_unslash( $_POST['translation_json'] ) : '';
 			$import_result = Translation_Manager::importFromJson( $raw_json );
-			$notice       = $import_result['message'];
+			$notice        = $import_result['message'];
 			$notice_type   = $import_result['success'] ? 'success' : 'error';
 		}
 
@@ -90,7 +90,7 @@ final class Settings_Page {
 			delete_option( Translation_Manager::CUSTOM_TRANSLATIONS_OPTION );
 			Compiler::clearCache();
 			\Tuedion\CookieConsent\Integrations\Cache_Compatibility::purgeAllCaches();
-			$notice     = esc_html__( 'Custom translation overrides removed. Built-in language packs restored.', 'tuedion-cookie' );
+			$notice      = esc_html__( 'Custom translation overrides removed. Built-in language packs restored.', 'tuedion-cookie' );
 			$notice_type = 'success';
 		}
 
@@ -186,7 +186,7 @@ final class Settings_Page {
 
 			// Scheduled Scanner save
 			$settings['scanner']['cron_enabled'] = ! empty( $_POST['scanner_cron_enabled'] );
-			$scanner_schedule                     = sanitize_key( wp_unslash( (string) ( $_POST['scanner_schedule'] ?? 'weekly' ) ) );
+			$scanner_schedule                    = sanitize_key( wp_unslash( (string) ( $_POST['scanner_schedule'] ?? 'weekly' ) ) );
 			if ( in_array( $scanner_schedule, array( 'daily', 'weekly', 'monthly' ), true ) ) {
 				$settings['scanner']['schedule'] = $scanner_schedule;
 			}
@@ -208,15 +208,15 @@ final class Settings_Page {
 		$settings = Repository::getSettings();
 		$status   = $settings['status'] ?? Schema::STATUS_DRAFT;
 
-		$advanced         = $settings['advanced'] ?? Defaults::get()['advanced'];
-		$script_blocking   = ! empty( $advanced['script_blocking'] );
-		$iframe_blocking   = ! empty( $advanced['iframe_blocking'] );
+		$advanced           = $settings['advanced'] ?? Defaults::get()['advanced'];
+		$script_blocking    = ! empty( $advanced['script_blocking'] );
+		$iframe_blocking    = ! empty( $advanced['iframe_blocking'] );
 		$reload_on_revoke   = ! empty( $advanced['reload_on_revoke'] );
-		$video_thumbnails  = ! empty( $advanced['video_thumbnails'] );
+		$video_thumbnails   = ! empty( $advanced['video_thumbnails'] );
 		$clean_on_uninstall = ! empty( $advanced['clean_on_uninstall'] );
-		$debug_mode        = ! empty( $advanced['debug_mode'] );
+		$debug_mode         = ! empty( $advanced['debug_mode'] );
 
-		$legal         = $settings['legal'] ?? Defaults::get()['legal'];
+		$legal          = $settings['legal'] ?? Defaults::get()['legal'];
 		$privacy_title  = $legal['privacy_title'] ?? '';
 		$terms_title    = $legal['terms_title'] ?? '';
 		$privacy_url    = $legal['privacy_url'] ?? '';
@@ -227,30 +227,30 @@ final class Settings_Page {
 		$terms_urls     = $legal['terms_urls'] ?? array();
 		$site_languages = \Tuedion\CookieConsent\Consent\Language_Resolver::getActiveSiteLanguages();
 
-		$gcm              = $settings['gcm'] ?? Defaults::get()['gcm'];
-		$gcm_enabled       = ! empty( $gcm['enabled'] );
+		$gcm                = $settings['gcm'] ?? Defaults::get()['gcm'];
+		$gcm_enabled        = ! empty( $gcm['enabled'] );
 		$wait_for_update    = (int) ( $gcm['wait_for_update'] ?? 500 );
 		$ads_data_redaction = ! empty( $gcm['ads_data_redaction'] );
-		$url_passthrough   = ! empty( $gcm['url_passthrough'] );
-		$active_mapping    = Gcm_Mapping::getActiveMapping( $gcm );
+		$url_passthrough    = ! empty( $gcm['url_passthrough'] );
+		$active_mapping     = Gcm_Mapping::getActiveMapping( $gcm );
 
-		$logging        = $settings['logging'] ?? Defaults::get()['logging'];
+		$logging         = $settings['logging'] ?? Defaults::get()['logging'];
 		$logging_enabled = ! empty( $logging['enabled'] );
 		$retention_days  = (int) ( $logging['retention_days'] ?? 90 );
 
-		$scanner_config      = $settings['scanner'] ?? Defaults::get()['scanner'];
+		$scanner_config       = $settings['scanner'] ?? Defaults::get()['scanner'];
 		$scanner_cron_enabled = ! empty( $scanner_config['cron_enabled'] );
-		$scanner_schedule    = (string) ( $scanner_config['schedule'] ?? 'weekly' );
+		$scanner_schedule     = (string) ( $scanner_config['schedule'] ?? 'weekly' );
 		$scanner_alert_email  = (string) ( $scanner_config['alert_email'] ?? '' );
 		$scanner_scan_targets = (array) ( $scanner_config['scan_targets'] ?? array( 'home', 'page', 'post' ) );
 		$available_post_types = \Tuedion\CookieConsent\Diagnostics\Cookie_Scanner::getAvailablePostTypes();
 
-		$categories         = $settings['categories'] ?? array();
+		$categories           = $settings['categories'] ?? array();
 		$site_kit_diagnostics = Site_Kit_Detector::getDiagnostics();
 
-		$active_langs                = Translation_Manager::getActiveLanguages();
+		$active_langs                 = Translation_Manager::getActiveLanguages();
 		$detected_multilingual_engine = Translation_Manager::getDetectedPluginName();
-		$export_nonce                = wp_create_nonce( 'tdcc_export_translations_nonce' );
+		$export_nonce                 = wp_create_nonce( 'tdcc_export_translations_nonce' );
 		?>
 		<div class="wrap tdcc-admin-wrap">
 			<header class="tdcc-header">

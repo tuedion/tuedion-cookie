@@ -38,8 +38,8 @@ final class Support_Report_Exporter {
 	 * @return array<string, mixed>
 	 */
 	public static function compilePackage(): array {
-		$theme          = wp_get_theme();
-		$settings       = Repository::getSettings();
+		$theme           = wp_get_theme();
+		$settings        = Repository::getSettings();
 		$masked_settings = self::maskSensitiveValues( $settings );
 
 		$active_plugins = array();
@@ -59,9 +59,9 @@ final class Support_Report_Exporter {
 			}
 		}
 
-		$config_report  = Config_Inspector::inspect();
-		$cache_report   = Cache_Inspector::inspect();
-		$script_report  = Script_Inventory::getInventory();
+		$config_report   = Config_Inspector::inspect();
+		$cache_report    = Cache_Inspector::inspect();
+		$script_report   = Script_Inventory::getInventory();
 		$site_kit_report = Site_Kit_Detector::getDiagnostics();
 
 		return array(

@@ -137,8 +137,8 @@ final class Cache_Compatibility {
 	 */
 	public static function filterCommaStringExclusions( mixed $exclude_str ): string {
 		$current_str = is_string( $exclude_str ) ? $exclude_str : '';
-		$current    = array_filter( array_map( 'trim', explode( ',', $current_str ) ) );
-		$merged     = array_unique( array_merge( $current, self::EXCLUDED_PATTERNS ) );
+		$current     = array_filter( array_map( 'trim', explode( ',', $current_str ) ) );
+		$merged      = array_unique( array_merge( $current, self::EXCLUDED_PATTERNS ) );
 		return implode( ', ', $merged );
 	}
 
@@ -186,7 +186,7 @@ final class Cache_Compatibility {
 
 			if ( count( $kept ) !== count( $rocket_options[ $list_key ] ) ) {
 				$rocket_options[ $list_key ] = $kept;
-				$dirty                     = true;
+				$dirty                       = true;
 			}
 		}
 

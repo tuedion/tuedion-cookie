@@ -44,7 +44,7 @@ final class Log_Cleaner {
 	 * @return int Number of deleted records.
 	 */
 	public static function cleanExpiredLogs(): int {
-		$settings      = Repository::getSettings();
+		$settings       = Repository::getSettings();
 		$retention_days = max( 7, min( 730, (int) ( $settings['logging']['retention_days'] ?? 90 ) ) );
 
 		$cutoff_date = gmdate( 'Y-m-d H:i:s', time() - ( $retention_days * DAY_IN_SECONDS ) );

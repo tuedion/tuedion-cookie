@@ -25,8 +25,8 @@ final class Service_Matcher {
 
 		// 1. Check SRC URL first (Highest confidence signal: +40)
 		if ( $src !== '' ) {
-			$src_host      = (string) wp_parse_url( $src, PHP_URL_HOST );
-			$src_path      = (string) wp_parse_url( $src, PHP_URL_PATH );
+			$src_host       = (string) wp_parse_url( $src, PHP_URL_HOST );
+			$src_path       = (string) wp_parse_url( $src, PHP_URL_PATH );
 			$src_host_lower = strtolower( $src_host );
 
 			if ( $src_host_lower !== '' ) {

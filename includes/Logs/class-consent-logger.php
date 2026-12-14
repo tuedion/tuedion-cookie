@@ -101,9 +101,9 @@ final class Consent_Logger {
 		set_transient( $throttle_key, $req_count + 1, MINUTE_IN_SECONDS );
 
 		// Strict UUID v4 check to prevent CSV formula injection & malformed data
-		$raw_uuid     = sanitize_text_field( wp_unslash( $_POST['consent_uuid'] ?? '' ) );
+		$raw_uuid      = sanitize_text_field( wp_unslash( $_POST['consent_uuid'] ?? '' ) );
 		$is_uuid_valid = (bool) preg_match( '/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i', $raw_uuid );
-		$consent_uuid = $is_uuid_valid ? strtolower( $raw_uuid ) : wp_generate_uuid4();
+		$consent_uuid  = $is_uuid_valid ? strtolower( $raw_uuid ) : wp_generate_uuid4();
 
 		// Validate and sanitize actionType against allowlist
 		$action_raw    = sanitize_key( (string) wp_unslash( $_POST['action_type'] ?? 'consent' ) );
@@ -124,7 +124,7 @@ final class Consent_Logger {
 			}
 		}
 		$allowed_categories = array_unique( $allowed_categories );
-		$categories        = array_slice( array_values( array_intersect( $sanitized_categories, $allowed_categories ) ), 0, 20 );
+		$categories         = array_slice( array_values( array_intersect( $sanitized_categories, $allowed_categories ) ), 0, 20 );
 
 		// Sanitize and allowlist services
 		$sanitized_services = isset( $_POST['services'] ) && is_array( $_POST['services'] )
@@ -140,7 +140,7 @@ final class Consent_Logger {
 			}
 		}
 		$allowed_services = array_unique( $allowed_services );
-		$services        = array_slice( array_values( array_intersect( $sanitized_services, $allowed_services ) ), 0, 50 );
+		$services         = array_slice( array_values( array_intersect( $sanitized_services, $allowed_services ) ), 0, 50 );
 
 		// Deduplication to avoid duplicate logging of the same event within 15 seconds
 		$dup_key = 'tdcc_dup_' . md5( $consent_uuid . $action_type . wp_json_encode( $categories ) . wp_json_encode( $services ) );
@@ -214,7 +214,7 @@ final class Consent_Logger {
 		$table_name = Consent_Log_Table::getTableName();
 
 		$page     = max( 1, (int) ( $args['page'] ?? 1 ) );
-		$per_page  = max( 1, min( 200, (int) ( $args['per_page'] ?? 20 ) ) );
+		$per_page = max( 1, min( 200, (int) ( $args['per_page'] ?? 20 ) ) );
 		$offset   = ( $page - 1 ) * $per_page;
 		$search   = sanitize_text_field( (string) ( $args['search'] ?? '' ) );
 		$action   = sanitize_key( (string) ( $args['action'] ?? '' ) );

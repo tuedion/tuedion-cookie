@@ -60,10 +60,10 @@ final class Autoloader {
 		}
 
 		$relative_class = substr( $class_name, strlen( self::PREFIX ) );
-		$parts         = explode( '\\', $relative_class );
+		$parts          = explode( '\\', $relative_class );
 		$short_name     = array_pop( $parts );
-		$directory     = $parts ? implode( '/', $parts ) . '/' : '';
-		$file          = TUEDION_COOKIE_PATH . 'includes/' . $directory . 'class-' . strtolower( str_replace( '_', '-', $short_name ) ) . '.php';
+		$directory      = $parts ? implode( '/', $parts ) . '/' : '';
+		$file           = TUEDION_COOKIE_PATH . 'includes/' . $directory . 'class-' . strtolower( str_replace( '_', '-', $short_name ) ) . '.php';
 
 		if ( is_file( $file ) ) {
 			require_once $file;

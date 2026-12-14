@@ -75,7 +75,7 @@ final class Assets {
 
 		if ( str_contains( $hook_suffix, 'tuedion-cookie-categories' ) ) {
 			$scanner_js_path = TUEDION_COOKIE_PATH . 'assets/admin/js/cookie-scanner.js';
-			$scanner_ver    = file_exists( $scanner_js_path )
+			$scanner_ver     = file_exists( $scanner_js_path )
 				? (string) filemtime( $scanner_js_path )
 				: TUEDION_COOKIE_VERSION;
 
@@ -87,7 +87,7 @@ final class Assets {
 				true
 			);
 
-			$settings          = Repository::getSettings();
+			$settings           = Repository::getSettings();
 			$configured_targets = (array) ( $settings['scanner']['scan_targets'] ?? array( 'home', 'page', 'post' ) );
 			$available_types    = \Tuedion\CookieConsent\Diagnostics\Cookie_Scanner::getAvailablePostTypes();
 			$resolved_targets   = \Tuedion\CookieConsent\Diagnostics\Cookie_Scanner::resolveTargetUrls( $configured_targets, 'tdcc_audit=1' );

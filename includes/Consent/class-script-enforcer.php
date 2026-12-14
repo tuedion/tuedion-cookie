@@ -140,7 +140,7 @@ final class Script_Enforcer {
 			return $tag;
 		}
 
-		$settings        = Repository::getSettings();
+		$settings         = Repository::getSettings();
 		$blocking_enabled = $settings['advanced']['script_blocking'] ?? true;
 		if ( ! $blocking_enabled ) {
 			Profiler::recordScript( $handle, $src, 'DISABLED_IN_SETTINGS', null, null );
@@ -190,13 +190,13 @@ final class Script_Enforcer {
 		}
 
 		// Allow filters to supply category override
-		$category  = apply_filters( 'tuedion_cookie_script_category', null, $handle, $src, $tag );
+		$category   = apply_filters( 'tuedion_cookie_script_category', null, $handle, $src, $tag );
 		$service_id = null;
 
 		if ( $category === null ) {
 			$recipe = Recipe_Registry::findRecipeForScript( $handle, $src );
 			if ( $recipe !== null ) {
-				$category  = $recipe['category'] ?? 'analytics';
+				$category   = $recipe['category'] ?? 'analytics';
 				$service_id = $recipe['id'] ?? null;
 			}
 		}
@@ -379,7 +379,7 @@ final class Script_Enforcer {
 			return $html;
 		}
 
-		$settings        = Repository::getSettings();
+		$settings         = Repository::getSettings();
 		$blocking_enabled = $settings['advanced']['script_blocking'] ?? true;
 		if ( ! $blocking_enabled ) {
 			return $html;
@@ -393,8 +393,8 @@ final class Script_Enforcer {
 			'/<script\b([^>]*)>(.*?)<\/script>/is',
 			static function ( array $matches ): string {
 				$full_tag = $matches[0];
-				$attrs   = $matches[1];
-				$content = $matches[2];
+				$attrs    = $matches[1];
+				$content  = $matches[2];
 
 				// 1. Skip if already classified with data-category or type="text/plain"
 				if ( stripos( $attrs, 'data-category=' ) !== false || stripos( $attrs, 'type="text/plain"' ) !== false || stripos( $attrs, "type='text/plain'" ) !== false ) {
@@ -432,7 +432,7 @@ final class Script_Enforcer {
 					return $full_tag;
 				}
 
-				$category  = (string) ( $recipe['category'] ?? 'analytics' );
+				$category   = (string) ( $recipe['category'] ?? 'analytics' );
 				$service_id = (string) ( $recipe['id'] ?? '' );
 
 				if ( $category === 'necessary' ) {

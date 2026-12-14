@@ -94,7 +94,7 @@ final class Compiler {
 
 		// 1. Categories compilation
 		$categories_config = array();
-		$categories       = $s['categories'] ?? array();
+		$categories        = $s['categories'] ?? array();
 		if ( is_array( $categories ) ) {
 			foreach ( $categories as $cat ) {
 				if ( ! is_array( $cat ) || empty( $cat['id'] ) ) {
@@ -125,7 +125,7 @@ final class Compiler {
 
 				// Attach assigned services
 				$services_map = array();
-				$services    = $s['services'] ?? array();
+				$services     = $s['services'] ?? array();
 				if ( is_array( $services ) ) {
 					foreach ( $services as $svc ) {
 						if ( is_array( $svc ) && ( $svc['category'] ?? '' ) === $cat_id && ! empty( $svc['id'] ) ) {
@@ -226,7 +226,7 @@ final class Compiler {
 			: array_keys( $translations );
 
 		$allowed_locales = array_unique( array_merge( $supported_locales, array( $current_lang, $default_locale ) ) );
-		$translations   = array_intersect_key( $translations, array_flip( $allowed_locales ) );
+		$translations    = array_intersect_key( $translations, array_flip( $allowed_locales ) );
 
 		// Honor consent modal button visibility options
 		$show_reject = ! empty( $banner['show_reject_button'] );
@@ -272,10 +272,10 @@ final class Compiler {
 						// Ensure duration is NEVER undefined, null, or empty
 						$raw_dur = trim( (string) ( $row['duration'] ?? '' ) );
 						if ( $raw_dur === '' || $raw_dur === 'undefined' ) {
-							$dict_entry       = Cookie_Table_Builder::COOKIE_DICTIONARY[ $row_name ]
+							$dict_entry      = Cookie_Table_Builder::COOKIE_DICTIONARY[ $row_name ]
 								?? Cookie_Table_Builder::COOKIE_DICTIONARY[ $row['name'] ?? '' ]
 								?? null;
-							$dur_key          = $dict_entry['duration'] ?? 'session';
+							$dur_key         = $dict_entry['duration'] ?? 'session';
 							$row['duration'] = Cookie_Table_Builder::resolveDuration( $dur_key, $code );
 						}
 
@@ -288,7 +288,7 @@ final class Compiler {
 						// Ensure description is NEVER empty or undefined
 						$raw_desc = trim( (string) ( $row['desc'] ?? '' ) );
 						if ( $raw_desc === '' || $raw_desc === 'undefined' ) {
-							$dict_entry   = Cookie_Table_Builder::COOKIE_DICTIONARY[ $row_name ]
+							$dict_entry  = Cookie_Table_Builder::COOKIE_DICTIONARY[ $row_name ]
 								?? Cookie_Table_Builder::COOKIE_DICTIONARY[ $row['name'] ?? '' ]
 								?? null;
 							$row['desc'] = $dict_entry['desc'][ $code ] ?? $dict_entry['desc']['en'] ?? __( 'Essential system cookie.', 'tuedion-cookie' );
@@ -311,7 +311,7 @@ final class Compiler {
 
 		// Language configuration for CookieConsent v3
 		$auto_detect_setting = $lang_settings['auto_detect'] ?? 'browser';
-		$default_lang       = array_key_exists( $current_lang, $translations )
+		$default_lang        = array_key_exists( $current_lang, $translations )
 			? $current_lang
 			: ( array_key_exists( $default_locale, $translations ) ? $default_locale : 'en' );
 

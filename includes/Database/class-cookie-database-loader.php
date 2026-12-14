@@ -73,7 +73,7 @@ final class Cookie_Database_Loader {
 
 			foreach ( $items_to_process as $item ) {
 				$raw_name = (string) ( $item['name'] ?? $item['cookie'] ?? '' );
-				$name    = trim( $raw_name );
+				$name     = trim( $raw_name );
 				if ( $name === '' ) {
 					continue;
 				}
@@ -108,7 +108,7 @@ final class Cookie_Database_Loader {
 
 		// Check for sibling metadata.json
 		$meta_path = dirname( $json_path ) . '/metadata.json';
-		$meta     = array();
+		$meta      = array();
 		if ( is_readable( $meta_path ) ) {
 			$meta_decoded = wp_json_file_decode( $meta_path, array( 'associative' => true ) );
 			if ( is_array( $meta_decoded ) ) {

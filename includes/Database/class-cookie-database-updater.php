@@ -101,7 +101,7 @@ final class Cookie_Database_Updater {
 
 		// Schema validation & sanitization
 		$valid_items = array();
-		$seen       = array();
+		$seen        = array();
 
 		// The upstream Open Cookie Database is a dictionary of vendor name to a list of cookie records.
 		// A flat list of records (with a "cookie" or "name" key) is also accepted.
@@ -271,7 +271,7 @@ final class Cookie_Database_Updater {
 		}
 
 		$new_version = current_time( 'Y-m-d' );
-		$meta       = array(
+		$meta        = array(
 			'source'        => 'Open Cookie Database (GitHub)',
 			'version'       => $new_version,
 			'updated_at'    => gmdate( 'c' ),

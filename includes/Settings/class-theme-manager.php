@@ -130,14 +130,14 @@ final class Theme_Manager {
 	 * @return array<string, mixed>
 	 */
 	public static function resolve( array $theme ): array {
-		$presets   = self::getPresets();
+		$presets    = self::getPresets();
 		$preset_key = sanitize_key( (string) ( $theme['preset'] ?? self::PRESET_LIGHT ) );
 		if ( ! isset( $presets[ $preset_key ] ) ) {
 			$preset_key = self::PRESET_LIGHT;
 		}
 
 		$preset_colors = $presets[ $preset_key ]['colors'];
-		$resolved     = array(
+		$resolved      = array(
 			'preset' => $preset_key,
 		);
 
@@ -169,16 +169,16 @@ final class Theme_Manager {
 	public static function generateCss( array $theme ): string {
 		$c = self::resolve( $theme );
 
-		$bg          = $c['bg_color'];
-		$text        = $c['text_color'];
-		$subtext     = $c['subtext_color'];
-		$border      = $c['border_color'];
-		$card_bg      = $c['card_bg'];
+		$bg            = $c['bg_color'];
+		$text          = $c['text_color'];
+		$subtext       = $c['subtext_color'];
+		$border        = $c['border_color'];
+		$card_bg       = $c['card_bg'];
 		$btn_pri_bg    = $c['btn_primary_bg'];
 		$btn_pri_color = $c['btn_primary_color'];
 		$btn_sec_bg    = $c['btn_secondary_bg'];
 		$btn_sec_color = $c['btn_secondary_color'];
-		$toggle_on    = $c['toggle_on_bg'];
+		$toggle_on     = $c['toggle_on_bg'];
 
 		return "
 :root, #cc-main, #cc-main.cc--darkmode {

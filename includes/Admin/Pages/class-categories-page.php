@@ -38,7 +38,7 @@ final class Categories_Page {
 		}
 
 		$all_recipes = Recipe_Registry::getAll();
-		$recipe     = $all_recipes[ $preset_key ] ?? null;
+		$recipe      = $all_recipes[ $preset_key ] ?? null;
 
 		// If not in standard recipes, check detected services from Cookie_Scanner
 		if ( $recipe === null ) {
@@ -59,7 +59,7 @@ final class Categories_Page {
 			wp_send_json_error( array( 'message' => esc_html__( 'Preset not found in recipe catalogue.', 'tuedion-cookie' ) ) );
 		}
 
-		$settings         = Repository::getSettings();
+		$settings          = Repository::getSettings();
 		$existing_services = $settings['services'] ?? array();
 
 		foreach ( $existing_services as $es ) {
@@ -93,7 +93,7 @@ final class Categories_Page {
 			'description' => $recipe['description'] ?? '',
 		);
 
-		$existing_services[]   = $new_service;
+		$existing_services[]  = $new_service;
 		$settings['services'] = $existing_services;
 
 		$val = Validator::validate( $settings );
@@ -144,8 +144,8 @@ final class Categories_Page {
 			wp_send_json_error( array( 'message' => esc_html__( 'Invalid service identifier.', 'tuedion-cookie' ) ) );
 		}
 
-		$settings         = Repository::getSettings();
-		$services         = $settings['services'] ?? array();
+		$settings          = Repository::getSettings();
+		$services          = $settings['services'] ?? array();
 		$found_cat         = null;
 		$filtered_services = array();
 
@@ -182,16 +182,16 @@ final class Categories_Page {
 			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'tuedion-cookie' ) );
 		}
 
-		$notice     = null;
+		$notice      = null;
 		$notice_type = 'success';
 
 		// 1. Handle Add / Edit Category
 		if ( isset( $_POST['tuedion_save_category'] ) && check_admin_referer( 'tuedion_category_action', 'tuedion_category_nonce' ) ) {
-			$cat_id      = sanitize_key( wp_unslash( (string) ( $_POST['cat_id'] ?? '' ) ) );
-			$cat_label   = sanitize_text_field( wp_unslash( (string) ( $_POST['cat_label'] ?? '' ) ) );
-			$cat_desc    = wp_kses_post( wp_unslash( (string) ( $_POST['cat_description'] ?? '' ) ) );
+			$cat_id       = sanitize_key( wp_unslash( (string) ( $_POST['cat_id'] ?? '' ) ) );
+			$cat_label    = sanitize_text_field( wp_unslash( (string) ( $_POST['cat_label'] ?? '' ) ) );
+			$cat_desc     = wp_kses_post( wp_unslash( (string) ( $_POST['cat_description'] ?? '' ) ) );
 			$is_read_only = ! empty( $_POST['cat_read_only'] ) || $cat_id === 'necessary';
-			$is_enabled  = $is_read_only || ! empty( $_POST['cat_enabled'] );
+			$is_enabled   = $is_read_only || ! empty( $_POST['cat_enabled'] );
 
 			if ( ! empty( $cat_id ) && ! empty( $cat_label ) ) {
 				$settings   = Repository::getSettings();
@@ -228,7 +228,7 @@ final class Categories_Page {
 					Compiler::clearCache();
 					$notice = esc_html__( 'Category saved successfully.', 'tuedion-cookie' );
 				} else {
-					$notice     = implode( ' ', $val['errors'] );
+					$notice      = implode( ' ', $val['errors'] );
 					$notice_type = 'error';
 				}
 			}
@@ -240,7 +240,7 @@ final class Categories_Page {
 			$del_id = sanitize_key( $_GET['cat_id'] );
 
 			if ( $del_id === 'necessary' ) {
-				$notice     = esc_html__( 'The "necessary" category is strictly required by consent regulations and cannot be deleted.', 'tuedion-cookie' );
+				$notice      = esc_html__( 'The "necessary" category is strictly required by consent regulations and cannot be deleted.', 'tuedion-cookie' );
 				$notice_type = 'error';
 			} else {
 				$settings               = Repository::getSettings();
@@ -267,7 +267,7 @@ final class Categories_Page {
 			if ( $val['valid'] ) {
 				Repository::updateSettings( $val['sanitized'] );
 				Compiler::clearCache();
-				$notice     = esc_html__( 'Categories have been reset to their default values.', 'tuedion-cookie' );
+				$notice      = esc_html__( 'Categories have been reset to their default values.', 'tuedion-cookie' );
 				$notice_type = 'success';
 			}
 		}
@@ -312,7 +312,7 @@ final class Categories_Page {
 					Compiler::clearCache();
 					$notice = esc_html__( 'Service saved successfully.', 'tuedion-cookie' );
 				} else {
-					$notice     = implode( ' ', $val['errors'] );
+					$notice      = implode( ' ', $val['errors'] );
 					$notice_type = 'error';
 				}
 			}
@@ -321,7 +321,7 @@ final class Categories_Page {
 		// 4. Handle Delete Service
 		if ( isset( $_GET['action'], $_GET['svc_id'] ) && $_GET['action'] === 'delete_svc' ) {
 			check_admin_referer( 'tuedion_delete_service' );
-			$del_svc_id             = sanitize_key( $_GET['svc_id'] );
+			$del_svc_id           = sanitize_key( $_GET['svc_id'] );
 			$settings             = Repository::getSettings();
 			$settings['services'] = array_values( array_filter( $settings['services'], fn( $s ) => $s['id'] !== $del_svc_id ) );
 			Repository::updateSettings( $settings );
@@ -336,7 +336,7 @@ final class Categories_Page {
 			$scan_result  = Cookie_Scanner::scan( true );
 			$svc_count    = (int) ( $scan_result['stats']['detected_services_count'] ?? 0 );
 			$cookie_count = (int) ( $scan_result['stats']['detected_cookies_count'] ?? 0 );
-			$notice      = sprintf(
+			$notice       = sprintf(
 				/* translators: 1: Number of services, 2: Number of cookies */
 				esc_html__( 'Website scan completed! Detected %1$d active services and %2$d cookies on your site.', 'tuedion-cookie' ),
 				$svc_count,
@@ -348,7 +348,7 @@ final class Categories_Page {
 		// 6. Handle Auto-Sync Detected Services to Configuration
 		if ( isset( $_POST['tuedion_sync_detected_services'] ) && check_admin_referer( 'tuedion_sync_action', 'tuedion_sync_nonce' ) ) {
 			$synced_count = Cookie_Scanner::syncDetectedServicesToSettings();
-			$notice      = sprintf(
+			$notice       = sprintf(
 				/* translators: %d: Number of synchronized services */
 				esc_html__( '%d detected services have been synchronized to your active cookie preferences!', 'tuedion-cookie' ),
 				$synced_count
@@ -361,8 +361,8 @@ final class Categories_Page {
 			$preset_key  = sanitize_key( wp_unslash( (string) ( $_POST['preset_key'] ?? '' ) ) );
 			$all_recipes = Recipe_Registry::getAll();
 			if ( isset( $all_recipes[ $preset_key ] ) ) {
-				$recipe           = $all_recipes[ $preset_key ];
-				$settings         = Repository::getSettings();
+				$recipe            = $all_recipes[ $preset_key ];
+				$settings          = Repository::getSettings();
 				$existing_services = $settings['services'] ?? array();
 				$already_exists    = false;
 				foreach ( $existing_services as $es ) {
@@ -379,7 +379,7 @@ final class Categories_Page {
 							$clean_cookies[] = $clean_pat;
 						}
 					}
-					$existing_services[]   = array(
+					$existing_services[]  = array(
 						'id'       => $preset_key,
 						'label'    => $recipe['name'] ?? $preset_key,
 						'category' => $recipe['category'] ?? 'marketing',
@@ -389,7 +389,7 @@ final class Categories_Page {
 					Repository::updateSettings( $settings );
 					Compiler::clearCache();
 					/* translators: %s: Service name */
-					$notice     = sprintf( esc_html__( 'Service "%s" added to your cookie preferences.', 'tuedion-cookie' ), $recipe['name'] );
+					$notice      = sprintf( esc_html__( 'Service "%s" added to your cookie preferences.', 'tuedion-cookie' ), $recipe['name'] );
 					$notice_type = 'success';
 				}
 			}
@@ -434,7 +434,7 @@ final class Categories_Page {
 					<tbody>
 						<?php
 						foreach ( $categories as $cat ) :
-							$svc_count   = count( array_filter( $services, fn( $s ) => ( $s['category'] ?? '' ) === $cat['id'] ) );
+							$svc_count    = count( array_filter( $services, fn( $s ) => ( $s['category'] ?? '' ) === $cat['id'] ) );
 							$is_read_only = ! empty( $cat['readOnly'] );
 							?>
 							<tr data-cat-id="<?php echo esc_attr( $cat['id'] ); ?>">
@@ -661,19 +661,19 @@ final class Categories_Page {
 
 				<!-- Scanner v3 Professional Console -->
 				<?php
-				$scan_results           = Cookie_Scanner::getResults();
-				$detected_services      = (array) ( $scan_results['detected_services'] ?? array() );
-				$detected_cookies       = (array) ( $scan_results['detected_cookies'] ?? array() );
-				$scan_stats             = (array) ( $scan_results['stats'] ?? array() );
+				$scan_results            = Cookie_Scanner::getResults();
+				$detected_services       = (array) ( $scan_results['detected_services'] ?? array() );
+				$detected_cookies        = (array) ( $scan_results['detected_cookies'] ?? array() );
+				$scan_stats              = (array) ( $scan_results['stats'] ?? array() );
 				$last_scan_date          = (string) ( $scan_results['last_scan_date'] ?? '' );
 				$last_scan_human         = (string) ( $scan_results['last_scan_human'] ?? '' );
 				$last_scan_mode          = (string) ( $scan_results['mode'] ?? 'quick' );
 				$configured_service_ids  = array_column( $services, 'id' );
-				$detected_count         = count( $detected_services );
-				$scanner_config         = (array) ( $settings['scanner'] ?? Defaults::get()['scanner'] );
-				$cron_enabled           = ! empty( $scanner_config['cron_enabled'] );
-				$cron_schedule          = (string) ( $scanner_config['schedule'] ?? 'weekly' );
-				$schedule_labels        = array(
+				$detected_count          = count( $detected_services );
+				$scanner_config          = (array) ( $settings['scanner'] ?? Defaults::get()['scanner'] );
+				$cron_enabled            = ! empty( $scanner_config['cron_enabled'] );
+				$cron_schedule           = (string) ( $scanner_config['schedule'] ?? 'weekly' );
+				$schedule_labels         = array(
 					'daily'   => __( 'Daily', 'tuedion-cookie' ),
 					'weekly'  => __( 'Weekly', 'tuedion-cookie' ),
 					'monthly' => __( 'Monthly', 'tuedion-cookie' ),
@@ -691,9 +691,9 @@ final class Categories_Page {
 				$latest_scan  = \Tuedion\CookieConsent\Scanner\Scan_Repository::getLatestScan();
 				$latest_diff  = $latest_scan ? $latest_scan->diff : ( $scan_results['diff'] ?? array() );
 
-				$change_watcher        = new \Tuedion\CookieConsent\Scanner\Smart\Change_Watcher();
+				$change_watcher         = new \Tuedion\CookieConsent\Scanner\Smart\Change_Watcher();
 				$has_structural_changes = $change_watcher->hasChanges();
-				$pending_change        = $change_watcher->getPendingChange();
+				$pending_change         = $change_watcher->getPendingChange();
 				?>
 
 				<?php if ( $has_structural_changes && $pending_change ) : ?>
@@ -1405,7 +1405,7 @@ final class Categories_Page {
 							<?php
 							foreach ( $all_recipes as $rec_key => $rec ) :
 								$is_detected_on_site = isset( $detected_services[ $rec_key ] );
-								$is_configured     = in_array( $rec_key, $configured_service_ids, true );
+								$is_configured       = in_array( $rec_key, $configured_service_ids, true );
 								?>
 								<tr data-preset-row="<?php echo esc_attr( $rec_key ); ?>">
 									<td>

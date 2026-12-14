@@ -111,10 +111,10 @@ final class Validator {
 			$allowed_positions    = array( 'bottom-left', 'bottom-right', 'top-left', 'top-right' );
 			$allowed_visibilities = array( 'after_choice', 'always' );
 
-			$mode      = (string) ( $raw_trig['mode'] ?? 'both' );
-			$pos       = (string) ( $raw_trig['position'] ?? 'bottom-left' );
+			$mode       = (string) ( $raw_trig['mode'] ?? 'both' );
+			$pos        = (string) ( $raw_trig['position'] ?? 'bottom-left' );
 			$mobile_pos = (string) ( $raw_trig['mobile_position'] ?? 'bottom-left' );
-			$vis       = (string) ( $raw_trig['visibility_policy'] ?? 'after_choice' );
+			$vis        = (string) ( $raw_trig['visibility_policy'] ?? 'after_choice' );
 
 			$sanitized['trigger'] = array(
 				'enabled'           => ! empty( $raw_trig['enabled'] ),
@@ -139,7 +139,7 @@ final class Validator {
 		// 5. Categories validation (Strict: at least one readOnly category must exist)
 		if ( isset( $settings['categories'] ) && is_array( $settings['categories'] ) ) {
 			$valid_categories = array();
-			$has_read_only     = false;
+			$has_read_only    = false;
 			$seen_ids         = array();
 
 			foreach ( $settings['categories'] as $cat ) {
@@ -264,7 +264,7 @@ final class Validator {
 
 		// 8. Google Consent Mode v2 options
 		if ( isset( $settings['gcm'] ) && is_array( $settings['gcm'] ) ) {
-			$gcm          = $settings['gcm'];
+			$gcm           = $settings['gcm'];
 			$default_gcm   = Defaults::get()['gcm'];
 			$valid_mapping = $default_gcm['mapping'];
 
@@ -348,7 +348,7 @@ final class Validator {
 			$raw_lang       = $settings['languages'];
 			$default_locale = sanitize_key( (string) ( $raw_lang['default_locale'] ?? 'en' ) );
 			$auto_detect    = sanitize_key( (string) ( $raw_lang['auto_detect'] ?? 'browser' ) );
-			$supported     = array();
+			$supported      = array();
 			if ( ! empty( $raw_lang['supported_locales'] ) && is_array( $raw_lang['supported_locales'] ) ) {
 				foreach ( $raw_lang['supported_locales'] as $loc ) {
 					$loc_key = sanitize_key( (string) $loc );
@@ -370,7 +370,7 @@ final class Validator {
 		// 13. Scheduled Scanner Cron validation
 		if ( isset( $settings['scanner'] ) && is_array( $settings['scanner'] ) ) {
 			$raw_scanner = $settings['scanner'];
-			$schedule   = (string) ( $raw_scanner['schedule'] ?? 'weekly' );
+			$schedule    = (string) ( $raw_scanner['schedule'] ?? 'weekly' );
 			if ( ! in_array( $schedule, array( 'daily', 'weekly', 'monthly' ), true ) ) {
 				$schedule = 'weekly';
 			}

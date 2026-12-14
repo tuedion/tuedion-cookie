@@ -90,7 +90,7 @@ final class Script_Inventory {
 		}
 
 		foreach ( $queue as $handle => $script_obj ) {
-			$src       = is_object( $script_obj ) && isset( $script_obj->src ) ? (string) $script_obj->src : '';
+			$src        = is_object( $script_obj ) && isset( $script_obj->src ) ? (string) $script_obj->src : '';
 			$handle_str = (string) $handle;
 
 			// 1. Core check
@@ -118,7 +118,7 @@ final class Script_Inventory {
 
 			// 3. Check for unmanaged tracking patterns
 			$is_known_tracker = false;
-			$src_lower       = strtolower( $src );
+			$src_lower        = strtolower( $src );
 			foreach ( self::KNOWN_TRACKER_DOMAINS as $domain ) {
 				if ( str_contains( $src_lower, $domain ) ) {
 					$is_known_tracker = true;

@@ -105,11 +105,11 @@ final class Crawl_Planner {
 	 * @return list<string> Clean, scoped, deduplicated URLs
 	 */
 	public function planQueue( array $raw_urls, array $rules = array() ): array {
-		$max_urls  = (int) ( $rules['max_urls'] ?? 50 );
+		$max_urls = (int) ( $rules['max_urls'] ?? 50 );
 		$excludes = (array) ( $rules['exclude_patterns'] ?? $rules['exclude'] ?? array() );
 		$includes = (array) ( $rules['include_patterns'] ?? $rules['include'] ?? array() );
 
-		$base     = $this->home_url !== '' ? $this->home_url : home_url();
+		$base      = $this->home_url !== '' ? $this->home_url : home_url();
 		$base_host = (string) wp_parse_url( $base, PHP_URL_HOST );
 
 		$valid = array();
@@ -162,7 +162,7 @@ final class Crawl_Planner {
 			return array();
 		}
 
-		$base     = $this->home_url !== '' ? $this->home_url : home_url();
+		$base      = $this->home_url !== '' ? $this->home_url : home_url();
 		$base_host = (string) wp_parse_url( $base, PHP_URL_HOST );
 
 		$found = array();
@@ -308,7 +308,7 @@ final class Crawl_Planner {
 
 		// Path-relative (sub/page.html)
 		$parent_path = $parsed_parent['path'] ?? '/';
-		$dir        = dirname( $parent_path );
+		$dir         = dirname( $parent_path );
 		if ( $dir === '\\' || $dir === '.' ) {
 			$dir = '/';
 		}

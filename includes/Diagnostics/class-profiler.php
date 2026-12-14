@@ -182,8 +182,8 @@ final class Profiler {
 	 * @return array<string, mixed>
 	 */
 	public static function getSummary(): array {
-		$now       = microtime( true );
-		$elapsed_ms = round( ( $now - ( self::$start_time ?: $now ) ) * 1000, 2 );
+		$now         = microtime( true );
+		$elapsed_ms  = round( ( $now - ( self::$start_time ?: $now ) ) * 1000, 2 );
 		$peak_mem_mb = round( memory_get_peak_usage( true ) / 1048576, 2 );
 
 		$blocked_count = 0;
@@ -239,13 +239,13 @@ final class Profiler {
 	 * Render the floating Live Diagnostic HUD at the bottom-right of the frontend.
 	 */
 	public static function renderDebugOverlay(): void {
-		$summary      = self::getSummary();
+		$summary       = self::getSummary();
 		$cache_plugins = ! empty( $summary['cache_plugins'] ) ? implode( ', ', $summary['cache_plugins'] ) : 'None Detected';
 		$json_data     = wp_json_encode( $summary, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
 
-		$server_host       = isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : '';
-		$server_uri        = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
-		$current_url       = ( is_ssl() ? 'https://' : 'http://' ) . $server_host . $server_uri;
+		$server_host        = isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : '';
+		$server_uri         = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+		$current_url        = ( is_ssl() ? 'https://' : 'http://' ) . $server_host . $server_uri;
 		$url_without_params = strtok( $current_url, '?' ) ?: $current_url;
 
 		?>

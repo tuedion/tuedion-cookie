@@ -36,7 +36,7 @@ final class Cookie_Database {
 			return self::$data;
 		}
 
-		$json_path   = self::getDatabaseFilePath();
+		$json_path  = self::getDatabaseFilePath();
 		self::$data = Cookie_Database_Loader::load( $json_path );
 
 		// A damaged or empty downloaded file must not leave the scanner without definitions.
