@@ -89,11 +89,12 @@
 	/**
 	 * Parse the stored consent cookie value.
 	 *
-	 * @param {string} raw              JSON text of the cookie.
-	 * @param {number} expectedRevision Current consent revision. A record with another revision is not valid.
+	 * @param {string}  raw              JSON text of the cookie.
+	 * @param {number}  expectedRevision Current consent revision. A record with another revision is not valid.
+	 * @param {boolean} fromLocalStorage Whether the record comes from localStorage.
 	 * @return {{categories: string[], services: Object.<string, string[]>}|null} Normalized record, or null.
 	 */
-	function parse(raw, expectedRevision) {
+	function parse(raw, expectedRevision, fromLocalStorage) {
 		if (!raw) {
 			return null;
 		}
@@ -112,12 +113,9 @@
 		) {
 			return null;
 		}
-		// A record in localStorage carries its own end time; CookieConsent
-		// ignores it after that time, so the early restore does too.
-		if (
-			typeof data.expirationTime === 'number' &&
-			data.expirationTime <= Date.now()
-		) {
+		// The browser ends a cookie, but not a record in localStorage. Like
+		// CookieConsent, ignore such a record after its expirationTime.
+		if (fromLocalStorage && Date.now() > (data.expirationTime || 0)) {
 			return null;
 		}
 		return normalize(data);
@@ -134,6 +132,7 @@
 	function read(cookieName, expectedRevision) {
 		const name = String(cookieName || 'cc_cookie');
 		let raw = '';
+		let fromLocalStorage = false;
 		const match = document.cookie.match(
 			new RegExp(
 				'(?:^|; )' +
@@ -150,11 +149,12 @@
 		} else {
 			try {
 				raw = root.localStorage ? root.localStorage.getItem(name) : '';
+				fromLocalStorage = true;
 			} catch {
 				raw = '';
 			}
 		}
-		return parse(raw, expectedRevision);
+		return parse(raw, expectedRevision, fromLocalStorage);
 	}
 
 	/**

@@ -339,8 +339,7 @@ for (const [label, file] of [
 		assert.equal(scope.read('missing_cookie', 1), null);
 	});
 
-	test(label + ': parse() ignores a record after its expirationTime', () => {
-		const { scope } = load(file);
+	test(label + ': read() ignores a localStorage record after its expirationTime', () => {
 		const record = {
 			categories: ['necessary', 'analytics'],
 			services: { analytics: ['google-analytics'] },
@@ -348,10 +347,21 @@ for (const [label, file] of [
 		};
 		const expired = JSON.stringify({ ...record, expirationTime: Date.now() - 1000 });
 		const valid = JSON.stringify({ ...record, expirationTime: Date.now() + 60000 });
-		assert.equal(scope.parse(expired, 1), null);
-		assert.notEqual(scope.parse(valid, 1), null);
-		// A cookie record without expirationTime still counts (the browser ends the cookie).
-		assert.notEqual(scope.parse(JSON.stringify(record), 1), null);
+
+		// localStorage: the same rule as CookieConsent (no expirationTime counts as expired).
+		let loaded = load(file);
+		loaded.window.localStorage.setItem('cc_cookie', expired);
+		assert.equal(loaded.scope.read('cc_cookie', 1), null);
+		loaded = load(file);
+		loaded.window.localStorage.setItem('cc_cookie', JSON.stringify(record));
+		assert.equal(loaded.scope.read('cc_cookie', 1), null);
+		loaded = load(file);
+		loaded.window.localStorage.setItem('cc_cookie', valid);
+		assert.notEqual(loaded.scope.read('cc_cookie', 1), null);
+
+		// Cookie: the browser ends the cookie, so expirationTime is not checked.
+		loaded = load(file, 'cc_cookie=' + encodeURIComponent(expired));
+		assert.notEqual(loaded.scope.read('cc_cookie', 1), null);
 	});
 
 	test(label + ': withEmbedServices() does not change its input', () => {
