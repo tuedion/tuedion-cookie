@@ -480,6 +480,31 @@ async function cmdCapture(label, givenRef) {
 
 	// 11. Public output after all admin changes.
 	saveRes('front-fixture-after-admin.html', await anon.request('/baseline-fixture/'));
+	saveRes('admin-privacy-policy-guide.html', await admin.request('/wp-admin/options-privacy.php?tab=policyguide'));
+
+	// Personal data exporter and eraser, called through the core filters (no plugin class names).
+	save('wp-privacy-export-erase.json', wpEval(`
+$out = array();
+foreach (apply_filters('wp_privacy_personal_data_exporters', array()) as $key => $exporter) {
+	if (strpos($key, 'tuedion') !== false) { $out['export'][$key] = call_user_func($exporter['callback'], 'admin@example.com', 1); }
+}
+foreach (apply_filters('wp_privacy_personal_data_erasers', array()) as $key => $eraser) {
+	if (strpos($key, 'tuedion') !== false) {
+		$out['erase_unknown_email'][$key] = call_user_func($eraser['callback'], 'nobody@example.com', 1);
+	}
+}
+echo wp_json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);`));
+
+	// Raw stored values: data keys must not change, and no value may hold a serialized object ("O:").
+	save('wp-options-raw.txt', wpEval(`
+global $wpdb;
+$rows = $wpdb->get_results("SELECT option_name, option_value, autoload FROM {$wpdb->options} WHERE option_name LIKE '%tdcc%' OR option_name LIKE '%tuedion%' ORDER BY option_name");
+foreach ($rows as $row) {
+	$value = $row->option_value;
+	$objects = preg_match('/(^|[;{])O:\\d+:"/', $value) ? ' CONTAINS-SERIALIZED-OBJECT' : '';
+	if (strlen($value) > 100000) { $value = 'length ' . strlen($value) . ' sha1 ' . sha1($value); }
+	echo $row->option_name, ' [', $row->autoload, ']', $objects, "\n", $value, "\n\n";
+}`));
 	save('wp-consent-log-rows.txt', wp(['db', 'query', 'SELECT id, consent_uuid, action, categories, services, revision, anonymized_ip, user_agent_hash FROM wp_tuedion_consent_logs ORDER BY id']));
 	save('wp-cron-before-uninstall.txt', pluginLines(wp(['cron', 'event', 'list', '--fields=hook,recurrence', '--format=csv'])));
 	save('wp-options-before-uninstall.txt', wp(['option', 'list', '--search=*tdcc*', '--fields=option_name', '--format=csv']) + wp(['option', 'list', '--search=*tuedion*', '--fields=option_name', '--format=csv']));
