@@ -27,7 +27,8 @@ final class ScriptEnforcer
      * Internal handles and critical WP infrastructure that must NEVER be blocked or delayed.
      */
     private const IMMUNE_HANDLES = [
-        'cookieconsent-vendor',
+        'tuedion-cookie-cookieconsent',
+        'tuedion-cookie-iframemanager',
         'tuedion-cookie-public',
         'tuedion-cookie-event-bridge',
         'tuedion-cookie-bootstrap',

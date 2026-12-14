@@ -3,11 +3,11 @@
 [![WordPress Version](https://img.shields.io/badge/WordPress-%3E%3D%206.9-blue.svg?style=flat-square&logo=wordpress)](https://wordpress.org)
 [![PHP Version](https://img.shields.io/badge/PHP-%3E%3D%208.2-777bb4.svg?style=flat-square&logo=php)](https://php.net)
 [![Stable Release](https://img.shields.io/badge/version-1.6.0-success.svg?style=flat-square)](https://github.com/tuedion/tuedion-cookie)
-[![Accessibility](https://img.shields.io/badge/WCAG-2.2%20AA%20Compliant-green.svg?style=flat-square)](https://www.w3.org/WAI/standards-guidelines/wcag/)
+[![Accessibility](https://img.shields.io/badge/WCAG-2.2%20AA%20criteria-green.svg?style=flat-square)](https://www.w3.org/WAI/standards-guidelines/wcag/)
 [![Google Consent Mode](https://img.shields.io/badge/Google%20Consent%20Mode-v2%20Ready-F4B400.svg?style=flat-square&logo=google)](https://developers.google.com/tag-platform/security/guides/consent)
 [![License](https://img.shields.io/badge/License-GPLv2%20or%20later-orange.svg?style=flat-square)](https://www.gnu.org/licenses/gpl-2.0.html)
 
-**Tuedion Cookie** is an enterprise-grade, privacy-first WordPress plugin that gives site owners, agencies, and developers complete control over visitor consent management, tracker blocking, and legal compliance (GDPR, ePrivacy, CCPA).
+**Tuedion Cookie** is an enterprise-grade, privacy-first WordPress plugin that gives site owners, agencies, and developers complete control over visitor consent management and tracker blocking. It gives you tools for GDPR, ePrivacy and CCPA consent requirements; it does not by itself make a site legally compliant.
 
 Built natively on top of Orest Bida’s high-performance [vanilla-cookieconsent](https://github.com/orestbida/cookieconsent) (v3.3.1) and [iframemanager](https://github.com/orestbida/iframemanager) (v1.3.0), Tuedion Cookie delivers a lightweight, lightning-fast frontend footprint (**< 25KB gzipped combined**) with zero external cloud subscriptions or vendor lock-in.
 
@@ -48,12 +48,12 @@ Built natively on top of Orest Bida’s high-performance [vanilla-cookieconsent]
 - Fires custom GTM dataLayer event: `tuedion_consent_update`.
 - Automatic detection and collision warning if Google Site Kit or other plugins inject redundant consent defaults.
 
-### 5. Persistent Floating Privacy Trigger (WCAG 2.2 AA)
+### 5. Persistent Floating Privacy Trigger (built to WCAG 2.2 AA criteria)
 - Allows visitors to easily reopen and adjust their consent preferences anytime.
 - Customizable corner positions (bottom-left, bottom-right, top-left, top-right), offsets, and mobile safe-area insets (`env(safe-area-inset-bottom)`).
 - Full keyboard navigation accessibility (`Tab`, `Enter`, `Escape`) with high-contrast visible focus rings.
 
-### 6. GDPR Consent Audit Logging (Art. 7(1))
+### 6. Consent Records for Audits (GDPR Art. 7(1))
 - Zero database writes when logging is disabled.
 - Full IP anonymization via `wp_privacy_anonymize_ip()`, non-reversible User Agent hashing, and unique consent UUIDs.
 - Automatic retention cleanup via daily WP-Cron and one-click CSV audit trail export.
@@ -69,9 +69,9 @@ Built natively on top of Orest Bida’s high-performance [vanilla-cookieconsent]
 
 | Capability | Tuedion Cookie | Traditional SaaS Cloud Plugins |
 |---|---|---|
-| **Data Privacy** | 100% On-Premise / Self-Hosted | Visitor IPs routed through US/EU SaaS servers |
+| **Data Privacy** | Self-hosted: settings, consent logs and scan data stay in your WordPress database | Visitor IPs routed through US/EU SaaS servers |
 | **Pricing** | Free & Open Source (GPLv2+) | Recurring monthly subscription per domain/pageviews |
-| **Frontend Weight** | < 25KB gzipped (Vanilla JS) | 80KB – 250KB heavy bundled frameworks |
+| **Frontend Weight** | About 20 KB JS + 10 KB CSS gzipped (vanilla JS, no framework) | 80KB – 250KB heavy bundled frameworks |
 | **PageSpeed Impact** | Negligible (0ms render block) | High (delaying LCP, CLS shifts) |
 | **Iframe Handling** | Dynamic placeholders with cover preview | Empty white boxes or broken layouts |
 | **Cache Compatibility** | Native bypass rules for 12+ caching engines | Prone to serving stale cached consent state |
@@ -210,6 +210,10 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 * **Compatibility:** Tested up to WordPress 7.2.
 * **Admin:** The About, Dashboard, Diagnostics and Wizard screens and the system report read the bundled library versions from one constant. The About screen now lists IframeManager.
 * **Licensing:** THIRD-PARTY-NOTICES.md now covers IframeManager, and its LICENSE file ships with the plugin.
+* **Uninstall:** "Delete all data on uninstall" now also removes the scanner options (scan history, manual overrides, unknown resources, change detection, known cookies), the activation redirect transient and both scheduled events. On multisite each site follows its own setting; before, the main site setting decided for every site.
+* **Multisite:** Network activation, deactivation and uninstall now reach every site (the site list was limited to 100) and switch back to the original site after each one.
+* **Developers:** The library script and style handles are renamed with the plugin prefix: cookieconsent-vendor is now tuedion-cookie-cookieconsent, iframemanager-vendor is now tuedion-cookie-iframemanager. In the default bundle mode they are empty aliases of the bundle; code that lists the old names as a dependency must use the new names.
+* **Wording:** The readme and admin screens no longer state compliance as a fact ("WCAG 2.2 AA compliant", "GDPR/ePrivacy ready"). They describe the tools and the criteria they are built to.
 * **Requirement:** WordPress 6.9 or later is now required. Full-page script and iframe blocking uses the core template enhancement output buffer (wp_template_enhancement_output_buffer). The plugin no longer opens a page-wide output buffer with ob_start().
 * **Storage:** The "Update Cookie DB" download is saved to wp-content/uploads/tuedion-cookie/ instead of the plugin folder, with index.php and .htaccess guards. The bundled seed file stays read-only and is used as the fallback.
 * **Fix:** The cookie database is read with wp_json_file_decode(), so it no longer depends on WP_Filesystem credentials on the front end.
@@ -279,7 +283,7 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 * **Cache Busting:** Incremented runtime transient cache key to `v131` for immediate opcache, object cache, and transient invalidation.
 
 ### = 1.3.0 =
-* **GDPR Cookie Lifespan Compliance:** Added mandatory cookie expiration (`duration`) column to `CookieTableBuilder` across all 9 supported languages (GDPR Art. 13 & EDPB compliance).
+* **Cookie Lifespan Disclosure:** Added a cookie expiration (`duration`) column to `CookieTableBuilder` in all 9 supported languages (storage period information, see GDPR Art. 13 and EDPB guidance).
 * **Iframemanager 9-Language Dictionary:** Expanded embed blocking notice and action buttons to `tr`, `en`, `de`, `fr`, `es`, `it`, `nl`, `ar`, `ru`.
 * **Live Declaration Shortcodes:** Added `[tuedion_cookie_declaration]` and `[tuedion_cookie_table]` for automated compliance policy pages.
 * **Scheduled WP-Cron Cookie Scanner:** Added continuous automated background site crawl with instant email alerts when newly installed unclassified cookies are discovered.
@@ -297,7 +301,7 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 * **Added single-video load button synchronization** with CookieConsent service acceptance.
 
 ### = 1.2.8 =
-* **Re-architected IframeEnforcer** with Orest Bida Iframemanager compliant DIV structure for 100% pre-consent blocking.
+* **Re-architected IframeEnforcer** with Orest Bida Iframemanager DIV structure, so embeds stay blocked until consent.
 * **Added native support for WP Rocket lazyload attributes** (`data-lazy-src`) and automatic `rocket_lazyload_iframe` exclusion.
 * **Implemented client-side HTMLIFrameElement prototype interception** to prevent dynamic unconsented YouTube embeds.
 * **Added instant DOM scanner** for static page-cached HTML and early MutationObserver for Elementor widgets.
@@ -361,7 +365,7 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 * Official production 1.0.0 release.
 * Upstream Orest Bida vanilla-cookieconsent bundled and pinned at v3.1.0.
 * Enterprise admin interface with tabbed navigation, live sandbox preview, and responsive viewport toggles.
-* WCAG 2.2 AA compliant persistent privacy trigger with collision avoidance.
+* Persistent privacy trigger built to WCAG 2.2 AA criteria, with collision avoidance.
 * Native script rewriting and accessible iframe placeholder cards.
 * Google Consent Mode v2 integration with early default state injection and Google Site Kit conflict detection.
 * 9 built-in language dictionaries with automatic locale detection and RTL mirroring.

@@ -20,11 +20,11 @@ Tuedion Cookie gives site owners and enterprise administrators complete control 
 * **Local-First & Zero Cloud Lock-In:** Core banner assets and styles are bundled locally. No mandatory external CDN calls or remote runtime dependencies.
 * **Granular Category & Service Controls:** Out-of-the-box support for Strictly Necessary, Functionality, Analytics, and Marketing categories, plus individual service toggles.
 * **Interactive Live Preview Sandbox:** Real-time split-screen preview in the admin with desktop, tablet, and mobile viewport simulation.
-* **Persistent Privacy Trigger (WCAG 2.2 AA):** Reversible consent made accessible via a floating trigger button with customizable positions, offsets, and mobile collision avoidance.
+* **Persistent Privacy Trigger (built to WCAG 2.2 AA criteria):** Reversible consent made accessible via a floating trigger button with customizable positions, offsets, and mobile collision avoidance.
 * **Script & Iframe Enforcement:** Native deny-before-consent script blocking (`type="text/plain"` and `data-category`) and accessible placeholder cards for YouTube, Vimeo, Google Maps, and OpenStreetMap iframes.
 * **Google Consent Mode v2 First-Class Support:** Early `<head>` default state injection (priority 0) with automatic gtag updates and GTM custom event (`tuedion_consent_update`). Includes Site Kit duplicate detector.
 * **Internationalization & RTL Support:** Built-in translations for 9 languages (English, Turkish, German, French, Spanish, Italian, Dutch, Arabic, Russian) with automatic document language detection, long-word hyphenation, and true RTL mirroring.
-* **GDPR Consent Audit Logging (Art. 7(1)):** Minimal, privacy-first consent logging with zero DB writes when disabled, strict IP anonymization (`wp_privacy_anonymize_ip()`), non-reversible User Agent hashing, automated retention cleanup, and CSV export.
+* **Consent Records for Audits (GDPR Art. 7(1)):** Minimal, privacy-first consent logging with zero DB writes when disabled, strict IP anonymization (`wp_privacy_anonymize_ip()`), non-reversible User Agent hashing, automated retention cleanup, and CSV export.
 * **WordPress Ecosystem Adapters:**
   - **WooCommerce:** Strict protection of essential cart/session cookies with zero checkout disruption.
   - **Elementor:** Automatic transformation of Video and Google Maps widgets into consent cards with dynamic popup reactivation.
@@ -133,6 +133,10 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 * Compatibility: Tested up to WordPress 7.2.
 * Admin: The About, Dashboard, Diagnostics and Wizard screens and the system report read the bundled library versions from one constant. The About screen now lists IframeManager.
 * Licensing: THIRD-PARTY-NOTICES.md now covers IframeManager, and its LICENSE file ships with the plugin.
+* Uninstall: "Delete all data on uninstall" now also removes the scanner options (scan history, manual overrides, unknown resources, change detection, known cookies), the activation redirect transient and both scheduled events. On multisite each site follows its own setting; before, the main site setting decided for every site.
+* Multisite: Network activation, deactivation and uninstall now reach every site (the site list was limited to 100) and switch back to the original site after each one.
+* Developers: The library script and style handles are renamed with the plugin prefix: cookieconsent-vendor is now tuedion-cookie-cookieconsent, iframemanager-vendor is now tuedion-cookie-iframemanager. In the default bundle mode they are empty aliases of the bundle; code that lists the old names as a dependency must use the new names.
+* Wording: The readme and admin screens no longer state compliance as a fact ("WCAG 2.2 AA compliant", "GDPR/ePrivacy ready"). They describe the tools and the criteria they are built to.
 * Requirement: WordPress 6.9 or later is now required. Full-page script and iframe blocking uses the core template enhancement output buffer (wp_template_enhancement_output_buffer). The plugin no longer opens a page-wide output buffer with ob_start().
 * Storage: The "Update Cookie DB" download is saved to wp-content/uploads/tuedion-cookie/ instead of the plugin folder, with index.php and .htaccess guards. The bundled seed file stays read-only and is used as the fallback.
 * Fix: The cookie database is read with wp_json_file_decode(), so it no longer depends on WP_Filesystem credentials on the front end.
@@ -203,7 +207,7 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 * Cache Busting: Incremented runtime transient cache key to v131 for immediate opcache, object cache, and transient invalidation.
 
 = 1.3.0 =
-* GDPR Cookie Lifespan Compliance: Added mandatory cookie expiration (duration) column to CookieTableBuilder across all 9 supported languages (GDPR Art. 13 & EDPB compliance).
+* Cookie Lifespan Disclosure: Added a cookie expiration (duration) column to CookieTableBuilder in all 9 supported languages (storage period information, see GDPR Art. 13 and EDPB guidance).
 * Iframemanager 9-Language Dictionary: Expanded embed blocking notice and action buttons to tr, en, de, fr, es, it, nl, ar, ru.
 * Live Declaration Shortcodes: Added [tuedion_cookie_declaration] and [tuedion_cookie_table] for automated compliance policy pages.
 * Scheduled WP-Cron Cookie Scanner: Continuous automated background site crawl with instant email alerts when newly installed unclassified cookies are discovered.
@@ -221,7 +225,7 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 * Added single-video load button synchronization with CookieConsent service acceptance.
 
 = 1.2.8 =
-* Re-architected IframeEnforcer with Orest Bida Iframemanager compliant DIV structure for 100% pre-consent blocking.
+* Re-architected IframeEnforcer with Orest Bida Iframemanager DIV structure, so embeds stay blocked until consent.
 * Added native support for WP Rocket lazyload attributes (data-lazy-src) and automatic rocket_lazyload_iframe exclusion.
 * Implemented client-side HTMLIFrameElement prototype interception to prevent dynamic unconsented YouTube embeds.
 * Added instant DOM scanner for static page-cached HTML and early MutationObserver for Elementor widgets.
@@ -285,7 +289,7 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 * Official production 1.0.0 release.
 * Upstream Orest Bida vanilla-cookieconsent bundled and pinned at v3.1.0.
 * Enterprise admin interface with tabbed navigation, live sandbox preview, and responsive viewport toggles.
-* WCAG 2.2 AA compliant persistent privacy trigger with collision avoidance.
+* Persistent privacy trigger built to WCAG 2.2 AA criteria, with collision avoidance.
 * Native script rewriting and accessible iframe placeholder cards.
 * Google Consent Mode v2 integration with early default state injection and Google Site Kit conflict detection.
 * 9 built-in language dictionaries with automatic locale detection and RTL mirroring.

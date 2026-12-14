@@ -91,8 +91,8 @@ final class Frontend
             wp_add_inline_style('tuedion-cookie-public', $themeCss);
 
             // Register dummy styles for backwards compatibility with plugins checking vendor handles
-            wp_register_style('cookieconsent-vendor', false, ['tuedion-cookie-public'], TUEDION_COOKIE_COOKIECONSENT_VERSION);
-            wp_register_style('iframemanager-vendor', false, ['tuedion-cookie-public'], TUEDION_COOKIE_IFRAMEMANAGER_VERSION);
+            wp_register_style('tuedion-cookie-cookieconsent', false, ['tuedion-cookie-public'], TUEDION_COOKIE_COOKIECONSENT_VERSION);
+            wp_register_style('tuedion-cookie-iframemanager', false, ['tuedion-cookie-public'], TUEDION_COOKIE_IFRAMEMANAGER_VERSION);
 
             // 2. Single Consolidated JS (CookieConsent + IframeManager + EventBridge + GCM + Bootstrap + Trigger)
             wp_enqueue_script(
@@ -108,8 +108,8 @@ final class Frontend
             }
 
             // Register aliases/dummy scripts for vendor handles so Elementor and theme scripts don't break or double-enqueue
-            wp_register_script('cookieconsent-vendor', false, ['tuedion-cookie-bootstrap'], TUEDION_COOKIE_COOKIECONSENT_VERSION, true);
-            wp_register_script('iframemanager-vendor', false, ['tuedion-cookie-bootstrap'], TUEDION_COOKIE_IFRAMEMANAGER_VERSION, true);
+            wp_register_script('tuedion-cookie-cookieconsent', false, ['tuedion-cookie-bootstrap'], TUEDION_COOKIE_COOKIECONSENT_VERSION, true);
+            wp_register_script('tuedion-cookie-iframemanager', false, ['tuedion-cookie-bootstrap'], TUEDION_COOKIE_IFRAMEMANAGER_VERSION, true);
             wp_register_script('tuedion-cookie-event-bridge', false, ['tuedion-cookie-bootstrap'], TUEDION_COOKIE_VERSION, true);
             wp_register_script('tuedion-cookie-persistent-trigger', false, ['tuedion-cookie-bootstrap'], TUEDION_COOKIE_VERSION, true);
             wp_register_script('tuedion-cookie-gcm', false, ['tuedion-cookie-bootstrap'], TUEDION_COOKIE_VERSION, true);
@@ -121,7 +121,7 @@ final class Frontend
 
             // 1. Vendor CookieConsent CSS
             wp_enqueue_style(
-                'cookieconsent-vendor',
+                'tuedion-cookie-cookieconsent',
                 TUEDION_COOKIE_URL . 'assets/vendor/cookieconsent/' . TUEDION_COOKIE_COOKIECONSENT_VERSION . '/cookieconsent.css',
                 [],
                 TUEDION_COOKIE_COOKIECONSENT_VERSION
@@ -129,7 +129,7 @@ final class Frontend
 
             // 2. IframeManager Vendor CSS
             wp_enqueue_style(
-                'iframemanager-vendor',
+                'tuedion-cookie-iframemanager',
                 TUEDION_COOKIE_URL . 'assets/vendor/iframemanager/' . TUEDION_COOKIE_IFRAMEMANAGER_VERSION . '/iframemanager.css',
                 [],
                 TUEDION_COOKIE_IFRAMEMANAGER_VERSION
@@ -139,33 +139,33 @@ final class Frontend
             wp_enqueue_style(
                 'tuedion-cookie-public',
                 TUEDION_COOKIE_URL . 'assets/public/css/tuedion-cookie.css',
-                ['cookieconsent-vendor', 'iframemanager-vendor'],
+                ['tuedion-cookie-cookieconsent', 'tuedion-cookie-iframemanager'],
                 TUEDION_COOKIE_VERSION
             );
             wp_add_inline_style('tuedion-cookie-public', $themeCss);
 
             // 3. Vendor CookieConsent UMD JS
             wp_enqueue_script(
-                'cookieconsent-vendor',
+                'tuedion-cookie-cookieconsent',
                 TUEDION_COOKIE_URL . 'assets/vendor/cookieconsent/' . TUEDION_COOKIE_COOKIECONSENT_VERSION . '/cookieconsent.umd.js',
                 [],
                 TUEDION_COOKIE_COOKIECONSENT_VERSION,
                 $deferStrategyArgs
             );
             if (function_exists('wp_script_add_data')) {
-                wp_script_add_data('cookieconsent-vendor', 'strategy', 'defer');
+                wp_script_add_data('tuedion-cookie-cookieconsent', 'strategy', 'defer');
             }
 
             // 3.5 IframeManager JS
             wp_enqueue_script(
-                'iframemanager-vendor',
+                'tuedion-cookie-iframemanager',
                 TUEDION_COOKIE_URL . 'assets/vendor/iframemanager/' . TUEDION_COOKIE_IFRAMEMANAGER_VERSION . '/iframemanager.js',
                 [],
                 TUEDION_COOKIE_IFRAMEMANAGER_VERSION,
                 $deferStrategyArgs
             );
             if (function_exists('wp_script_add_data')) {
-                wp_script_add_data('iframemanager-vendor', 'strategy', 'defer');
+                wp_script_add_data('tuedion-cookie-iframemanager', 'strategy', 'defer');
             }
 
             // 4. Tuedion Event Bridge JS
@@ -184,7 +184,7 @@ final class Frontend
             wp_enqueue_script(
                 'tuedion-cookie-bootstrap',
                 TUEDION_COOKIE_URL . 'assets/public/js/bootstrap.js',
-                ['cookieconsent-vendor', 'tuedion-cookie-event-bridge', 'iframemanager-vendor'],
+                ['tuedion-cookie-cookieconsent', 'tuedion-cookie-event-bridge', 'tuedion-cookie-iframemanager'],
                 TUEDION_COOKIE_VERSION,
                 $deferStrategyArgs
             );
@@ -196,7 +196,7 @@ final class Frontend
             wp_enqueue_script(
                 'tuedion-cookie-persistent-trigger',
                 TUEDION_COOKIE_URL . 'assets/public/js/persistent-trigger.js',
-                ['cookieconsent-vendor', 'tuedion-cookie-event-bridge'],
+                ['tuedion-cookie-cookieconsent', 'tuedion-cookie-event-bridge'],
                 TUEDION_COOKIE_VERSION,
                 true // in footer
             );
@@ -243,8 +243,8 @@ final class Frontend
     public static function excludeScriptsFromOptimization(string $tag, string $handle, string $src): string
     {
         $ourScripts = [
-            'cookieconsent-vendor',
-            'iframemanager-vendor',
+            'tuedion-cookie-cookieconsent',
+            'tuedion-cookie-iframemanager',
             'tuedion-cookie-event-bridge',
             'tuedion-cookie-bootstrap',
             'tuedion-cookie-persistent-trigger',

@@ -335,7 +335,7 @@ final class DiagnosticsPage
                     <div style="margin-top:1.5rem;">
                         <h4><?php echo esc_html__('Timing & Ingestion Rule:', 'tuedion-cookie'); ?></h4>
                         <p class="description">
-                            <?php echo esc_html__('Tuedion Cookie hooks GCM v2 default signals at wp_head priority 0. This guarantees that Google tags (gtag.js / GTM) will always read default "denied" states before transmitting hits.', 'tuedion-cookie'); ?>
+                            <?php echo esc_html__('Tuedion Cookie prints the GCM v2 default signals at wp_head priority 0. Google tags (gtag.js / GTM) that WordPress prints after this point read the default "denied" state before they send data. Tags hard-coded above wp_head in a theme template load earlier and are not covered.', 'tuedion-cookie'); ?>
                         </p>
                     </div>
                 </div>

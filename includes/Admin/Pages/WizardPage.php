@@ -102,7 +102,7 @@ final class WizardPage
                                 );
                                 ?>
                             </strong>
-                            <p><?php echo esc_html__('High performance, zero remote tracking dependencies, accessible and GDPR/ePrivacy ready.', 'tuedion-cookie'); ?></p>
+                            <p><?php echo esc_html__('High performance, no remote tracking dependencies, accessible defaults, and tools for GDPR and ePrivacy consent requirements.', 'tuedion-cookie'); ?></p>
                         </div>
                         <div class="tdcc-wizard-actions">
                             <button type="button" class="button button-primary tdcc-wizard-next"><?php echo esc_html__('Get Started &rarr;', 'tuedion-cookie'); ?></button>

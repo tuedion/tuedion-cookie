@@ -2,6 +2,13 @@
 /**
  * Fired when the plugin is uninstalled.
  *
+ * Data is deleted only on sites where "Delete all data on uninstall"
+ * (advanced.clean_on_uninstall) is on. The default is off, because the
+ * consent log table can be the site owner's record of given consent.
+ *
+ * WordPress does not load the main plugin file before this file runs, so
+ * every name below is a literal and must match the constants in includes/.
+ *
  * @package TuedionCookie
  */
 
@@ -12,31 +19,56 @@ if (!defined('WP_UNINSTALL_PLUGIN')) {
 }
 
 /**
- * Clean up plugin data for a single site/blog.
+ * Remove every option, transient, cron event, table and upload folder of one site.
  */
 function tdcc_uninstall_single_site(): void
 {
-    // Delete options
-    delete_option('tuedion_cookie_settings');
-    delete_option('tuedion_cookie_schema_version');
-    delete_option('tuedion_cookie_activated_at');
-    delete_option('tuedion_cookie_custom_translations');
+    $settings = get_option('tuedion_cookie_settings', []);
+    if (!is_array($settings) || empty($settings['advanced']['clean_on_uninstall'])) {
+        return;
+    }
 
-    // Delete transients
+    // Options (Settings\Schema, Core\MigrationRunner, I18n\TranslationManager, Diagnostics\CookieScanner, Scanner\*).
+    $options = [
+        'tuedion_cookie_settings',
+        'tuedion_cookie_schema_version',
+        'tuedion_cookie_activated_at',
+        'tuedion_cookie_custom_translations',
+        'tdcc_scanner_results',
+        'tdcc_known_cookies',
+        'tdcc_scan_history',
+        'tdcc_scanner_manual_overrides',
+        'tdcc_scanner_unknown_resources',
+        'tdcc_site_changes_detected',
+    ];
+    foreach ($options as $option) {
+        delete_option($option);
+    }
+
+    // Transients without the tdcc_ prefix. delete_transient() also clears a persistent object cache.
     delete_transient('tuedion_cookie_runtime_config');
-    delete_transient('tdcc_runtime_cfg_v120');
-    delete_transient('tdcc_runtime_cfg_v121');
-    delete_transient('tdcc_runtime_cfg_v122');
-    delete_transient('tdcc_runtime_cfg_v123');
     delete_transient('tuedion_cookie_system_report');
+    delete_transient('tuedion_cookie_activation_redirect');
     delete_transient('tdcc_scanner_results');
+
+    // Scheduled events (Logs\LogCleaner::CRON_HOOK, Diagnostics\CookieScanner::CRON_HOOK).
+    wp_clear_scheduled_hook('tuedion_cookie_daily_log_cleanup');
+    wp_clear_scheduled_hook('tdcc_scheduled_cookie_scan');
 
     global $wpdb;
     if (isset($wpdb) && $wpdb instanceof \wpdb) {
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-        $wpdb->query("DELETE FROM {$wpdb->options} WHERE option_name LIKE '_transient_tdcc_%' OR option_name LIKE '_transient_timeout_tdcc_%'");
+        // All tdcc_* transients: versioned runtime config, cookie database index, consent log rate limits.
+        // Their keys include versions and hashes, so they cannot be listed one by one.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time cleanup on uninstall; no cache to read from.
+        $wpdb->query(
+            $wpdb->prepare(
+                "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
+                $wpdb->esc_like('_transient_tdcc_') . '%',
+                $wpdb->esc_like('_transient_timeout_tdcc_') . '%'
+            )
+        );
 
-        // Drop consent logs table
+        // Consent logs table (Logs\ConsentLogTable).
         $tableName = esc_sql($wpdb->prefix . 'tuedion_consent_logs');
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name escaped and cannot be parameterized in SQL.
         $wpdb->query("DROP TABLE IF EXISTS {$tableName}");
@@ -68,31 +100,21 @@ function tdcc_uninstall_delete_storage_dir(): void
 }
 
 /**
- * Main uninstall routine.
+ * Main uninstall routine. On multisite each site follows its own setting.
  */
 function tdcc_uninstall_plugin(): void
 {
-    $settings = get_option('tuedion_cookie_settings', []);
-    $cleanOnUninstall = !empty($settings['advanced']['clean_on_uninstall']);
-
-    if (!$cleanOnUninstall) {
+    if (!is_multisite()) {
+        tdcc_uninstall_single_site();
         return;
     }
 
-    if (is_multisite()) {
-        $blogIds = get_sites(['fields' => 'ids']);
-        $originalBlogId = get_current_blog_id();
-
-        if (is_array($blogIds)) {
-            foreach ($blogIds as $bId) {
-                switch_to_blog((int) $bId);
-                tdcc_uninstall_single_site();
-            }
-        }
-
-        switch_to_blog($originalBlogId);
-    } else {
+    // 'number' => 0 removes the default limit of 100 sites.
+    $blogIds = get_sites(['fields' => 'ids', 'number' => 0]);
+    foreach ($blogIds as $blogId) {
+        switch_to_blog((int) $blogId);
         tdcc_uninstall_single_site();
+        restore_current_blog();
     }
 }
 

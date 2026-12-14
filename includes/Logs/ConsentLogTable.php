@@ -9,7 +9,7 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Manages the custom database table schema for GDPR-compliant consent logs.
+ * Manages the custom database table schema for consent logs (records that can show when and how consent was given).
  */
 final class ConsentLogTable
 {

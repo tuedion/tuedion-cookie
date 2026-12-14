@@ -499,7 +499,7 @@ final class ExperiencePage
                                     <td>
                                         <input type="text" name="trigger_aria_label" id="trigger_aria_label" value="<?php echo esc_attr((string) ($trigger['aria_label'] ?? '')); ?>" placeholder="<?php echo esc_attr__('Default: Cookie Preferences', 'tuedion-cookie'); ?>" class="regular-text">
                                         <p class="description">
-                                            <?php echo esc_html__('Screen-reader announcement for WCAG 2.2 AA compliance.', 'tuedion-cookie'); ?>
+                                            <?php echo esc_html__('Text that screen readers announce for the trigger button (accessible name, WCAG 2.2 success criterion 4.1.2).', 'tuedion-cookie'); ?>
                                         </p>
                                     </td>
                                 </tr>

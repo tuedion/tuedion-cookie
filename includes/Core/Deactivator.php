@@ -19,17 +19,13 @@ final class Deactivator
     public static function deactivate(bool $network_wide = false): void
     {
         if (is_multisite() && $network_wide) {
-            $blogIds = get_sites(['fields' => 'ids']);
-            $originalBlogId = get_current_blog_id();
-
-            if (is_array($blogIds)) {
-                foreach ($blogIds as $bId) {
-                    switch_to_blog((int) $bId);
-                    self::deactivateSingleSite();
-                }
+            // 'number' => 0 removes the default limit of 100 sites.
+            $blogIds = get_sites(['fields' => 'ids', 'number' => 0]);
+            foreach ($blogIds as $bId) {
+                switch_to_blog((int) $bId);
+                self::deactivateSingleSite();
+                restore_current_blog();
             }
-
-            switch_to_blog($originalBlogId);
         } else {
             self::deactivateSingleSite();
         }
