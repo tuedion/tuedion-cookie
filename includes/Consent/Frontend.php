@@ -91,8 +91,8 @@ final class Frontend
             wp_add_inline_style('tuedion-cookie-public', $themeCss);
 
             // Register dummy styles for backwards compatibility with plugins checking vendor handles
-            wp_register_style('cookieconsent-vendor', false, ['tuedion-cookie-public'], '3.1.0');
-            wp_register_style('iframemanager-vendor', false, ['tuedion-cookie-public'], '1.2.5');
+            wp_register_style('cookieconsent-vendor', false, ['tuedion-cookie-public'], TUEDION_COOKIE_COOKIECONSENT_VERSION);
+            wp_register_style('iframemanager-vendor', false, ['tuedion-cookie-public'], TUEDION_COOKIE_IFRAMEMANAGER_VERSION);
 
             // 2. Single Consolidated JS (CookieConsent + IframeManager + EventBridge + GCM + Bootstrap + Trigger)
             wp_enqueue_script(
@@ -108,8 +108,8 @@ final class Frontend
             }
 
             // Register aliases/dummy scripts for vendor handles so Elementor and theme scripts don't break or double-enqueue
-            wp_register_script('cookieconsent-vendor', false, ['tuedion-cookie-bootstrap'], '3.1.0', true);
-            wp_register_script('iframemanager-vendor', false, ['tuedion-cookie-bootstrap'], '1.2.5', true);
+            wp_register_script('cookieconsent-vendor', false, ['tuedion-cookie-bootstrap'], TUEDION_COOKIE_COOKIECONSENT_VERSION, true);
+            wp_register_script('iframemanager-vendor', false, ['tuedion-cookie-bootstrap'], TUEDION_COOKIE_IFRAMEMANAGER_VERSION, true);
             wp_register_script('tuedion-cookie-event-bridge', false, ['tuedion-cookie-bootstrap'], TUEDION_COOKIE_VERSION, true);
             wp_register_script('tuedion-cookie-persistent-trigger', false, ['tuedion-cookie-bootstrap'], TUEDION_COOKIE_VERSION, true);
             wp_register_script('tuedion-cookie-gcm', false, ['tuedion-cookie-bootstrap'], TUEDION_COOKIE_VERSION, true);
@@ -122,17 +122,17 @@ final class Frontend
             // 1. Vendor CookieConsent CSS
             wp_enqueue_style(
                 'cookieconsent-vendor',
-                TUEDION_COOKIE_URL . 'assets/vendor/cookieconsent/3.1.0/cookieconsent.css',
+                TUEDION_COOKIE_URL . 'assets/vendor/cookieconsent/' . TUEDION_COOKIE_COOKIECONSENT_VERSION . '/cookieconsent.css',
                 [],
-                '3.1.0'
+                TUEDION_COOKIE_COOKIECONSENT_VERSION
             );
 
             // 2. IframeManager Vendor CSS
             wp_enqueue_style(
                 'iframemanager-vendor',
-                TUEDION_COOKIE_URL . 'assets/vendor/iframemanager/1.2.5/iframemanager.css',
+                TUEDION_COOKIE_URL . 'assets/vendor/iframemanager/' . TUEDION_COOKIE_IFRAMEMANAGER_VERSION . '/iframemanager.css',
                 [],
-                '1.2.5'
+                TUEDION_COOKIE_IFRAMEMANAGER_VERSION
             );
 
             // 2.5 Tuedion Public Integration CSS
@@ -147,9 +147,9 @@ final class Frontend
             // 3. Vendor CookieConsent UMD JS
             wp_enqueue_script(
                 'cookieconsent-vendor',
-                TUEDION_COOKIE_URL . 'assets/vendor/cookieconsent/3.1.0/cookieconsent.umd.js',
+                TUEDION_COOKIE_URL . 'assets/vendor/cookieconsent/' . TUEDION_COOKIE_COOKIECONSENT_VERSION . '/cookieconsent.umd.js',
                 [],
-                '3.1.0',
+                TUEDION_COOKIE_COOKIECONSENT_VERSION,
                 $deferStrategyArgs
             );
             if (function_exists('wp_script_add_data')) {
@@ -159,9 +159,9 @@ final class Frontend
             // 3.5 IframeManager JS
             wp_enqueue_script(
                 'iframemanager-vendor',
-                TUEDION_COOKIE_URL . 'assets/vendor/iframemanager/1.2.5/iframemanager.js',
+                TUEDION_COOKIE_URL . 'assets/vendor/iframemanager/' . TUEDION_COOKIE_IFRAMEMANAGER_VERSION . '/iframemanager.js',
                 [],
-                '1.2.5',
+                TUEDION_COOKIE_IFRAMEMANAGER_VERSION,
                 $deferStrategyArgs
             );
             if (function_exists('wp_script_add_data')) {

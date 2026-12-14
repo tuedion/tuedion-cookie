@@ -1,19 +1,22 @@
 {
   "name": "tuedion-cookie",
   "version": "1.5.2",
+  "private": true,
   "description": "Professional WordPress Cookie Consent, Embed Interception & Google Consent Mode v2 Engine",
   "author": "Tuedion",
   "license": "GPL-2.0-or-later",
   "homepage": "https://tuedion.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tuedion/tuedion-cookie.git"
+  },
   "scripts": {
     "build": "node scripts/build-bundle.js",
     "bundle": "node scripts/build-bundle.js",
-    "start": "node scripts/build-bundle.js --watch",
-    "lint:js": "wp-scripts lint-js assets/public/js",
-    "lint:css": "wp-scripts lint-style assets/public/css",
-    "format": "wp-scripts format"
+    "check:bundle": "node scripts/build-bundle.js --check",
+    "start": "node scripts/build-bundle.js --watch"
   },
   "devDependencies": {
-    "@wordpress/scripts": "^27.0.0"
+    "esbuild": "0.28.2"
   }
 }

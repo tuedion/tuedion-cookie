@@ -101,8 +101,8 @@ tuedion-cookie/
 ├── assets/
 │   ├── admin/             # React/Vanilla Admin UI scripts and styles
 │   ├── public/
-│   │   ├── css/           # tuedion-cookie.css (theme overrides & Elementor rules)
-│   │   └── js/            # bootstrap.js (orchestrator & postMessage shield), event-bridge.js, persistent-trigger.js
+│   │   ├── css/           # tuedion-cookie.css (theme overrides & Elementor rules) + built bundle
+│   │   └── js/            # bootstrap.js, event-bridge.js, google-consent-mode.js, persistent-trigger.js + built bundle
 │   └── vendor/
 │       ├── cookieconsent/ # Upstream Orest Bida CookieConsent v3.1.0
 │       └── iframemanager/ # Upstream Orest Bida IframeManager v1.2.5
@@ -117,6 +117,9 @@ tuedion-cookie/
 │   ├── Logs/              # Audit logger, CSV exporter, retention cleaner
 │   └── Settings/          # Repository, defaults, validator
 ├── languages/             # .po/.mo localization files
+├── scripts/
+│   └── build-bundle.js    # Builds the minified bundles from assets/vendor and assets/public (npm run build)
+├── package.json           # Build tooling (esbuild); not shipped in the WordPress.org zip
 ├── readme.txt             # WordPress.org standard metadata
 ├── README.md              # GitHub documentation
 └── tuedion-cookie.php     # Main entrypoint
@@ -195,6 +198,7 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 * **Deprecation:** Made the nullable parameter of UnknownResourceDetector::getAll() explicit (implicit nullable types are deprecated in PHP 8.4).
 * **Standards:** Google Consent Mode v2 defaults and Profiler telemetry are printed with wp_print_inline_script_tag().
 * **Uninstall:** Removes the uploads/tuedion-cookie folder of every site on multisite when "clean on uninstall" is enabled.
+* **Build:** Added scripts/build-bundle.js (esbuild) to rebuild the minified bundles from the shipped sources. Library files now enter the bundle byte for byte. This restores 9 CookieConsent and IframeManager CSS selectors that the previous minifier had changed (for example "#cc-main :after" had become "#cc-main:after").
 * **Documentation:** Rewrote the "External services" section: services the plugin connects to, cookie scanner requests, and services it only recognizes and blocks, with corrected terms and privacy links.
 
 ### = 1.5.1 =

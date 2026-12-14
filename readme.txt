@@ -107,6 +107,16 @@ The plugin contains a local catalogue of known third-party services: domain name
   - Vimeo Terms of Service: https://vimeo.com/terms
   - Vimeo Privacy Policy: https://vimeo.com/legal/privacy/policy
 
+== Source code and build ==
+
+The two minified production files are built from readable files that ship with the plugin:
+
+* `assets/public/js/tuedion-cookie.bundle.min.js` and `assets/public/css/tuedion-cookie.bundle.min.css` (loaded when debug mode is off).
+* Sources: `assets/vendor/cookieconsent/` and `assets/vendor/iframemanager/` hold the unmodified upstream release files of CookieConsent (https://github.com/orestbida/cookieconsent) and IframeManager (https://github.com/orestbida/iframemanager). `assets/public/js/` and `assets/public/css/tuedion-cookie.css` hold the plugin's own unminified JavaScript and CSS.
+* Build tool: `scripts/build-bundle.js` (esbuild) in the public development repository https://github.com/tuedion/tuedion-cookie. To rebuild, run `npm install` and then `npm run build`.
+
+When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governance") or `SCRIPT_DEBUG` is true, the plugin loads the unminified files instead of the bundles.
+
 == Screenshots ==
 
 1. **Dashboard & Quick Status:** Overview of consent settings, revision status, and quick links.
@@ -129,6 +139,7 @@ The plugin contains a local catalogue of known third-party services: domain name
 * Deprecation: Made the nullable parameter of UnknownResourceDetector::getAll() explicit (implicit nullable types are deprecated in PHP 8.4).
 * Standards: Google Consent Mode v2 defaults and Profiler telemetry are printed with wp_print_inline_script_tag().
 * Uninstall: Removes the uploads/tuedion-cookie folder of every site on multisite when "clean on uninstall" is enabled.
+* Build: Added scripts/build-bundle.js (esbuild) to rebuild the minified bundles from the shipped sources. Library files now enter the bundle byte for byte. This restores 9 CookieConsent and IframeManager CSS selectors that the previous minifier had changed (for example "#cc-main :after" had become "#cc-main:after").
 * Documentation: Rewrote the "External services" section: services the plugin connects to, cookie scanner requests, and services it only recognizes and blocks, with corrected terms and privacy links.
 
 = 1.5.1 =

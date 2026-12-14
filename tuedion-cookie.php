@@ -31,6 +31,11 @@ define('TUEDION_COOKIE_SCHEMA_VERSION', '1.0.1');
 define('TUEDION_COOKIE_MIN_PHP', '8.2.0');
 define('TUEDION_COOKIE_MIN_WP', '6.9');
 
+// Bundled third-party library versions. Each value is also the folder name under assets/vendor/.
+// scripts/build-bundle.js reads these values, so change them only together with the vendor folders.
+define('TUEDION_COOKIE_COOKIECONSENT_VERSION', '3.1.0');
+define('TUEDION_COOKIE_IFRAMEMANAGER_VERSION', '1.2.5');
+
 // Autoloader
 require_once TUEDION_COOKIE_PATH . 'includes/Core/Autoloader.php';
 Core\Autoloader::register();
