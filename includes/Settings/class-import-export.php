@@ -1,4 +1,9 @@
 <?php
+/**
+ * Import_Export class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -8,6 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Exports and imports the plugin settings as JSON.
+ */
 final class Import_Export {
 
 	/**
@@ -28,6 +36,7 @@ final class Import_Export {
 	/**
 	 * Validate and import settings from JSON string.
 	 *
+	 * @param string $json Settings JSON.
 	 * @return array{success: bool, errors: list<string>}
 	 */
 	public static function import( string $json ): array {

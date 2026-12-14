@@ -1,4 +1,9 @@
 <?php
+/**
+ * Gcm_Mapping class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 

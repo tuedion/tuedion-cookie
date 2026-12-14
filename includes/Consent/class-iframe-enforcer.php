@@ -1,4 +1,9 @@
 <?php
+/**
+ * Iframe_Enforcer class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -18,6 +23,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Iframe_Enforcer {
 
+	/**
+	 * Register the content filters and the output buffer filter that block iframes.
+	 */
 	public static function register(): void {
 		add_filter( 'the_content', array( self::class, 'enforce_content_iframes' ), 20 );
 		add_filter( 'widget_text', array( self::class, 'enforce_content_iframes' ), 20 );
@@ -66,6 +74,8 @@ final class Iframe_Enforcer {
 
 	/**
 	 * Buffer callback processing all iframes in the final rendered HTML.
+	 *
+	 * @param string $html Full page HTML from the core output buffer.
 	 */
 	public static function process_buffered_output( string $html ): string {
 		if ( ! self::should_enforce() ) {
@@ -81,7 +91,7 @@ final class Iframe_Enforcer {
 	/**
 	 * Filter post/widget content for unapproved third-party iframes.
 	 *
-	 * @param mixed $content
+	 * @param mixed $content Post, widget or embed content. A value that is not a string is cast to a string.
 	 * @return string
 	 */
 	public static function enforce_content_iframes( mixed $content ): string {
@@ -99,7 +109,7 @@ final class Iframe_Enforcer {
 	/**
 	 * Filter Gutenberg block output if it contains an iframe.
 	 *
-	 * @param string $block_content
+	 * @param string $block_content Rendered block HTML.
 	 * @return string
 	 */
 	public static function enforce_block_iframes( string $block_content ): string {
@@ -117,7 +127,7 @@ final class Iframe_Enforcer {
 	/**
 	 * Public gateway to enforce iframes in arbitrary HTML strings (used by Elementor, shortcodes, and adapters).
 	 *
-	 * @param string $html
+	 * @param string $html HTML that can contain iframes.
 	 * @return string
 	 */
 	public static function enforce( string $html ): string {
@@ -131,7 +141,7 @@ final class Iframe_Enforcer {
 	/**
 	 * Parse embed source into service, id, and extra query params.
 	 *
-	 * @param string $src
+	 * @param string $src Iframe src URL.
 	 * @return array{service: string, id: string, params: string, category: string}|null
 	 */
 	public static function parse_embed_source( string $src ): ?array {
@@ -195,6 +205,8 @@ final class Iframe_Enforcer {
 
 	/**
 	 * Scan and replace matching iframes with placeholder wrappers.
+	 *
+	 * @param string $html HTML to scan.
 	 */
 	private static function process_iframes( string $html ): string {
 		if ( ! str_contains( $html, '<iframe' ) ) {
@@ -263,6 +275,16 @@ final class Iframe_Enforcer {
 		return ! empty( $settings['advanced']['video_thumbnails'] );
 	}
 
+	/**
+	 * Build the placeholder element that replaces a blocked iframe.
+	 *
+	 * @param string $attributes_str Attribute string of the original iframe.
+	 * @param string $service_id     Service ID, for example 'youtube'.
+	 * @param string $id             Video or map ID of the embed.
+	 * @param string $params         Query string of the embed URL.
+	 * @param string $original_src   Original iframe src URL.
+	 * @return string Placeholder <div> for the iframe manager.
+	 */
 	private static function render_placeholder_wrapper(
 		string $attributes_str,
 		string $service_id,
@@ -308,7 +330,7 @@ final class Iframe_Enforcer {
 		if ( preg_match( '/\btitle\s*=\s*(["\'])(.*?)\1/i', $attributes_str, $title_match ) ) {
 			$title_attr = sprintf( ' data-title="%s"', esc_attr( trim( $title_match[2] ) ) );
 		} elseif ( 'youtube' === $service_id ) {
-				$title_attr = ' data-title="YouTube"';
+			$title_attr = ' data-title="YouTube"';
 		} elseif ( 'vimeo' === $service_id ) {
 			$title_attr = ' data-title="Vimeo"';
 		} elseif ( 'google-maps' === $service_id ) {

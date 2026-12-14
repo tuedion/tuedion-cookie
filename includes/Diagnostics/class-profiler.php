@@ -1,4 +1,9 @@
 <?php
+/**
+ * Profiler class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -25,19 +30,36 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Profiler {
 
+	/**
+	 * Time when init() ran, from microtime( true ). 0.0 before init().
+	 *
+	 * @var float
+	 */
 	private static float $start_time = 0.0;
+	/**
+	 * Memory usage in bytes when init() ran.
+	 *
+	 * @var int
+	 */
 	private static int $start_memory = 0;
 
 	/**
+	 * Script events recorded in this request.
+	 *
 	 * @var list<array{handle: string, src: string, action: string, category: string|null, service: string|null, time_ms: float}>
 	 */
 	private static array $script_events = array();
 
 	/**
+	 * Iframe events recorded in this request.
+	 *
 	 * @var list<array{src: string, category: string, service: string, time_ms: float}>
 	 */
 	private static array $iframe_events = array();
 
+	/**
+	 * Store the start time and memory, and add the debug overlay hooks when debug mode is on.
+	 */
 	public static function init(): void {
 		if ( 0.0 === self::$start_time ) {
 			self::$start_time   = microtime( true );
@@ -152,6 +174,12 @@ final class Profiler {
 
 	/**
 	 * Record script inspection or transformation event.
+	 *
+	 * @param string      $handle   Script handle.
+	 * @param string      $src      Script URL.
+	 * @param string      $action   What the enforcer did, for example 'ALLOWED'.
+	 * @param string|null $category Optional. Consent category. Default null.
+	 * @param string|null $service  Optional. Service ID. Default null.
 	 */
 	public static function record_script( string $handle, string $src, string $action, ?string $category = null, ?string $service = null ): void {
 		self::$script_events[] = array(
@@ -166,6 +194,10 @@ final class Profiler {
 
 	/**
 	 * Record iframe interception event.
+	 *
+	 * @param string $src      Iframe URL.
+	 * @param string $category Consent category.
+	 * @param string $service  Service ID.
 	 */
 	public static function record_iframe( string $src, string $category, string $service ): void {
 		self::$iframe_events[] = array(

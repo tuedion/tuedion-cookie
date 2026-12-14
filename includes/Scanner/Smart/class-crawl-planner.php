@@ -1,4 +1,9 @@
 <?php
+/**
+ * Crawl_Planner class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -90,6 +95,8 @@ final class Crawl_Planner {
 	);
 
 	/**
+	 * Create a crawl planner.
+	 *
 	 * @param string $home_url Site base URL for origin scoping.
 	 */
 	public function __construct(
@@ -100,8 +107,8 @@ final class Crawl_Planner {
 	/**
 	 * Normalizes and filters a list of candidate URLs.
 	 *
-	 * @param list<string>         $raw_urls
-	 * @param array<string, mixed> $rules Options: 'max_urls' (int), 'exclude_patterns'|'exclude' (list<string>), 'include_patterns'|'include' (list<string>).
+	 * @param string[]             $raw_urls Candidate URLs.
+	 * @param array<string, mixed> $rules    Options: 'max_urls' (int), 'exclude_patterns'|'exclude' (list<string>), 'include_patterns'|'include' (list<string>).
 	 * @return list<string> Clean, scoped, deduplicated URLs
 	 */
 	public function plan_queue( array $raw_urls, array $rules = array() ): array {
@@ -153,8 +160,8 @@ final class Crawl_Planner {
 	/**
 	 * Extracts internal links from an HTML response body for depth-based discovery.
 	 *
-	 * @param string $html_content
-	 * @param string $parent_url
+	 * @param string $html_content Page HTML.
+	 * @param string $parent_url   Page URL, used to resolve relative links.
 	 * @return list<string>
 	 */
 	public function extract_internal_links( string $html_content, string $parent_url ): array {
@@ -187,6 +194,8 @@ final class Crawl_Planner {
 
 	/**
 	 * Normalizes a URL: parses components, removes query trackers, removes anchors, canonicalizes paths.
+	 *
+	 * @param string $url URL to normalize.
 	 */
 	public function normalize_url( string $url ): ?string {
 		$parsed = wp_parse_url( trim( $url ) );
@@ -219,11 +228,24 @@ final class Crawl_Planner {
 		return $scheme . '://' . $host . $port . $path . $query_str;
 	}
 
+	/**
+	 * Check whether a URL has the expected host.
+	 *
+	 * @param string $url           URL to check.
+	 * @param string $expected_host Expected host name.
+	 * @return bool True when the hosts match, case-insensitively.
+	 */
 	private function is_same_host( string $url, string $expected_host ): bool {
 		$url_host = (string) wp_parse_url( $url, PHP_URL_HOST );
 		return strcasecmp( $url_host, $expected_host ) === 0;
 	}
 
+	/**
+	 * Check whether a URL contains one of the FORBIDDEN_PATTERNS.
+	 *
+	 * @param string $url URL to check.
+	 * @return bool True when the URL must not be crawled.
+	 */
 	private function is_forbidden( string $url ): bool {
 		$lower = strtolower( $url );
 		foreach ( self::FORBIDDEN_PATTERNS as $pattern ) {
@@ -235,6 +257,12 @@ final class Crawl_Planner {
 		return false;
 	}
 
+	/**
+	 * Check whether a URL points to a static file, for example an image.
+	 *
+	 * @param string $url URL to check.
+	 * @return bool True when the path ends with one of the STATIC_EXTENSIONS.
+	 */
 	private function has_static_extension( string $url ): bool {
 		$path = (string) wp_parse_url( $url, PHP_URL_PATH );
 		$ext  = strtolower( pathinfo( $path, PATHINFO_EXTENSION ) );
@@ -245,8 +273,8 @@ final class Crawl_Planner {
 	/**
 	 * Tests a URL against a set of wildcard/prefix rules.
 	 *
-	 * @param string       $url
-	 * @param list<string> $rules
+	 * @param string   $url   URL to test.
+	 * @param string[] $rules Wildcard or prefix rules.
 	 * @return bool
 	 */
 	private function matches_rule_set( string $url, array $rules ): bool {
@@ -280,6 +308,9 @@ final class Crawl_Planner {
 
 	/**
 	 * Resolves a relative URL against a parent base URL.
+	 *
+	 * @param string $relative Relative URL.
+	 * @param string $base_url URL of the page that holds the link.
 	 */
 	private function resolve_relative_url( string $relative, string $base_url ): ?string {
 		if ( str_starts_with( $relative, 'http://' ) || str_starts_with( $relative, 'https://' ) ) {

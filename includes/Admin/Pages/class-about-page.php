@@ -1,4 +1,9 @@
 <?php
+/**
+ * About_Page class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -8,8 +13,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Renders the About & Licenses admin page.
+ */
 final class About_Page {
 
+	/**
+	 * Render the About & Licenses admin page.
+	 */
 	public static function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'tuedion-cookie' ) );

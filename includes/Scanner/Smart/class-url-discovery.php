@@ -1,4 +1,9 @@
 <?php
+/**
+ * Url_Discovery class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -26,7 +31,7 @@ final class Url_Discovery {
 	/**
 	 * Discover all candidate URLs grouped by origin source.
 	 *
-	 * @param array<string, mixed> $options
+	 * @param array<string, mixed> $options Optional. Flags include_sitemap, include_menus and include_critical. Default empty array (all on).
 	 * @return array{
 	 *     sitemap: list<string>,
 	 *     menus: list<string>,
@@ -108,7 +113,7 @@ final class Url_Discovery {
 	/**
 	 * Parses an XML sitemap or sitemap index string and extracts loc tags.
 	 *
-	 * @param string $xml_content
+	 * @param string $xml_content Sitemap or sitemap index XML.
 	 * @return list<string>
 	 */
 	private function parse_xml_sitemap( string $xml_content ): array {

@@ -1,4 +1,9 @@
 <?php
+/**
+ * Diff_Engine class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -16,8 +21,8 @@ final class Diff_Engine {
 	/**
 	 * Compute differences between current scan findings and previous baseline findings.
 	 *
-	 * @param array<string, mixed>      $current_findings
-	 * @param array<string, mixed>|null $previous_findings
+	 * @param array<string, mixed>      $current_findings  Findings of the current scan.
+	 * @param array<string, mixed>|null $previous_findings Optional. Findings of the previous scan. Default null (first scan).
 	 * @return array<string, mixed>
 	 */
 	public static function compute( array $current_findings, ?array $previous_findings = null ): array {
@@ -99,7 +104,9 @@ final class Diff_Engine {
 	}
 
 	/**
-	 * @param list<array<string, mixed>> $cookies
+	 * Get the names from a list of cookie records.
+	 *
+	 * @param list<array<string, mixed>> $cookies Cookie records.
 	 * @return list<string>
 	 */
 	private static function extract_cookie_names( array $cookies ): array {
@@ -114,7 +121,9 @@ final class Diff_Engine {
 	}
 
 	/**
-	 * @param list<array<string, mixed>> $resources
+	 * Get the identifiers from a list of unknown resource records.
+	 *
+	 * @param list<array<string, mixed>> $resources Unknown resource records.
 	 * @return list<string>
 	 */
 	private static function extract_unknown_identifiers( array $resources ): array {

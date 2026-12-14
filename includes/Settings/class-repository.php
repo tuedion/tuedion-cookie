@@ -1,4 +1,9 @@
 <?php
+/**
+ * Repository class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -8,8 +13,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Reads and writes the plugin settings option.
+ */
 final class Repository {
 
+	/**
+	 * Settings read in this request, or null before the first read.
+	 *
+	 * @var array<string, mixed>|null
+	 */
 	private static ?array $cached_settings = null;
 
 	/**
@@ -82,7 +95,7 @@ final class Repository {
 	/**
 	 * Update settings and invalidate runtime caches.
 	 *
-	 * @param array<string, mixed> $settings
+	 * @param array<string, mixed> $settings Settings to save.
 	 */
 	public static function update_settings( array $settings ): bool {
 		// Auto-heal service category aliases before saving.

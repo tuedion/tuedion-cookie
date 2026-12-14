@@ -1,4 +1,9 @@
 <?php
+/**
+ * Migration_Runner class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -12,6 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Installs the default data and runs the schema migrations.
+ */
 final class Migration_Runner {
 
 	/**
@@ -47,6 +55,8 @@ final class Migration_Runner {
 
 	/**
 	 * Sequential migration executor.
+	 *
+	 * @param string $from_version Schema version stored before the update.
 	 */
 	private static function run_migrations( string $from_version ): void {
 		if ( version_compare( $from_version, '1.0.1', '<' ) ) {

@@ -1,4 +1,9 @@
 <?php
+/**
+ * Script_Inventory class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 

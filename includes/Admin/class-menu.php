@@ -1,4 +1,9 @@
 <?php
+/**
+ * Menu class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -17,11 +22,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Adds the plugin admin menu and the admin-post export handlers.
+ */
 final class Menu {
 
 	public const MENU_SLUG  = 'tuedion-cookie';
 	public const CAPABILITY = 'manage_options';
 
+	/**
+	 * Register the admin menu hook and the admin-post export handlers.
+	 */
 	public static function register(): void {
 		add_action( 'admin_menu', array( self::class, 'add_admin_menu' ) );
 
@@ -31,6 +42,9 @@ final class Menu {
 		add_action( 'admin_post_tdcc_export_support_report', array( Diagnostics_Page::class, 'handle_export_post' ) );
 	}
 
+	/**
+	 * Add the top-level menu, its submenu pages and the hidden wizard page.
+	 */
 	public static function add_admin_menu(): void {
 		// Top-level menu.
 		add_menu_page(
@@ -128,6 +142,7 @@ final class Menu {
 			add_action(
 				'load-' . $wizard_hook,
 				static function (): void {
+					// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Core reads $title in admin-header.php before any filter; for a page with no menu entry it is null, which gives a strip_tags() deprecation notice.
 					$GLOBALS['title'] = __( 'Setup Wizard — Tuedion Cookie', 'tuedion-cookie' );
 				}
 			);

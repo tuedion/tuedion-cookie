@@ -1,4 +1,9 @@
 <?php
+/**
+ * Unknown_Resource_Detector class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -112,7 +117,7 @@ final class Unknown_Resource_Detector {
 	/**
 	 * Batch process candidate resources and persist unrecognized ones.
 	 *
-	 * @param list<array{type: string, url?: string, name?: string, domain?: string, source_url?: string}> $candidates
+	 * @param list<array{type: string, url?: string, name?: string, domain?: string, source_url?: string}> $candidates Candidate resources.
 	 * @return list<array<string, mixed>>
 	 */
 	public function process_batch( array $candidates ): array {
@@ -155,9 +160,9 @@ final class Unknown_Resource_Detector {
 	/**
 	 * Update the status of a specific unknown resource.
 	 *
-	 * @param string               $id
-	 * @param string               $status
-	 * @param array<string, mixed> $extra
+	 * @param string               $id     Resource ID.
+	 * @param string               $status New status: 'pending', 'ignored' or 'classified'.
+	 * @param array<string, mixed> $extra  Optional. Extra fields to store. Default empty array.
 	 * @return bool
 	 */
 	public function update_status( string $id, string $status, array $extra = array() ): bool {
@@ -179,6 +184,8 @@ final class Unknown_Resource_Detector {
 
 	/**
 	 * Delete an unknown resource record by ID.
+	 *
+	 * @param string $id Resource ID.
 	 */
 	public function delete( string $id ): bool {
 		$all = get_option( self::OPTION_KEY, array() );
@@ -200,7 +207,7 @@ final class Unknown_Resource_Detector {
 	/**
 	 * Save or merge a single unknown resource record.
 	 *
-	 * @param array<string, mixed> $record
+	 * @param array<string, mixed> $record Resource record.
 	 */
 	private function save_resource( array $record ): void {
 		$all = get_option( self::OPTION_KEY, array() );
@@ -225,6 +232,8 @@ final class Unknown_Resource_Detector {
 
 	/**
 	 * Checks if a domain belongs to a registered service definition.
+	 *
+	 * @param string $domain Hostname.
 	 */
 	private function is_known_service_domain( string $domain ): bool {
 		$all_services = Service_Registry::get_all();

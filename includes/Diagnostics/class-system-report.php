@@ -1,4 +1,9 @@
 <?php
+/**
+ * System_Report class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -10,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Collects system and configuration data for the Diagnostics page and the support report.
+ */
 final class System_Report {
 
 	/**

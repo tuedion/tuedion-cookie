@@ -1,4 +1,9 @@
 <?php
+/**
+ * Admin_Bar_Debugger class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -15,6 +20,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Admin_Bar_Debugger {
 
+	/**
+	 * Register the admin bar node and the consent reset script.
+	 */
 	public static function register(): void {
 		add_action( 'admin_bar_menu', array( self::class, 'add_admin_bar_menu' ), 100 );
 		add_action( 'wp_enqueue_scripts', array( self::class, 'enqueue_reset_script' ) );
@@ -24,7 +32,7 @@ final class Admin_Bar_Debugger {
 	/**
 	 * Add diagnostic nodes to admin bar.
 	 *
-	 * @param \WP_Admin_Bar $admin_bar
+	 * @param \WP_Admin_Bar $admin_bar Admin bar object.
 	 */
 	public static function add_admin_bar_menu( \WP_Admin_Bar $admin_bar ): void {
 		if ( ! current_user_can( 'manage_options' ) ) {

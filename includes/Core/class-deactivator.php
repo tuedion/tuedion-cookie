@@ -1,4 +1,9 @@
 <?php
+/**
+ * Deactivator class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -8,13 +13,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Runs on plugin deactivation. Settings and logs stay; uninstall.php deletes them.
+ */
 final class Deactivator {
 
 	/**
 	 * Plugin deactivation handler.
 	 * Supports single-site and multisite network-wide deactivation.
 	 *
-	 * @param bool $network_wide
+	 * @param bool $network_wide Optional. Whether the plugin is network deactivated. Default false.
 	 */
 	public static function deactivate( bool $network_wide = false ): void {
 		if ( is_multisite() && $network_wide ) {
@@ -35,6 +43,9 @@ final class Deactivator {
 		}
 	}
 
+	/**
+	 * Clear the scheduled events and the caches of the current site.
+	 */
 	private static function deactivate_single_site(): void {
 		// Unschedule daily retention cleanup cron and automated scanner cron.
 		wp_clear_scheduled_hook( \Tuedion\CookieConsent\Logs\Log_Cleaner::CRON_HOOK );

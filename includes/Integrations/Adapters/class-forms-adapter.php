@@ -1,4 +1,9 @@
 <?php
+/**
+ * Forms_Adapter class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -17,6 +22,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Forms_Adapter {
 
+	/**
+	 * Register the hooks for Contact Form 7, WPForms, Gravity Forms and Fluent Forms.
+	 */
 	public static function register(): void {
 		// Contact Form 7.
 		add_filter( 'wpcf7_form_elements', array( self::class, 'filter_contact_form7_elements' ) );
@@ -85,6 +93,8 @@ final class Forms_Adapter {
 
 	/**
 	 * Filter Contact Form 7 form HTML elements.
+	 *
+	 * @param string $elements Form elements HTML.
 	 */
 	public static function filter_contact_form7_elements( string $elements ): string {
 		if ( self::is_captcha_consent_required() && ( str_contains( $elements, 'wpcf7-recaptcha' ) || str_contains( $elements, 'wpcf7-form-control-wrap' ) ) ) {
@@ -133,7 +143,7 @@ final class Forms_Adapter {
 	/**
 	 * Filter Gravity Forms output.
 	 *
-	 * @param string $form_html
+	 * @param string $form_html Form HTML.
 	 * @return string
 	 */
 	public static function filter_gravity_forms_output( string $form_html ): string {

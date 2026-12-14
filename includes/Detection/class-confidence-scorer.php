@@ -1,4 +1,9 @@
 <?php
+/**
+ * Confidence_Scorer class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -16,7 +21,7 @@ final class Confidence_Scorer {
 	/**
 	 * Compute composite confidence score (0 - 100) from list of evidence items.
 	 *
-	 * @param list<Evidence> $evidence_list
+	 * @param Evidence[] $evidence_list Evidence items of one service.
 	 * @return int
 	 */
 	public static function calculate_score( array $evidence_list ): int {
@@ -44,7 +49,7 @@ final class Confidence_Scorer {
 	/**
 	 * Determine the qualitative confidence tier based on score.
 	 *
-	 * @param int $score
+	 * @param int $score Score from 0 to 100.
 	 * @return array{level: string, label: string, badge_class: string}
 	 */
 	public static function get_level( int $score ): array {

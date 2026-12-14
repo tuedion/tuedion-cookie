@@ -1,4 +1,9 @@
 <?php
+/**
+ * Cookie_Database class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -16,6 +21,8 @@ final class Cookie_Database {
 	public const TRANSIENT_KEY = 'tdcc_cookie_db_index_v160';
 
 	/**
+	 * Cookie database from the JSON file, or null before the first load.
+	 *
 	 * @var array{exact: array<string, array<string, mixed>>, wildcard: list<array<string, mixed>>, metadata: array<string, mixed>}|null
 	 */
 	private static ?array $data = null;
@@ -82,7 +89,7 @@ final class Cookie_Database {
 	/**
 	 * Find cookie metadata by name.
 	 *
-	 * @param string $cookie_name
+	 * @param string $cookie_name Cookie name.
 	 * @return array<string, mixed>|null
 	 */
 	public static function find( string $cookie_name ): ?array {

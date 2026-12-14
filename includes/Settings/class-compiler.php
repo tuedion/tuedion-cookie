@@ -1,4 +1,9 @@
 <?php
+/**
+ * Compiler class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -13,6 +18,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Builds the runtime CookieConsent configuration from the settings and caches it in a transient.
+ */
 final class Compiler {
 
 	public const TRANSIENT_KEY        = 'tdcc_runtime_cfg_v151';

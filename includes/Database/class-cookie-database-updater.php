@@ -1,4 +1,9 @@
 <?php
+/**
+ * Cookie_Database_Updater class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -16,6 +21,9 @@ final class Cookie_Database_Updater {
 	// phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Remote open-source cookie definition dataset endpoint, not an offloaded script or style.
 	public const REMOTE_DATA_URL = 'https://raw.githubusercontent.com/jkwakman/Open-Cookie-Database/master/open-cookie-database.json';
 
+	/**
+	 * Register the AJAX action that updates the cookie database.
+	 */
 	public static function register(): void {
 		add_action( 'wp_ajax_tdcc_update_cookie_database', array( self::class, 'handle_ajax_update' ) );
 	}
@@ -316,6 +324,9 @@ final class Cookie_Database_Updater {
 
 	/**
 	 * Add index.php and .htaccess guards to the storage directory when they are missing.
+	 *
+	 * @param \WP_Filesystem_Base $filesystem WordPress filesystem object.
+	 * @param string              $dir        Directory path.
 	 */
 	private static function protect_directory( \WP_Filesystem_Base $filesystem, string $dir ): void {
 		$index_file = $dir . '/index.php';

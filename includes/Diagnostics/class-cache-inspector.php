@@ -1,4 +1,9 @@
 <?php
+/**
+ * Cache_Inspector class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 

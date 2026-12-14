@@ -1,4 +1,9 @@
 <?php
+/**
+ * Schema class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -8,6 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Option names, status values and the structure of the settings array.
+ */
 final class Schema {
 
 	public const OPTION_NAME           = 'tuedion_cookie_settings';

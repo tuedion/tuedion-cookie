@@ -1,4 +1,9 @@
 <?php
+/**
+ * Settings_Page class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -17,6 +22,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Renders the Settings admin page and the translation export.
+ */
 final class Settings_Page {
 
 	/**
@@ -60,6 +68,9 @@ final class Settings_Page {
 		exit;
 	}
 
+	/**
+	 * Render the Settings admin page and handle its form submissions.
+	 */
 	public static function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'tuedion-cookie' ) );

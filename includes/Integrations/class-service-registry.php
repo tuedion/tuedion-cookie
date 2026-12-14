@@ -1,4 +1,9 @@
 <?php
+/**
+ * Service_Registry class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -14,6 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Service_Registry {
 
 	/**
+	 * Service definitions by ID, or null before the first load.
+	 *
 	 * @var array<string, Service_Definition>|null
 	 */
 	private static ?array $services = null;
@@ -676,7 +683,7 @@ final class Service_Registry {
 	/**
 	 * Get single service by ID or alias.
 	 *
-	 * @param string $id
+	 * @param string $id Service ID or alias.
 	 * @return Service_Definition|null
 	 */
 	public static function get( string $id ): ?Service_Definition {

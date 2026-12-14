@@ -1,4 +1,9 @@
 <?php
+/**
+ * Experience_Page class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -14,8 +19,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Renders the Experience admin page: banner, preferences, theme, trigger and revision.
+ */
 final class Experience_Page {
 
+	/**
+	 * Render the Experience admin page and handle its form submissions.
+	 */
 	public static function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'tuedion-cookie' ) );

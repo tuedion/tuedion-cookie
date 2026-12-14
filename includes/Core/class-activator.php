@@ -1,4 +1,9 @@
 <?php
+/**
+ * Activator class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -8,10 +13,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Runs on plugin activation and when a new site is added to a network.
+ */
 final class Activator {
 
 	public const REDIRECT_TRANSIENT = 'tuedion_cookie_activation_redirect';
 
+	/**
+	 * Install or migrate the plugin data on this site, or on every site of the network.
+	 *
+	 * @param bool $network_wide Optional. Whether the plugin is network activated. Default false.
+	 */
 	public static function activate( bool $network_wide = false ): void {
 		if ( ! Requirements::check() ) {
 			return;
@@ -41,7 +54,7 @@ final class Activator {
 	/**
 	 * Handle site initialization on Multisite network when a new subsite is created.
 	 *
-	 * @param mixed $new_site
+	 * @param mixed $new_site The new site (WP_Site). Other values are ignored.
 	 */
 	public static function on_new_site_created( mixed $new_site ): void {
 		if ( ! is_object( $new_site ) || ! isset( $new_site->blog_id ) ) {

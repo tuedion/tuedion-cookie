@@ -1,4 +1,9 @@
 <?php
+/**
+ * Script_Enforcer class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -19,6 +24,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Script_Enforcer {
 
 	/**
+	 * Scripts that the enforcer changed in this request, by handle.
+	 *
 	 * @var array<string, array{handle: string, src: string, category: string, service: string|null}>
 	 */
 	private static array $enforced_scripts = array();
@@ -68,6 +75,9 @@ final class Script_Enforcer {
 		'nonce',
 	);
 
+	/**
+	 * Register the script tag filter and the output buffer filter.
+	 */
 	public static function register(): void {
 		add_filter( 'script_loader_tag', array( self::class, 'enforce_script_tag' ), 99, 3 );
 
@@ -226,6 +236,11 @@ final class Script_Enforcer {
 	/**
 	 * Rewrite <script> tag opening attributes for CookieConsent 3.x compliance.
 	 * Operates strictly on opening <script ...> tags, never corrupting inner script code.
+	 *
+	 * @param string      $tag        Script HTML.
+	 * @param string      $category   Consent category.
+	 * @param string|null $service_id Service ID, or null.
+	 * @param bool        $only_type  Optional. Change only the type attribute. Default false.
 	 */
 	private static function transform_tag( string $tag, string $category, ?string $service_id, bool $only_type = false ): string {
 		return (string) preg_replace_callback(
@@ -321,10 +336,10 @@ final class Script_Enforcer {
 	/**
 	 * Developer Helper: Generate a compliant inline script tag.
 	 *
-	 * @param string                     $category
-	 * @param string                     $code JavaScript code.
-	 * @param string|null                $service
-	 * @param array<string, string|bool> $attributes
+	 * @param string                     $category   Consent category, for example 'analytics'.
+	 * @param string                     $code       JavaScript code.
+	 * @param string|null                $service    Optional. Service ID. Default null.
+	 * @param array<string, string|bool> $attributes Optional. Extra HTML attributes. Default empty array.
 	 * @return string
 	 */
 	public static function wrap_inline_script( string $category, string $code, ?string $service = null, array $attributes = array() ): string {
@@ -361,6 +376,8 @@ final class Script_Enforcer {
 	/**
 	 * Filter complete HTML buffer output and rewrite unmanaged third-party inline/direct scripts.
 	 * Hooked to WordPress 6.9+ wp_template_enhancement_output_buffer standardized buffer.
+	 *
+	 * @param string $html Full page HTML from the core output buffer.
 	 */
 	public static function filter_buffered_html( string $html ): string {
 		if ( is_admin() ) {
@@ -450,7 +467,7 @@ final class Script_Enforcer {
 	/**
 	 * Match common inline third-party tracking signatures.
 	 *
-	 * @param string $content
+	 * @param string $content Inline script code.
 	 * @return array<string, mixed>|null
 	 */
 	private static function detect_inline_tracker_recipe( string $content ): ?array {

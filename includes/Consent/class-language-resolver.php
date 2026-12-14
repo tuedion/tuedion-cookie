@@ -1,4 +1,9 @@
 <?php
+/**
+ * Language_Resolver class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -8,6 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Finds the visitor language and the localized policy links.
+ */
 final class Language_Resolver {
 
 	/**
@@ -127,6 +135,8 @@ final class Language_Resolver {
 
 	/**
 	 * Resolve localized Privacy Policy URL for a specific language.
+	 *
+	 * @param string $lang_code Language code.
 	 */
 	public static function get_privacy_policy_url( string $lang_code ): string {
 		$settings = \Tuedion\CookieConsent\Settings\Repository::get_settings();
@@ -174,6 +184,8 @@ final class Language_Resolver {
 
 	/**
 	 * Resolve localized Terms & Conditions URL for a specific language.
+	 *
+	 * @param string $lang_code Language code.
 	 */
 	public static function get_terms_url( string $lang_code ): string {
 		$settings = \Tuedion\CookieConsent\Settings\Repository::get_settings();
@@ -217,6 +229,8 @@ final class Language_Resolver {
 
 	/**
 	 * Resolve localized Privacy Policy link title/label for a specific language.
+	 *
+	 * @param string $lang_code Language code.
 	 */
 	public static function get_privacy_policy_title( string $lang_code ): string {
 		$settings = \Tuedion\CookieConsent\Settings\Repository::get_settings();
@@ -250,6 +264,8 @@ final class Language_Resolver {
 
 	/**
 	 * Resolve localized Terms & Conditions link title/label for a specific language.
+	 *
+	 * @param string $lang_code Language code.
 	 */
 	public static function get_terms_title( string $lang_code ): string {
 		$settings = \Tuedion\CookieConsent\Settings\Repository::get_settings();

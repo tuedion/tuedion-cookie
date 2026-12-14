@@ -12,6 +12,8 @@
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       tuedion-cookie
  * Domain Path:       /languages
+ *
+ * @package TuedionCookie
  */
 
 declare(strict_types=1);
@@ -22,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-// Core constants
+// Core constants.
 define( 'TUEDION_COOKIE_VERSION', '1.6.0' );
 define( 'TUEDION_COOKIE_FILE', __FILE__ );
 define( 'TUEDION_COOKIE_PATH', plugin_dir_path( __FILE__ ) );
@@ -36,15 +38,15 @@ define( 'TUEDION_COOKIE_MIN_WP', '6.9' );
 define( 'TUEDION_COOKIE_COOKIECONSENT_VERSION', '3.3.1' );
 define( 'TUEDION_COOKIE_IFRAMEMANAGER_VERSION', '1.3.0' );
 
-// Autoloader
+// Autoloader.
 require_once TUEDION_COOKIE_PATH . 'includes/Core/class-autoloader.php';
 Core\Autoloader::register();
 
-// Activation & Deactivation hooks
+// Activation & Deactivation hooks.
 register_activation_hook( __FILE__, array( Core\Activator::class, 'activate' ) );
 register_deactivation_hook( __FILE__, array( Core\Deactivator::class, 'deactivate' ) );
 
-// Bootstrap execution
+// Bootstrap execution.
 add_action(
 	'plugins_loaded',
 	static function (): void {

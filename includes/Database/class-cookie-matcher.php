@@ -1,4 +1,9 @@
 <?php
+/**
+ * Cookie_Matcher class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -16,9 +21,9 @@ final class Cookie_Matcher {
 	/**
 	 * Match a cookie name against exact and wildcard catalogs.
 	 *
-	 * @param string                              $cookie_name
-	 * @param array<string, array<string, mixed>> $exact_map
-	 * @param list<array<string, mixed>>          $wildcard_list
+	 * @param string                              $cookie_name   Cookie name.
+	 * @param array<string, array<string, mixed>> $exact_map     Cookie records by exact name.
+	 * @param list<array<string, mixed>>          $wildcard_list Cookie records with a wildcard name.
 	 * @return array<string, mixed>|null
 	 */
 	public static function match( string $cookie_name, array $exact_map, array $wildcard_list ): ?array {

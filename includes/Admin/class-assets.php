@@ -1,4 +1,9 @@
 <?php
+/**
+ * Assets class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -11,12 +16,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Loads the admin CSS and JavaScript on the plugin screens.
+ */
 final class Assets {
 
+	/**
+	 * Add the admin_enqueue_scripts hook.
+	 */
 	public static function register(): void {
 		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue_admin_assets' ) );
 	}
 
+	/**
+	 * Enqueue the admin CSS and JavaScript on the plugin screens only.
+	 *
+	 * @param string $hook_suffix Hook suffix of the current admin screen.
+	 */
 	public static function enqueue_admin_assets( string $hook_suffix ): void {
 		// Strictly scoped enqueue: only load on Tuedion Cookie admin screens.
 		if ( ! str_contains( $hook_suffix, 'tuedion-cookie' ) ) {

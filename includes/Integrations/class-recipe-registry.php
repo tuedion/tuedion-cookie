@@ -1,4 +1,9 @@
 <?php
+/**
+ * Recipe_Registry class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -40,7 +45,7 @@ final class Recipe_Registry {
 	/**
 	 * Retrieve a specific recipe by service ID or alias.
 	 *
-	 * @param string $id
+	 * @param string $id Service ID or alias.
 	 * @return array<string, mixed>|null
 	 */
 	public static function get( string $id ): ?array {
@@ -58,7 +63,7 @@ final class Recipe_Registry {
 	/**
 	 * Check if a recipe exists by ID or alias.
 	 *
-	 * @param string $id
+	 * @param string $id Service ID or alias.
 	 * @return bool
 	 */
 	public static function has( string $id ): bool {
@@ -68,8 +73,8 @@ final class Recipe_Registry {
 	/**
 	 * Resolve effective category for a service ID, respecting user-customized category assignments.
 	 *
-	 * @param string $service_id
-	 * @param string $default_category
+	 * @param string $service_id       Service ID.
+	 * @param string $default_category Category to use when the site owner did not set one.
 	 * @return string
 	 */
 	public static function resolve_service_category( string $service_id, string $default_category ): string {
@@ -92,8 +97,8 @@ final class Recipe_Registry {
 	/**
 	 * Identify a recipe matching an enqueued script handle or src URL.
 	 *
-	 * @param string $handle
-	 * @param string $src
+	 * @param string $handle Script handle.
+	 * @param string $src    Optional. Script URL. Default empty.
 	 * @return array<string, mixed>|null
 	 */
 	public static function find_recipe_for_script( string $handle, string $src = '' ): ?array {
@@ -112,7 +117,7 @@ final class Recipe_Registry {
 	/**
 	 * Identify a recipe matching an iframe src embed.
 	 *
-	 * @param string $src
+	 * @param string $src Iframe URL.
 	 * @return array<string, mixed>|null
 	 */
 	public static function find_recipe_for_iframe( string $src ): ?array {
@@ -131,7 +136,7 @@ final class Recipe_Registry {
 	/**
 	 * Collect all autoClear cookie patterns registered for a given category.
 	 *
-	 * @param string $category_id
+	 * @param string $category_id Category ID.
 	 * @return list<array{name: string}>
 	 */
 	public static function get_auto_clear_for_category( string $category_id ): array {

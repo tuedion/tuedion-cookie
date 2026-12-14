@@ -1,4 +1,9 @@
 <?php
+/**
+ * Change_Watcher class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -25,8 +30,10 @@ final class Change_Watcher {
 	}
 
 	/**
-	 * @param string $plugin Plugin file path relative to wp-content/plugins.
-	 * @param bool   $network_wide
+	 * Record a plugin activation.
+	 *
+	 * @param string $plugin       Plugin file path relative to wp-content/plugins.
+	 * @param bool   $network_wide Optional. Whether the plugin was network activated. Default false.
 	 */
 	public function on_plugin_activated( string $plugin, bool $network_wide = false ): void {
 		// Ignore self-activation.
@@ -44,8 +51,10 @@ final class Change_Watcher {
 	}
 
 	/**
-	 * @param string $plugin
-	 * @param bool   $network_wide
+	 * Record a plugin deactivation.
+	 *
+	 * @param string $plugin       Plugin file path relative to wp-content/plugins.
+	 * @param bool   $network_wide Optional. Whether the plugin was network deactivated. Default false.
 	 */
 	public function on_plugin_deactivated( string $plugin, bool $network_wide = false ): void {
 		if ( str_contains( $plugin, 'tuedion-cookie' ) ) {
@@ -76,8 +85,8 @@ final class Change_Watcher {
 	/**
 	 * Records a detected change in WordPress options.
 	 *
-	 * @param string               $type
-	 * @param array<string, mixed> $context
+	 * @param string               $type    Change type.
+	 * @param array<string, mixed> $context Optional. Details of the change. Default empty array.
 	 */
 	public function record_change( string $type, array $context = array() ): void {
 		$data = array(

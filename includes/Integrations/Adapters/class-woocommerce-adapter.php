@@ -1,4 +1,9 @@
 <?php
+/**
+ * WooCommerce_Adapter class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -40,6 +45,9 @@ final class WooCommerce_Adapter {
 		),
 	);
 
+	/**
+	 * Register the WooCommerce filters when WooCommerce is active.
+	 */
 	public static function register(): void {
 		if ( ! self::is_active() ) {
 			return;
@@ -72,7 +80,7 @@ final class WooCommerce_Adapter {
 	 * Automatically register essential WooCommerce cookies under the 'necessary' category
 	 * in Orest Bida CookieConsent configuration.
 	 *
-	 * @param array<string, mixed> $config
+	 * @param array<string, mixed> $config Public CookieConsent configuration.
 	 * @return array<string, mixed>
 	 */
 	public static function inject_essential_cookies( array $config ): array {
@@ -103,7 +111,7 @@ final class WooCommerce_Adapter {
 	/**
 	 * Add WooCommerce AJAX fragments and checkout endpoints to cache exclusions.
 	 *
-	 * @param list<string> $exclusions
+	 * @param string[] $exclusions Cache exclusion patterns.
 	 * @return list<string>
 	 */
 	public static function add_woo_commerce_exclusions( array $exclusions ): array {

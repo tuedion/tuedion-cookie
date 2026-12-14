@@ -1,4 +1,9 @@
 <?php
+/**
+ * Language_Packs class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -64,6 +69,8 @@ final class Language_Packs {
 
 	/**
 	 * Check if a language code is directly supported by built-in packs.
+	 *
+	 * @param string $lang_code Language code.
 	 */
 	public static function is_supported( string $lang_code ): bool {
 		return array_key_exists( strtolower( $lang_code ), self::SUPPORTED_LANGUAGES );
@@ -72,8 +79,8 @@ final class Language_Packs {
 	/**
 	 * Get dictionary for a specific language or return English fallback.
 	 *
-	 * @param string                     $lang_code
-	 * @param list<array<string, mixed>> $categories
+	 * @param string                     $lang_code  Language code.
+	 * @param list<array<string, mixed>> $categories Optional. Categories to add as modal sections. Default empty array.
 	 * @return array<string, mixed>
 	 */
 	public static function get_pack( string $lang_code, array $categories = array() ): array {
@@ -86,7 +93,7 @@ final class Language_Packs {
 	/**
 	 * Build all 9 language packs populated with dynamic category sections.
 	 *
-	 * @param list<array<string, mixed>> $categories
+	 * @param list<array<string, mixed>> $categories Optional. Categories to add as modal sections. Default empty array.
 	 * @return array<string, array<string, mixed>>
 	 */
 	public static function get_all( array $categories = array() ): array {
@@ -293,8 +300,8 @@ final class Language_Packs {
 	/**
 	 * Build localized modal sections for a specific language.
 	 *
-	 * @param string                     $lang
-	 * @param list<array<string, mixed>> $categories
+	 * @param string                     $lang       Language code.
+	 * @param list<array<string, mixed>> $categories Categories to add as sections.
 	 * @return list<array<string, mixed>>
 	 */
 	private static function build_sections( string $lang, array $categories ): array {
@@ -466,6 +473,8 @@ final class Language_Packs {
 
 	/**
 	 * Build localized Privacy Policy & Terms of Service HTML links for modal footers.
+	 *
+	 * @param string $lang Language code.
 	 */
 	public static function build_footer( string $lang ): string {
 		$privacy_url = \Tuedion\CookieConsent\Consent\Language_Resolver::get_privacy_policy_url( $lang );

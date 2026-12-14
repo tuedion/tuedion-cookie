@@ -1,4 +1,9 @@
 <?php
+/**
+ * Dashboard_Page class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -11,8 +16,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Renders the Dashboard admin page.
+ */
 final class Dashboard_Page {
 
+	/**
+	 * Render the Dashboard admin page.
+	 */
 	public static function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'tuedion-cookie' ) );

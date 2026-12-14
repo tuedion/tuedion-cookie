@@ -1,4 +1,9 @@
 <?php
+/**
+ * Privacy_Tools class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -18,6 +23,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Privacy_Tools {
 
+	/**
+	 * Register the privacy policy text, the personal data exporter and eraser, and the shortcodes.
+	 */
 	public static function register(): void {
 		add_action( 'admin_init', array( self::class, 'add_privacy_policy_content' ) );
 		add_filter( 'wp_privacy_personal_data_exporters', array( self::class, 'register_data_exporter' ) );
@@ -56,7 +64,7 @@ final class Privacy_Tools {
 	/**
 	 * Register personal data exporter.
 	 *
-	 * @param array<string, array<string, mixed>> $exporters
+	 * @param array<string, array<string, mixed>> $exporters Registered personal data exporters.
 	 * @return array<string, array<string, mixed>>
 	 */
 	public static function register_data_exporter( array $exporters ): array {
@@ -100,7 +108,7 @@ final class Privacy_Tools {
 	/**
 	 * Register personal data eraser.
 	 *
-	 * @param array<string, array<string, mixed>> $erasers
+	 * @param array<string, array<string, mixed>> $erasers Registered personal data erasers.
 	 * @return array<string, array<string, mixed>>
 	 */
 	public static function register_data_eraser( array $erasers ): array {
@@ -143,7 +151,7 @@ final class Privacy_Tools {
 	 * Render complete cookie declaration for privacy/cookie policy pages.
 	 * Shortcode: [tuedion_cookie_declaration]
 	 *
-	 * @param array<string, mixed>|string $atts
+	 * @param array<string, mixed>|string $atts Shortcode attributes. An empty string when the shortcode has none.
 	 * @return string
 	 */
 	public static function render_cookie_declaration_shortcode( $atts = array() ): string {
@@ -251,7 +259,7 @@ final class Privacy_Tools {
 	 * Render a single category cookie table.
 	 * Shortcode: [tuedion_cookie_table category="analytics"]
 	 *
-	 * @param array<string, mixed>|string $atts
+	 * @param array<string, mixed>|string $atts Shortcode attributes. An empty string when the shortcode has none.
 	 * @return string
 	 */
 	public static function render_cookie_table_shortcode( $atts = array() ): string {

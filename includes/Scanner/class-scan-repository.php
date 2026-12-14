@@ -1,4 +1,9 @@
 <?php
+/**
+ * Scan_Repository class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -21,6 +26,8 @@ final class Scan_Repository {
 
 	/**
 	 * Persist a completed or in-progress scan run.
+	 *
+	 * @param Scan_Model $scan Scan run.
 	 */
 	public static function save_scan( Scan_Model $scan ): void {
 		$scan_array = $scan->to_array();
@@ -75,6 +82,7 @@ final class Scan_Repository {
 	/**
 	 * Retrieve scan history entries.
 	 *
+	 * @param int $limit Optional. Maximum number of entries. Default 10.
 	 * @return list<array<string, mixed>>
 	 */
 	public static function get_history( int $limit = 10 ): array {
@@ -129,6 +137,8 @@ final class Scan_Repository {
 
 	/**
 	 * Remove a manual override.
+	 *
+	 * @param string $key Resource or service identifier.
 	 */
 	public static function remove_manual_override( string $key ): void {
 		$key       = sanitize_key( $key );
@@ -142,8 +152,8 @@ final class Scan_Repository {
 	/**
 	 * Apply manual administrator overrides onto detected findings.
 	 *
-	 * @param array<string, mixed>       $detected_services
-	 * @param list<array<string, mixed>> $unknown_resources
+	 * @param array<string, mixed>       $detected_services Detected services by ID.
+	 * @param list<array<string, mixed>> $unknown_resources Unknown resource records.
 	 * @return array{services: array<string, mixed>, unknowns: list<array<string, mixed>>}
 	 */
 	public static function apply_manual_overrides( array $detected_services, array $unknown_resources ): array {

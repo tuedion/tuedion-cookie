@@ -1,4 +1,9 @@
 <?php
+/**
+ * Cookie_Table_Builder class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -212,6 +217,9 @@ final class Cookie_Table_Builder {
 
 	/**
 	 * Resolve localized duration string from key.
+	 *
+	 * @param string|null $duration_key Duration key from the cookie database, or null.
+	 * @param string      $lang         Language code.
 	 */
 	public static function resolve_duration( ?string $duration_key, string $lang ): string {
 		$lang = strtolower( $lang );
@@ -560,8 +568,8 @@ final class Cookie_Table_Builder {
 	/**
 	 * Build cookieTable structure for a specific category and language.
 	 *
-	 * @param string $category_id
-	 * @param string $lang_code
+	 * @param string $category_id Category ID.
+	 * @param string $lang_code   Language code.
 	 * @return array{caption: string, headers: array<string, string>, body: list<array<string, string>>}|null
 	 */
 	public static function build( string $category_id, string $lang_code ): ?array {

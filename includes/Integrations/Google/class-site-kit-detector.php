@@ -1,4 +1,9 @@
 <?php
+/**
+ * Site_Kit_Detector class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 

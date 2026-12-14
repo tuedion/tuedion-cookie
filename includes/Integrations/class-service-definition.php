@@ -1,4 +1,9 @@
 <?php
+/**
+ * Service_Definition class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -14,18 +19,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Service_Definition {
 
 	/**
-	 * @param string       $id
-	 * @param string       $name
-	 * @param string       $category
-	 * @param string       $provider
-	 * @param list<string> $domains
-	 * @param list<string> $script_patterns
-	 * @param list<string> $inline_patterns
-	 * @param list<string> $iframe_patterns
-	 * @param list<string> $wp_handles
-	 * @param list<string> $auto_clear
-	 * @param string       $description
-	 * @param string       $type
+	 * Create a service definition.
+	 *
+	 * @param string   $id              Service ID.
+	 * @param string   $name            Service name.
+	 * @param string   $category        Default consent category.
+	 * @param string   $provider        Provider name.
+	 * @param string[] $domains         Optional. Domains that the service loads from. Default empty array.
+	 * @param string[] $script_patterns Optional. Patterns that match script URLs. Default empty array.
+	 * @param string[] $inline_patterns Optional. Patterns that match inline script code. Default empty array.
+	 * @param string[] $iframe_patterns Optional. Patterns that match iframe URLs. Default empty array.
+	 * @param string[] $wp_handles      Optional. WordPress script handles of the service. Default empty array.
+	 * @param string[] $auto_clear      Optional. Cookie name patterns to delete when consent is withdrawn. Default empty array.
+	 * @param string   $description     Optional. Short description. Default empty.
+	 * @param string   $type            Optional. Resource type. Default 'script'.
 	 */
 	public function __construct(
 		public readonly string $id,

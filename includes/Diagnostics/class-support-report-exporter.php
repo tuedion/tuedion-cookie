@@ -1,4 +1,9 @@
 <?php
+/**
+ * Support_Report_Exporter class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -100,7 +105,7 @@ final class Support_Report_Exporter {
 	/**
 	 * Recursively mask sensitive fields.
 	 *
-	 * @param mixed $data
+	 * @param mixed $data Value to mask. Arrays are processed recursively.
 	 * @return mixed
 	 */
 	public static function mask_sensitive_values( mixed $data ): mixed {

@@ -1,4 +1,9 @@
 <?php
+/**
+ * Detection_Result class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -14,18 +19,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Detection_Result {
 
 	/**
+	 * Evidence items, without duplicates.
+	 *
 	 * @var list<Evidence>
 	 */
 	private array $evidence = array();
 
 	/**
-	 * @param string       $id
-	 * @param string       $name
-	 * @param string       $category
-	 * @param string       $provider
-	 * @param string       $type
-	 * @param list<string> $auto_clear
-	 * @param bool         $is_managed
+	 * Create the detection result of one service.
+	 *
+	 * @param string   $id         Service ID.
+	 * @param string   $name       Service name.
+	 * @param string   $category   Consent category.
+	 * @param string   $provider   Optional. Provider name. Default empty.
+	 * @param string   $type       Optional. Resource type. Default 'script'.
+	 * @param string[] $auto_clear Optional. Cookie name patterns to delete when consent is withdrawn. Default empty array.
+	 * @param bool     $is_managed Optional. Whether the plugin manages the service. Default true.
 	 */
 	public function __construct(
 		public readonly string $id,
@@ -41,7 +50,7 @@ final class Detection_Result {
 	/**
 	 * Add an evidence artifact with deduplication.
 	 *
-	 * @param Evidence $evidence
+	 * @param Evidence $evidence Evidence item.
 	 */
 	public function add_evidence( Evidence $evidence ): void {
 		foreach ( $this->evidence as $existing ) {

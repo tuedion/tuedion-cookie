@@ -1,4 +1,9 @@
 <?php
+/**
+ * Cache_Compatibility class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -75,6 +80,9 @@ final class Cache_Compatibility {
 		'cc_cookie',
 	);
 
+	/**
+	 * Exclude the plugin scripts and embeds from the delay, combine and lazy load options of cache plugins.
+	 */
 	public static function register(): void {
 		// 1. WP Rocket — Exclude from Delay JS (interaction delay), but allow Defer JS
 		add_filter( 'rocket_delay_js_exclusions', array( self::class, 'filter_array_exclusions' ) );
@@ -121,7 +129,7 @@ final class Cache_Compatibility {
 	/**
 	 * Filter array-based exclusion lists (WP Rocket, LiteSpeed, Perfmatters, Breeze, etc.).
 	 *
-	 * @param mixed $exclusions
+	 * @param mixed $exclusions Exclusion list from the cache plugin. A value that is not an array counts as an empty list.
 	 * @return array<int, string>
 	 */
 	public static function filter_array_exclusions( mixed $exclusions ): array {
@@ -132,7 +140,7 @@ final class Cache_Compatibility {
 	/**
 	 * Filter comma-separated string exclusion lists (Autoptimize).
 	 *
-	 * @param mixed $exclude_str
+	 * @param mixed $exclude_str Comma-separated exclusion list from Autoptimize.
 	 * @return string
 	 */
 	public static function filter_comma_string_exclusions( mixed $exclude_str ): string {
@@ -145,8 +153,8 @@ final class Cache_Compatibility {
 	/**
 	 * Exclude Tuedion-managed embed containers from WP Rocket iframe lazyload.
 	 *
-	 * @param bool   $load
-	 * @param string $html
+	 * @param bool   $load Whether WP Rocket lazy loads the iframe.
+	 * @param string $html Iframe HTML.
 	 * @return bool
 	 */
 	public static function exclude_iframe_from_lazyload( bool $load, string $html ): bool {

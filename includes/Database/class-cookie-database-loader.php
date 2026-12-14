@@ -1,4 +1,9 @@
 <?php
+/**
+ * Cookie_Database_Loader class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -132,7 +137,7 @@ final class Cookie_Database_Loader {
 	/**
 	 * Map vendor category terms to standard Orest Bida CookieConsent categories.
 	 *
-	 * @param string $cat
+	 * @param string $cat Category term from the cookie database.
 	 * @return string
 	 */
 	public static function normalize_category( string $cat ): string {

@@ -1,4 +1,9 @@
 <?php
+/**
+ * Log_Cleaner class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -17,6 +22,9 @@ final class Log_Cleaner {
 
 	public const CRON_HOOK = 'tuedion_cookie_daily_log_cleanup';
 
+	/**
+	 * Schedule the daily cleanup and register its callback.
+	 */
 	public static function register(): void {
 		add_action( 'init', array( self::class, 'ensure_cron_scheduled' ) );
 		add_action( self::CRON_HOOK, array( self::class, 'run_scheduled_cleanup' ) );

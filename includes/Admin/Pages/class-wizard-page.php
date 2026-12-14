@@ -1,4 +1,9 @@
 <?php
+/**
+ * Wizard_Page class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -12,6 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Renders the Quick Setup Wizard.
+ */
 final class Wizard_Page {
 
 	/**
@@ -60,6 +68,9 @@ final class Wizard_Page {
 		}
 	}
 
+	/**
+	 * Render the Quick Setup Wizard admin page.
+	 */
 	public static function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'tuedion-cookie' ) );

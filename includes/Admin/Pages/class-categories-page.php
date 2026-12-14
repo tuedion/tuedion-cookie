@@ -1,4 +1,9 @@
 <?php
+/**
+ * Categories_Page class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -15,8 +20,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Renders the Categories admin page and handles its form and AJAX actions.
+ */
 final class Categories_Page {
 
+	/**
+	 * Register the AJAX actions of the Categories page.
+	 */
 	public static function register(): void {
 		add_action( 'wp_ajax_tdcc_add_preset_service', array( self::class, 'handle_ajax_add_preset' ) );
 		add_action( 'wp_ajax_tdcc_delete_service', array( self::class, 'handle_ajax_delete_service' ) );
@@ -177,6 +188,9 @@ final class Categories_Page {
 		);
 	}
 
+	/**
+	 * Render the Categories admin page and handle its form submissions.
+	 */
 	public static function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'tuedion-cookie' ) );

@@ -1,4 +1,9 @@
 <?php
+/**
+ * Defaults class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -8,6 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Default plugin settings.
+ */
 final class Defaults {
 
 	/**

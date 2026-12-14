@@ -1,4 +1,9 @@
 <?php
+/**
+ * Scan_Model class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -37,6 +42,8 @@ final class Scan_Model {
 	/**
 	 * Return a valid identifier: the stored one if it matches ID_PATTERN, else a new one.
 	 * Older versions stored mixed-case identifiers, so the value is lowercased before the check.
+	 *
+	 * @param mixed $id Stored identifier.
 	 */
 	public static function normalize_id( mixed $id ): string {
 		$candidate = is_string( $id ) ? strtolower( trim( $id ) ) : '';
@@ -44,20 +51,22 @@ final class Scan_Model {
 	}
 
 	/**
-	 * @param string                     $id Unique scan run identifier (e.g. 'scan_65f8a...').
-	 * @param string                     $mode One of Scan_Model::MODE_*.
-	 * @param string                     $status One of Scan_Model::STATUS_*.
-	 * @param string                     $started_at ISO 8601 or formatted date string.
-	 * @param string|null                $completed_at Completion timestamp or null if running.
-	 * @param int                        $duration_seconds Scan execution duration in seconds.
-	 * @param list<string>               $discovered_urls List of all URLs discovered during planning.
-	 * @param list<string>               $scanned_urls List of URLs successfully crawled.
-	 * @param list<string>               $failed_urls List of URLs that encountered errors.
+	 * Create a scan run.
+	 *
+	 * @param string                     $id                Unique scan run identifier (e.g. 'scan_65f8a...').
+	 * @param string                     $mode              One of Scan_Model::MODE_*.
+	 * @param string                     $status            One of Scan_Model::STATUS_*.
+	 * @param string                     $started_at        ISO 8601 or formatted date string.
+	 * @param string|null                $completed_at      Completion timestamp or null if running.
+	 * @param int                        $duration_seconds  Scan execution duration in seconds.
+	 * @param string[]                   $discovered_urls   List of all URLs discovered during planning.
+	 * @param string[]                   $scanned_urls      List of URLs successfully crawled.
+	 * @param string[]                   $failed_urls       List of URLs that encountered errors.
 	 * @param array<string, mixed>       $detected_services Map of detected service records.
-	 * @param list<array<string, mixed>> $detected_cookies List of discovered cookie records.
+	 * @param list<array<string, mixed>> $detected_cookies  List of discovered cookie records.
 	 * @param list<array<string, mixed>> $unknown_resources List of unidentified external resources.
-	 * @param array<string, mixed>       $diff Differences compared to the preceding scan run.
-	 * @param array<string, mixed>       $settings Configuration options used for this scan run.
+	 * @param array<string, mixed>       $diff              Differences compared to the preceding scan run.
+	 * @param array<string, mixed>       $settings          Configuration options used for this scan run.
 	 */
 	public function __construct(
 		public readonly string $id,
@@ -80,7 +89,7 @@ final class Scan_Model {
 	/**
 	 * Create a Scan_Model instance from an array representation.
 	 *
-	 * @param array<string, mixed> $data
+	 * @param array<string, mixed> $data Scan data, as returned by to_array().
 	 */
 	public static function from_array( array $data ): self {
 		$raw_discovered   = (array) ( $data['discovered_urls'] ?? array() );

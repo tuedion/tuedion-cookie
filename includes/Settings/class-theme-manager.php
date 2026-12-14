@@ -1,4 +1,9 @@
 <?php
+/**
+ * Theme_Manager class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -126,7 +131,7 @@ final class Theme_Manager {
 	/**
 	 * Resolve and validate a theme configuration array, merging preset colors where missing.
 	 *
-	 * @param array<string, mixed> $theme
+	 * @param array<string, mixed> $theme Theme settings.
 	 * @return array<string, mixed>
 	 */
 	public static function resolve( array $theme ): array {
@@ -163,7 +168,7 @@ final class Theme_Manager {
 	/**
 	 * Generate high-specificity CSS variable injection string for frontend.
 	 *
-	 * @param array<string, mixed> $theme
+	 * @param array<string, mixed> $theme Theme settings.
 	 * @return string
 	 */
 	public static function generate_css( array $theme ): string {

@@ -1,4 +1,9 @@
 <?php
+/**
+ * Service_Matcher class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -16,8 +21,8 @@ final class Service_Matcher {
 	/**
 	 * Match an enqueued script by handle and/or src URL.
 	 *
-	 * @param string $handle
-	 * @param string $src
+	 * @param string $handle Script handle.
+	 * @param string $src    Optional. Script URL. Default empty.
 	 * @return array{service: Service_Definition, evidence_type: string, matched_value: string, weight: int}|null
 	 */
 	public static function match_script( string $handle, string $src = '' ): ?array {
@@ -85,7 +90,7 @@ final class Service_Matcher {
 	/**
 	 * Match an iframe embed by SRC URL.
 	 *
-	 * @param string $src
+	 * @param string $src Iframe URL.
 	 * @return array{service: Service_Definition, evidence_type: string, matched_value: string, weight: int}|null
 	 */
 	public static function match_iframe( string $src ): ?array {
@@ -152,7 +157,7 @@ final class Service_Matcher {
 	/**
 	 * Match inline code snippets against known tracking signatures.
 	 *
-	 * @param string $inline_code
+	 * @param string $inline_code Inline script code.
 	 * @return array{service: Service_Definition, evidence_type: string, matched_value: string, weight: int}|null
 	 */
 	public static function match_inline( string $inline_code ): ?array {

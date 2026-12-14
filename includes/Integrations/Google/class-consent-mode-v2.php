@@ -1,4 +1,9 @@
 <?php
+/**
+ * Consent_Mode_V2 class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -19,6 +24,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Consent_Mode_V2 {
 
+	/**
+	 * Print the Google Consent Mode default state early in wp_head.
+	 */
 	public static function register(): void {
 		// Inject early default state at the earliest possible hook.
 		add_action( 'wp_head', array( self::class, 'render_early_default_state' ), 0 );
@@ -145,8 +153,8 @@ final class Consent_Mode_V2 {
 	/**
 	 * Inspect existing cookie for returning visitor consent state with revision validation.
 	 *
-	 * @param string $cookie_name
-	 * @param int    $current_revision
+	 * @param string $cookie_name      Name of the consent cookie.
+	 * @param int    $current_revision Optional. Current consent revision. Default 1.
 	 * @return array<string, mixed>|null
 	 */
 	public static function get_existing_cookie_consent( string $cookie_name, int $current_revision = 1 ): ?array {

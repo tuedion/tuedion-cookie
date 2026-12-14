@@ -1,4 +1,9 @@
 <?php
+/**
+ * Custom_Recipe_Manager class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -22,6 +27,9 @@ final class Custom_Recipe_Manager {
 	 */
 	private static array $custom_recipes = array();
 
+	/**
+	 * Add the custom recipes through the tuedion_cookie_recipes filter.
+	 */
 	public static function register(): void {
 		add_filter( 'tuedion_cookie_recipes', array( self::class, 'inject_custom_recipes' ), 15 );
 	}
@@ -77,7 +85,7 @@ final class Custom_Recipe_Manager {
 	/**
 	 * Inject custom recipes into the core Recipe_Registry.
 	 *
-	 * @param array<string, array<string, mixed>> $recipes
+	 * @param array<string, array<string, mixed>> $recipes Recipes by service ID.
 	 * @return array<string, array<string, mixed>>
 	 */
 	public static function inject_custom_recipes( array $recipes ): array {

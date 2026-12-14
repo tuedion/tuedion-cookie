@@ -1,4 +1,9 @@
 <?php
+/**
+ * Persistent_Trigger class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -10,14 +15,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Renders the floating button that opens the consent preferences again.
+ */
 final class Persistent_Trigger {
 
+	/**
+	 * Add the wp_footer hook for the trigger button.
+	 */
 	public static function register(): void {
 		add_action( 'wp_footer', array( self::class, 'render_trigger' ) );
 	}
 
 	/**
 	 * Check if the current request path matches any user-configured path exclusions.
+	 *
+	 * @param string $exclusions Excluded paths, one per line. A path matches when the request path starts with it.
 	 */
 	public static function is_path_excluded( string $exclusions ): bool {
 		if ( empty( trim( $exclusions ) ) ) {
@@ -46,6 +59,9 @@ final class Persistent_Trigger {
 		return false;
 	}
 
+	/**
+	 * Print the trigger button in the footer, if the settings allow it on this page.
+	 */
 	public static function render_trigger(): void {
 		if ( ! Frontend::should_load() ) {
 			return;

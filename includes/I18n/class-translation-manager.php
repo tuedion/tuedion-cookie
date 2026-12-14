@@ -1,4 +1,9 @@
 <?php
+/**
+ * Translation_Manager class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -199,7 +204,7 @@ final class Translation_Manager {
 	/**
 	 * Import custom translations from JSON string.
 	 *
-	 * @param string $json
+	 * @param string $json JSON text with the translations.
 	 * @return array{success: bool, message: string, imported_count: int}
 	 */
 	public static function import_from_json( string $json ): array {

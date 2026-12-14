@@ -1,4 +1,9 @@
 <?php
+/**
+ * Validator class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -8,12 +13,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Validates and sanitizes the plugin settings.
+ */
 final class Validator {
 
 	/**
 	 * Validate and sanitize complete settings payload.
 	 *
-	 * @param array<string, mixed> $settings
+	 * @param array<string, mixed> $settings Settings to validate.
 	 * @return array{valid: bool, errors: list<string>, sanitized: array<string, mixed>}
 	 */
 	public static function validate( array $settings ): array {
@@ -405,6 +413,8 @@ final class Validator {
 
 	/**
 	 * Sanitize rich HTML text using strict allowlist (no script/style/event handlers).
+	 *
+	 * @param string $html HTML to sanitize.
 	 */
 	public static function sanitize_html( string $html ): string {
 		$allowed_tags = array(

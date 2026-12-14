@@ -1,4 +1,9 @@
 <?php
+/**
+ * Plugin class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -15,11 +20,29 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Main plugin class. Registers all components once.
+ */
 final class Plugin {
 
+	/**
+	 * The single instance.
+	 *
+	 * @var self|null
+	 */
 	private static ?self $instance = null;
-	private bool $booted           = false;
+	/**
+	 * Whether boot() has run.
+	 *
+	 * @var bool
+	 */
+	private bool $booted = false;
 
+	/**
+	 * Get the single plugin instance.
+	 *
+	 * @return self The plugin instance.
+	 */
 	public static function instance(): self {
 		if ( null === self::$instance ) {
 			self::$instance = new self();
@@ -28,9 +51,15 @@ final class Plugin {
 		return self::$instance;
 	}
 
+	/**
+	 * Use instance() to get the object.
+	 */
 	private function __construct() {
 	}
 
+	/**
+	 * Run the migrations and register all components. Runs only once.
+	 */
 	public function boot(): void {
 		if ( $this->booted ) {
 			return;

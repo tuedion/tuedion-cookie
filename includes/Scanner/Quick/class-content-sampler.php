@@ -1,4 +1,9 @@
 <?php
+/**
+ * Content_Sampler class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -22,10 +27,10 @@ final class Content_Sampler {
 	/**
 	 * Resolve representative target URLs based on requested content types, strategy, and sample limit.
 	 *
-	 * @param list<string> $target_types Slugs of post types to include (e.g. ['home', 'page', 'post', 'product']).
-	 * @param string       $strategy One of Content_Sampler::STRATEGY_*.
-	 * @param int          $sample_limit Maximum target URLs to return (default: 20).
-	 * @param string       $param Query param to append (e.g. 'tdcc_audit=1').
+	 * @param string[] $target_types Slugs of post types to include (e.g. ['home', 'page', 'post', 'product']).
+	 * @param string   $strategy     One of Content_Sampler::STRATEGY_*.
+	 * @param int      $sample_limit Maximum target URLs to return (default: 20).
+	 * @param string   $param        Query param to append (e.g. 'tdcc_audit=1').
 	 * @return list<array{key: string, label: string, url: string, post_id: int|null}>
 	 */
 	public static function sample(

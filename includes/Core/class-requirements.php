@@ -1,4 +1,9 @@
 <?php
+/**
+ * Requirements class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -8,8 +13,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Checks the minimum PHP and WordPress versions.
+ */
 final class Requirements {
 
+	/**
+	 * Check the PHP and WordPress versions. When one is too old, show an admin notice.
+	 *
+	 * @return bool True when both versions are supported.
+	 */
 	public static function check(): bool {
 		$php_satisfied = version_compare( PHP_VERSION, TUEDION_COOKIE_MIN_PHP, '>=' );
 		$wp_satisfied  = version_compare( get_bloginfo( 'version' ), TUEDION_COOKIE_MIN_WP, '>=' );

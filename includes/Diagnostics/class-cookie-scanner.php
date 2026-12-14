@@ -1,4 +1,9 @@
 <?php
+/**
+ * Cookie_Scanner class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -39,6 +44,9 @@ final class Cookie_Scanner {
 	public const CRON_HOOK            = 'tdcc_scheduled_cookie_scan';
 	public const KNOWN_COOKIES_OPTION = 'tdcc_known_cookies';
 
+	/**
+	 * Register the scanner AJAX actions, the cron hooks, the change watcher and the client-side scanner.
+	 */
 	public static function register(): void {
 		add_action( 'wp_ajax_tdcc_run_cookie_scan', array( self::class, 'handle_ajax_scan' ) );
 		add_action( 'wp_ajax_tdcc_plan_scan_urls', array( self::class, 'handle_ajax_plan_urls' ) );
@@ -161,8 +169,8 @@ final class Cookie_Scanner {
 	/**
 	 * Resolve representative target URLs for selected post types.
 	 *
-	 * @param list<string> $target_keys
-	 * @param string       $param Query param to append ('tdcc_audit=1' or 'tdcc_safe=1').
+	 * @param string[] $target_keys Optional. Target keys, for example 'home', 'page' or 'post'. Default empty array, which uses the saved scan targets.
+	 * @param string   $param       Query param to append ('tdcc_audit=1' or 'tdcc_safe=1').
 	 * @return list<array{key: string, label: string, url: string}>
 	 */
 	public static function resolve_target_urls( array $target_keys = array(), string $param = 'tdcc_audit=1' ): array {
@@ -533,7 +541,7 @@ final class Cookie_Scanner {
 	/**
 	 * Crawl a live page HTML and detect rendered scripts, iframes, and response cookies.
 	 *
-	 * @param string $url
+	 * @param string $url Page URL.
 	 * @return array{services: array<string, array<string, mixed>>, cookies: list<string>}
 	 */
 	private static function crawl_url( string $url ): array {
@@ -656,8 +664,8 @@ final class Cookie_Scanner {
 	/**
 	 * Detect inline script signatures for well-known trackers.
 	 *
-	 * @param string                              $inline_code
-	 * @param array<string, array<string, mixed>> $services By-reference accumulator.
+	 * @param string                              $inline_code Inline script code.
+	 * @param array<string, array<string, mixed>> $services    By-reference accumulator.
 	 */
 	private static function detect_inline_tracking_signatures( string $inline_code, array &$services ): void {
 		$signatures = array(
@@ -728,8 +736,8 @@ final class Cookie_Scanner {
 	/**
 	 * Build detailed cookies list based on detected services, WordPress core, and HTTP headers.
 	 *
-	 * @param list<string> $detected_service_ids
-	 * @param list<string> $raw_http_cookies
+	 * @param string[] $detected_service_ids IDs of the detected services.
+	 * @param string[] $raw_http_cookies     Cookie names from the Set-Cookie response headers.
 	 * @return list<array<string, mixed>>
 	 */
 	private static function build_cookies_catalog( array $detected_service_ids, array $raw_http_cookies ): array {
@@ -1038,7 +1046,7 @@ final class Cookie_Scanner {
 	/**
 	 * Process and sanitize the validated JSON payload sent from the client-side scanner.
 	 *
-	 * @param array<string, mixed> $payload
+	 * @param array<string, mixed> $payload Decoded scan data from the browser.
 	 * @return array<string, mixed>
 	 */
 	private static function process_client_scan( array $payload ): array {
@@ -1050,7 +1058,11 @@ final class Cookie_Scanner {
 		$raw_iframes       = array();
 		$unknown_resources = array();
 
-		/** @var array<string, Detection_Result> $accumulator */
+		/**
+		 * Detection results by service ID.
+		 *
+		 * @var array<string, Detection_Result> $accumulator
+		 */
 		$accumulator = array();
 
 		// 1. Scan Enqueued Scripts & Styles (Server Side fallback)
@@ -1881,7 +1893,7 @@ final class Cookie_Scanner {
 	/**
 	 * Register weekly and monthly intervals for WP-Cron.
 	 *
-	 * @param array<string, array{interval: int, display: string}> $schedules
+	 * @param array<string, array{interval: int, display: string}> $schedules Cron schedules.
 	 * @return array<string, array{interval: int, display: string}>
 	 */
 	public static function register_cron_intervals( array $schedules ): array {
@@ -1903,7 +1915,7 @@ final class Cookie_Scanner {
 	/**
 	 * Synchronize WP-Cron hook state with saved settings.
 	 *
-	 * @param array<string, mixed> $settings
+	 * @param array<string, mixed>|null $settings Optional. Settings to read. Default null, which reads the saved settings.
 	 */
 	public static function sync_cron_from_settings( ?array $settings = null ): void {
 		if ( null === $settings ) {
@@ -1973,8 +1985,8 @@ final class Cookie_Scanner {
 	/**
 	 * Send email alert to admin when unclassified/new cookies are discovered by the scheduled scan.
 	 *
-	 * @param list<array<string, mixed>> $new_cookies
-	 * @param array<string, mixed>       $settings
+	 * @param list<array<string, mixed>> $new_cookies New cookies found by the scan.
+	 * @param array<string, mixed>       $settings    Plugin settings.
 	 */
 	private static function send_new_cookie_alert_email( array $new_cookies, array $settings ): void {
 		$to = ! empty( $settings['scanner']['alert_email'] )

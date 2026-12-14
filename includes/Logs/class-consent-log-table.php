@@ -1,4 +1,9 @@
 <?php
+/**
+ * Consent_Log_Table class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 

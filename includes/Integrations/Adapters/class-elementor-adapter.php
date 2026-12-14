@@ -1,4 +1,9 @@
 <?php
+/**
+ * Elementor_Adapter class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -30,6 +35,9 @@ final class Elementor_Adapter {
 		'custom-html',
 	);
 
+	/**
+	 * Register the Elementor widget filter and the popup bridge script.
+	 */
 	public static function register(): void {
 		// Hook into Elementor widget content rendering.
 		add_filter( 'elementor/widget/render_content', array( self::class, 'filter_widget_content' ), 20, 1 );
@@ -48,7 +56,7 @@ final class Elementor_Adapter {
 	/**
 	 * Intercept and rewrite iframe embeds inside Elementor widgets.
 	 *
-	 * @param string $content
+	 * @param string $content Widget HTML.
 	 * @return string
 	 */
 	public static function filter_widget_content( string $content ): string {

@@ -1,4 +1,9 @@
 <?php
+/**
+ * Frontend class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -15,14 +20,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Loads the CookieConsent assets and configuration on the front end.
+ */
 final class Frontend {
 
+	/**
+	 * Register the front-end hooks.
+	 */
 	public static function register(): void {
 		Profiler::init();
 		add_action( 'wp_enqueue_scripts', array( self::class, 'enqueue_assets' ) );
 		Persistent_Trigger::register();
 	}
 
+	/**
+	 * Check whether the consent banner loads on this request.
+	 *
+	 * @return bool True when the status is enabled, or when it is draft and the visitor is an administrator or uses the preview link.
+	 */
 	public static function should_load(): bool {
 		if ( is_admin() ) {
 			return false;
@@ -55,6 +71,9 @@ final class Frontend {
 		return (bool) apply_filters( 'tuedion_cookie_should_load', $should_load, $status );
 	}
 
+	/**
+	 * Enqueue the CookieConsent scripts, styles and runtime configuration.
+	 */
 	public static function enqueue_assets(): void {
 		if ( ! self::should_load() ) {
 			return;
@@ -238,6 +257,9 @@ final class Frontend {
 	/**
 	 * Prevent caching/optimization plugins (like WP Rocket, Autoptimize, Litespeed)
 	 * from delaying or breaking the core consent logic while guaranteeing defer.
+	 *
+	 * @param string $tag    Script tag HTML.
+	 * @param string $handle Script handle.
 	 */
 	public static function exclude_scripts_from_optimization( string $tag, string $handle ): string {
 		$our_scripts = array(

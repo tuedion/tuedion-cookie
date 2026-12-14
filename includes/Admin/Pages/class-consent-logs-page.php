@@ -1,4 +1,9 @@
 <?php
+/**
+ * Consent_Logs_Page class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -11,6 +16,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Renders the Consent Logs admin page and the CSV export.
+ */
 final class Consent_Logs_Page {
 
 	/**
@@ -29,6 +37,9 @@ final class Consent_Logs_Page {
 		self::export_csv();
 	}
 
+	/**
+	 * Render the Consent Logs admin page and handle its form submissions.
+	 */
 	public static function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'tuedion-cookie' ) );
@@ -241,7 +252,7 @@ final class Consent_Logs_Page {
 	/**
 	 * Escape cell values against CSV Formula Injection (Excel / LibreOffice DDE attack).
 	 *
-	 * @param mixed $value
+	 * @param mixed $value Cell value.
 	 * @return string
 	 */
 	private static function escape_csv_formula( mixed $value ): string {

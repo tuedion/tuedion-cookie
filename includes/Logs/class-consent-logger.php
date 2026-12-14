@@ -1,4 +1,9 @@
 <?php
+/**
+ * Consent_Logger class.
+ *
+ * @package TuedionCookie
+ */
 
 declare(strict_types=1);
 
@@ -16,6 +21,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Consent_Logger {
 
+	/**
+	 * Register the AJAX actions for consent logging and nonce refresh.
+	 */
 	public static function register(): void {
 		add_action( 'wp_ajax_nopriv_tdcc_log_consent', array( self::class, 'handle_ajax_log' ) );
 		add_action( 'wp_ajax_tdcc_log_consent', array( self::class, 'handle_ajax_log' ) );
@@ -206,7 +214,7 @@ final class Consent_Logger {
 	/**
 	 * Query consent log records for admin list table and export.
 	 *
-	 * @param array<string, mixed> $args
+	 * @param array<string, mixed> $args Optional. Query arguments: page, per_page, search, action and revision. Default empty array.
 	 * @return array{items: list<array<string, mixed>>, total: int}
 	 */
 	public static function query_logs( array $args = array() ): array {
