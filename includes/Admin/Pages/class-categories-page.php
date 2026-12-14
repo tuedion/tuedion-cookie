@@ -450,22 +450,19 @@ final class Categories_Page {
 								</td>
 								<td class="tdcc-cat-service-count" data-cat-count="<?php echo esc_attr( $cat['id'] ); ?>"><?php echo esc_html( (string) $svc_count ); ?></td>
 								<td>
-									<?php if ( ! $is_read_only ) : ?>
-										<a href="
-										<?php
-										echo esc_url(
-											wp_nonce_url(
-												add_query_arg(
-													array(
-														'action' => 'delete_cat',
-														'cat_id' => $cat['id'],
-													)
-												),
-												'tuedion_delete_category'
-											)
+									<?php
+									if ( ! $is_read_only ) :
+										$delete_cat_url = wp_nonce_url(
+											add_query_arg(
+												array(
+													'action' => 'delete_cat',
+													'cat_id' => $cat['id'],
+												)
+											),
+											'tuedion_delete_category'
 										);
 										?>
-													" class="button button-link-delete" onclick="return confirm('<?php echo esc_attr__( 'Are you sure you want to delete this category?', 'tuedion-cookie' ); ?>');">
+										<a href="<?php echo esc_url( $delete_cat_url ); ?>" class="button button-link-delete" onclick="return confirm('<?php echo esc_attr__( 'Are you sure you want to delete this category?', 'tuedion-cookie' ); ?>');">
 											<?php echo esc_html__( 'Delete', 'tuedion-cookie' ); ?>
 										</a>
 									<?php else : ?>
@@ -527,28 +524,25 @@ final class Categories_Page {
 								<td colspan="5"><em><?php echo esc_html__( 'No granular services defined yet. Trackers will be governed at category level.', 'tuedion-cookie' ); ?></em></td>
 							</tr>
 						<?php else : ?>
-							<?php foreach ( $services as $svc ) : ?>
+							<?php
+							foreach ( $services as $svc ) :
+								$delete_svc_url = wp_nonce_url(
+									add_query_arg(
+										array(
+											'action' => 'delete_svc',
+											'svc_id' => $svc['id'],
+										)
+									),
+									'tuedion_delete_service'
+								);
+								?>
 								<tr data-service-id="<?php echo esc_attr( $svc['id'] ); ?>" data-category="<?php echo esc_attr( $svc['category'] ?? '' ); ?>">
 									<td><code><?php echo esc_html( $svc['id'] ); ?></code></td>
 									<td><strong><?php echo esc_html( $svc['label'] ); ?></strong></td>
 									<td><code><?php echo esc_html( $svc['category'] ); ?></code></td>
 									<td><code><?php echo esc_html( implode( ', ', (array) ( $svc['cookies'] ?? array() ) ) ); ?></code></td>
 									<td>
-										<a href="
-										<?php
-										echo esc_url(
-											wp_nonce_url(
-												add_query_arg(
-													array(
-														'action' => 'delete_svc',
-														'svc_id' => $svc['id'],
-													)
-												),
-												'tuedion_delete_service'
-											)
-										);
-										?>
-													" class="button button-link-delete tdcc-delete-svc-btn" data-service-id="<?php echo esc_attr( $svc['id'] ); ?>" data-confirm="<?php echo esc_attr__( 'Delete this service?', 'tuedion-cookie' ); ?>">
+										<a href="<?php echo esc_url( $delete_svc_url ); ?>" class="button button-link-delete tdcc-delete-svc-btn" data-service-id="<?php echo esc_attr( $svc['id'] ); ?>" data-confirm="<?php echo esc_attr__( 'Delete this service?', 'tuedion-cookie' ); ?>">
 											<?php echo esc_html__( 'Delete', 'tuedion-cookie' ); ?>
 										</a>
 									</td>
