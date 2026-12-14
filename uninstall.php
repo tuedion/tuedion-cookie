@@ -68,9 +68,9 @@ function tdcc_uninstall_single_site(): void {
 		);
 
 		// Consent logs table (Logs\Consent_Log_Table).
-		$tableName = esc_sql( $wpdb->prefix . 'tuedion_consent_logs' );
+		$table_name = esc_sql( $wpdb->prefix . 'tuedion_consent_logs' );
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name escaped and cannot be parameterized in SQL.
-		$wpdb->query( "DROP TABLE IF EXISTS {$tableName}" );
+		$wpdb->query( "DROP TABLE IF EXISTS {$table_name}" );
 	}
 
 	tdcc_uninstall_delete_storage_dir();
@@ -81,9 +81,9 @@ function tdcc_uninstall_single_site(): void {
  * Each multisite site has its own uploads base directory, so this runs once per site.
  */
 function tdcc_uninstall_delete_storage_dir(): void {
-	$uploadDir  = wp_upload_dir( null, false );
-	$storageDir = trailingslashit( $uploadDir['basedir'] ) . 'tuedion-cookie';
-	if ( ! is_dir( $storageDir ) ) {
+	$upload_dir  = wp_upload_dir( null, false );
+	$storage_dir = trailingslashit( $upload_dir['basedir'] ) . 'tuedion-cookie';
+	if ( ! is_dir( $storage_dir ) ) {
 		return;
 	}
 
@@ -93,7 +93,7 @@ function tdcc_uninstall_delete_storage_dir(): void {
 	}
 
 	if ( WP_Filesystem() && $wp_filesystem instanceof \WP_Filesystem_Base ) {
-		$wp_filesystem->delete( $storageDir, true );
+		$wp_filesystem->delete( $storage_dir, true );
 	}
 }
 
@@ -107,14 +107,14 @@ function tdcc_uninstall_plugin(): void {
 	}
 
 	// 'number' => 0 removes the default limit of 100 sites.
-	$blogIds = get_sites(
+	$blog_ids = get_sites(
 		array(
 			'fields' => 'ids',
 			'number' => 0,
 		)
 	);
-	foreach ( $blogIds as $blogId ) {
-		switch_to_blog( (int) $blogId );
+	foreach ( $blog_ids as $blog_id ) {
+		switch_to_blog( (int) $blog_id );
 		tdcc_uninstall_single_site();
 		restore_current_blog();
 	}

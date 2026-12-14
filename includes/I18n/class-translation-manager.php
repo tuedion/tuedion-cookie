@@ -31,9 +31,9 @@ final class Translation_Manager {
 		// 1. WPML Detection
 		if ( defined( 'ICL_SITEPRESS_VERSION' ) ) {
             // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML core integration hook.
-			$wpmlLangs = apply_filters( 'wpml_active_languages', null, 'skip_missing=0' );
-			if ( is_array( $wpmlLangs ) ) {
-				foreach ( $wpmlLangs as $code => $info ) {
+			$wpml_langs = apply_filters( 'wpml_active_languages', null, 'skip_missing=0' );
+			if ( is_array( $wpml_langs ) ) {
+				foreach ( $wpml_langs as $code => $info ) {
 					$slug               = strtolower( (string) ( $info['code'] ?? $code ) );
 					$languages[ $slug ] = array(
 						'name'   => (string) ( $info['translated_name'] ?? $slug ),
@@ -47,9 +47,9 @@ final class Translation_Manager {
 
 		// 2. Polylang Detection
 		if ( function_exists( 'pll_languages_list' ) && empty( $languages ) ) {
-			$pllLangs = pll_languages_list( array( 'fields' => null ) );
-			if ( is_array( $pllLangs ) ) {
-				foreach ( $pllLangs as $pll ) {
+			$pll_langs = pll_languages_list( array( 'fields' => null ) );
+			if ( is_array( $pll_langs ) ) {
+				foreach ( $pll_langs as $pll ) {
 					if ( is_object( $pll ) && isset( $pll->slug ) ) {
 						$slug               = strtolower( (string) $pll->slug );
 						$languages[ $slug ] = array(
@@ -73,8 +73,8 @@ final class Translation_Manager {
 		// 4. Include custom imported languages
 		$custom = get_option( self::CUSTOM_TRANSLATIONS_OPTION, array() );
 		if ( is_array( $custom ) ) {
-			foreach ( array_keys( $custom ) as $customSlug ) {
-				$slug = strtolower( (string) $customSlug );
+			foreach ( array_keys( $custom ) as $custom_slug ) {
+				$slug = strtolower( (string) $custom_slug );
 				if ( ! isset( $languages[ $slug ] ) ) {
 					$languages[ $slug ] = array(
 						'name'   => strtoupper( $slug ) . ' (Custom JSON)',
@@ -109,13 +109,13 @@ final class Translation_Manager {
 	/**
 	 * Export translations to JSON string.
 	 *
-	 * @param string|null $specificLang Optional specific language code to export.
+	 * @param string|null $specific_lang Optional specific language code to export.
 	 * @return string
 	 */
-	public static function exportToJson( ?string $specificLang = null ): string {
+	public static function exportToJson( ?string $specific_lang = null ): string {
 		$settings   = Repository::getSettings();
 		$categories = $settings['categories'] ?? array();
-		$allPacks   = Language_Packs::getAll( $categories );
+		$all_packs   = Language_Packs::getAll( $categories );
 
 		// Merge custom translations if present (cleanse static cookieTable first)
 		$custom = get_option( self::CUSTOM_TRANSLATIONS_OPTION, array() );
@@ -130,13 +130,13 @@ final class Translation_Manager {
 						}
 						unset( $sec );
 					}
-					$allPacks[ $code ] = array_replace_recursive( $allPacks[ $code ] ?? array(), $dict );
+					$all_packs[ $code ] = array_replace_recursive( $all_packs[ $code ] ?? array(), $dict );
 				}
 			}
 		}
 
 		// Strip static cookieTable from export payload to ensure pure UI translation strings
-		foreach ( $allPacks as $pCode => &$pack ) {
+		foreach ( $all_packs as $p_code => &$pack ) {
 			if ( isset( $pack['preferencesModal']['sections'] ) && is_array( $pack['preferencesModal']['sections'] ) ) {
 				foreach ( $pack['preferencesModal']['sections'] as &$sec ) {
 					if ( is_array( $sec ) && isset( $sec['cookieTable'] ) ) {
@@ -151,9 +151,9 @@ final class Translation_Manager {
 		$payload = array(
 			'generator'    => 'Tuedion Cookie v' . TUEDION_COOKIE_VERSION,
 			'exported_at'  => gmdate( 'c' ),
-			'translations' => ( $specificLang !== null && isset( $allPacks[ $specificLang ] ) )
-				? array( $specificLang => $allPacks[ $specificLang ] )
-				: $allPacks,
+			'translations' => ( $specific_lang !== null && isset( $all_packs[ $specific_lang ] ) )
+				? array( $specific_lang => $all_packs[ $specific_lang ] )
+				: $all_packs,
 		);
 
 		return (string) wp_json_encode( $payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
@@ -166,13 +166,13 @@ final class Translation_Manager {
 	 * @return bool True if custom translations were modified and updated.
 	 */
 	public static function purgeCustomCookieTables(): bool {
-		$customTranslations = get_option( self::CUSTOM_TRANSLATIONS_OPTION, array() );
-		if ( ! is_array( $customTranslations ) || empty( $customTranslations ) ) {
+		$custom_translations = get_option( self::CUSTOM_TRANSLATIONS_OPTION, array() );
+		if ( ! is_array( $custom_translations ) || empty( $custom_translations ) ) {
 			return false;
 		}
 
 		$modified = false;
-		foreach ( $customTranslations as $code => &$pack ) {
+		foreach ( $custom_translations as $code => &$pack ) {
 			if ( ! is_array( $pack ) ) {
 				continue;
 			}
@@ -189,7 +189,7 @@ final class Translation_Manager {
 		unset( $pack );
 
 		if ( $modified ) {
-			update_option( self::CUSTOM_TRANSLATIONS_OPTION, $customTranslations, false );
+			update_option( self::CUSTOM_TRANSLATIONS_OPTION, $custom_translations, false );
 			Compiler::clearCache();
 		}
 
@@ -232,18 +232,18 @@ final class Translation_Manager {
 		$sanitized = array();
 		$count     = 0;
 
-		foreach ( $translations as $langCode => $pack ) {
-			if ( ! is_string( $langCode ) || ! is_array( $pack ) ) {
+		foreach ( $translations as $lang_code => $pack ) {
+			if ( ! is_string( $lang_code ) || ! is_array( $pack ) ) {
 				continue;
 			}
 
-			$code = sanitize_key( $langCode );
+			$code = sanitize_key( $lang_code );
 			if ( empty( $code ) ) {
 				continue;
 			}
 
 			// Sanitize modal fields preserving camelCase keys required by CookieConsent v3
-			$allowedConsentModalKeys = array(
+			$allowed_consent_modal_keys = array(
 				'title',
 				'description',
 				'acceptAllBtn',
@@ -255,7 +255,7 @@ final class Translation_Manager {
 				'label',
 			);
 
-			$allowedPreferencesModalKeys = array(
+			$allowed_preferences_modal_keys = array(
 				'title',
 				'acceptAllBtn',
 				'acceptNecessaryBtn',
@@ -265,45 +265,45 @@ final class Translation_Manager {
 				'sections',
 			);
 
-			$cleanPack = array();
+			$clean_pack = array();
 			if ( isset( $pack['consentModal'] ) && is_array( $pack['consentModal'] ) ) {
 				foreach ( $pack['consentModal'] as $k => $v ) {
-					$keyStr = (string) $k;
-					if ( in_array( $keyStr, $allowedConsentModalKeys, true ) ) {
-						$cleanPack['consentModal'][ $keyStr ] = wp_kses_post( (string) $v );
+					$key_str = (string) $k;
+					if ( in_array( $key_str, $allowed_consent_modal_keys, true ) ) {
+						$clean_pack['consentModal'][ $key_str ] = wp_kses_post( (string) $v );
 					}
 				}
 			}
 
 			if ( isset( $pack['preferencesModal'] ) && is_array( $pack['preferencesModal'] ) ) {
 				foreach ( $pack['preferencesModal'] as $k => $v ) {
-					$keyStr = (string) $k;
-					if ( ! in_array( $keyStr, $allowedPreferencesModalKeys, true ) ) {
+					$key_str = (string) $k;
+					if ( ! in_array( $key_str, $allowed_preferences_modal_keys, true ) ) {
 						continue;
 					}
 
-					if ( $keyStr === 'sections' && is_array( $v ) ) {
-						$cleanSections = array();
+					if ( $key_str === 'sections' && is_array( $v ) ) {
+						$clean_sections = array();
 						foreach ( $v as $sec ) {
 							if ( is_array( $sec ) ) {
 								// Only import UI translation strings; never static cookieTable dumps
-								$cleanSec        = array(
+								$clean_sec        = array(
 									'title'          => sanitize_text_field( (string) ( $sec['title'] ?? '' ) ),
 									'description'    => wp_kses_post( (string) ( $sec['description'] ?? '' ) ),
 									'linkedCategory' => sanitize_key( (string) ( $sec['linkedCategory'] ?? '' ) ),
 								);
-								$cleanSections[] = $cleanSec;
+								$clean_sections[] = $clean_sec;
 							}
 						}
-						$cleanPack['preferencesModal']['sections'] = $cleanSections;
+						$clean_pack['preferencesModal']['sections'] = $clean_sections;
 					} else {
-						$cleanPack['preferencesModal'][ $keyStr ] = wp_kses_post( (string) $v );
+						$clean_pack['preferencesModal'][ $key_str ] = wp_kses_post( (string) $v );
 					}
 				}
 			}
 
-			if ( ! empty( $cleanPack ) ) {
-				$sanitized[ $code ] = $cleanPack;
+			if ( ! empty( $clean_pack ) ) {
+				$sanitized[ $code ] = $clean_pack;
 				++$count;
 			}
 		}

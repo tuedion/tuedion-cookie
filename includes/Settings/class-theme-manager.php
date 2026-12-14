@@ -131,26 +131,26 @@ final class Theme_Manager {
 	 */
 	public static function resolve( array $theme ): array {
 		$presets   = self::getPresets();
-		$presetKey = sanitize_key( (string) ( $theme['preset'] ?? self::PRESET_LIGHT ) );
-		if ( ! isset( $presets[ $presetKey ] ) ) {
-			$presetKey = self::PRESET_LIGHT;
+		$preset_key = sanitize_key( (string) ( $theme['preset'] ?? self::PRESET_LIGHT ) );
+		if ( ! isset( $presets[ $preset_key ] ) ) {
+			$preset_key = self::PRESET_LIGHT;
 		}
 
-		$presetColors = $presets[ $presetKey ]['colors'];
+		$preset_colors = $presets[ $preset_key ]['colors'];
 		$resolved     = array(
-			'preset' => $presetKey,
+			'preset' => $preset_key,
 		);
 
-		$isCustom = ( $presetKey === self::PRESET_CUSTOM );
+		$is_custom = ( $preset_key === self::PRESET_CUSTOM );
 
-		foreach ( self::COLOR_TOKENS as $token => $defaultHex ) {
-			if ( $isCustom ) {
+		foreach ( self::COLOR_TOKENS as $token => $default_hex ) {
+			if ( $is_custom ) {
 				$val                = (string) ( $theme[ $token ] ?? '' );
 				$sanitized          = sanitize_hex_color( $val );
-				$resolved[ $token ] = ( $sanitized !== null && $sanitized !== '' ) ? $sanitized : $defaultHex;
+				$resolved[ $token ] = ( $sanitized !== null && $sanitized !== '' ) ? $sanitized : $default_hex;
 			} else {
 				// When a pre-configured design preset is selected, use the preset's official color palette
-				$resolved[ $token ] = $presetColors[ $token ] ?? $defaultHex;
+				$resolved[ $token ] = $preset_colors[ $token ] ?? $default_hex;
 			}
 		}
 
@@ -173,45 +173,45 @@ final class Theme_Manager {
 		$text        = $c['text_color'];
 		$subtext     = $c['subtext_color'];
 		$border      = $c['border_color'];
-		$cardBg      = $c['card_bg'];
-		$btnPriBg    = $c['btn_primary_bg'];
-		$btnPriColor = $c['btn_primary_color'];
-		$btnSecBg    = $c['btn_secondary_bg'];
-		$btnSecColor = $c['btn_secondary_color'];
-		$toggleOn    = $c['toggle_on_bg'];
+		$card_bg      = $c['card_bg'];
+		$btn_pri_bg    = $c['btn_primary_bg'];
+		$btn_pri_color = $c['btn_primary_color'];
+		$btn_sec_bg    = $c['btn_secondary_bg'];
+		$btn_sec_color = $c['btn_secondary_color'];
+		$toggle_on    = $c['toggle_on_bg'];
 
 		return "
 :root, #cc-main, #cc-main.cc--darkmode {
     --cc-bg: {$bg};
     --cc-primary-color: {$text};
     --cc-secondary-color: {$subtext};
-    --cc-btn-primary-bg: {$btnPriBg};
-    --cc-btn-primary-color: {$btnPriColor};
-    --cc-btn-primary-border-color: {$btnPriBg};
-    --cc-btn-primary-hover-bg: {$btnPriBg};
-    --cc-btn-primary-hover-color: {$btnPriColor};
-    --cc-btn-primary-hover-border-color: {$btnPriBg};
-    --cc-btn-secondary-bg: {$btnSecBg};
-    --cc-btn-secondary-color: {$btnSecColor};
+    --cc-btn-primary-bg: {$btn_pri_bg};
+    --cc-btn-primary-color: {$btn_pri_color};
+    --cc-btn-primary-border-color: {$btn_pri_bg};
+    --cc-btn-primary-hover-bg: {$btn_pri_bg};
+    --cc-btn-primary-hover-color: {$btn_pri_color};
+    --cc-btn-primary-hover-border-color: {$btn_pri_bg};
+    --cc-btn-secondary-bg: {$btn_sec_bg};
+    --cc-btn-secondary-color: {$btn_sec_color};
     --cc-btn-secondary-border-color: {$border};
-    --cc-btn-secondary-hover-bg: {$cardBg};
+    --cc-btn-secondary-hover-bg: {$card_bg};
     --cc-btn-secondary-hover-color: {$text};
     --cc-btn-secondary-hover-border-color: {$border};
     --cc-separator-border-color: {$border};
-    --cc-cookie-category-block-bg: {$cardBg};
+    --cc-cookie-category-block-bg: {$card_bg};
     --cc-cookie-category-block-border: {$border};
-    --cc-cookie-category-block-hover-bg: {$cardBg};
+    --cc-cookie-category-block-hover-bg: {$card_bg};
     --cc-cookie-category-block-hover-border: {$border};
-    --cc-cookie-category-expanded-block-hover-bg: {$cardBg};
-    --cc-toggle-on-bg: {$toggleOn};
+    --cc-cookie-category-expanded-block-hover-bg: {$card_bg};
+    --cc-toggle-on-bg: {$toggle_on};
     --cc-toggle-on-knob-bg: #ffffff;
     --cc-toggle-off-bg: #64748b;
     --cc-toggle-off-knob-bg: #ffffff;
-    --cc-footer-bg: {$cardBg};
+    --cc-footer-bg: {$card_bg};
     --cc-footer-color: {$subtext};
     --cc-footer-border-color: {$border};
-    --cc-link-color: {$btnPriBg};
-    --tdcc-accent: {$toggleOn};
+    --cc-link-color: {$btn_pri_bg};
+    --tdcc-accent: {$toggle_on};
 }
 
 #cc-main .cm__title,

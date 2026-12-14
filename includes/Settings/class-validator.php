@@ -38,35 +38,35 @@ final class Validator {
 
 		// 3. Storage / Cookie validation
 		if ( isset( $settings['cookie'] ) && is_array( $settings['cookie'] ) ) {
-			$rawCookie  = $settings['cookie'];
-			$cookieName = sanitize_key( $rawCookie['name'] ?? 'cc_cookie' );
-			if ( empty( $cookieName ) || ! preg_match( '/^[a-zA-Z0-9_\-]+$/', $cookieName ) ) {
-				$cookieName = 'cc_cookie';
+			$raw_cookie  = $settings['cookie'];
+			$cookie_name = sanitize_key( $raw_cookie['name'] ?? 'cc_cookie' );
+			if ( empty( $cookie_name ) || ! preg_match( '/^[a-zA-Z0-9_\-]+$/', $cookie_name ) ) {
+				$cookie_name = 'cc_cookie';
 			}
 
-			$expiresAfterDays = (int) ( $rawCookie['expiresAfterDays'] ?? 182 );
-			$expiresAfterDays = max( 1, min( 730, $expiresAfterDays ) );
+			$expires_after_days = (int) ( $raw_cookie['expiresAfterDays'] ?? 182 );
+			$expires_after_days = max( 1, min( 730, $expires_after_days ) );
 
-			$sameSite = (string) ( $rawCookie['sameSite'] ?? 'Lax' );
-			if ( ! in_array( $sameSite, array( 'Lax', 'Strict', 'None' ), true ) ) {
-				$sameSite = 'Lax';
+			$same_site = (string) ( $raw_cookie['sameSite'] ?? 'Lax' );
+			if ( ! in_array( $same_site, array( 'Lax', 'Strict', 'None' ), true ) ) {
+				$same_site = 'Lax';
 			}
 
 			$sanitized['cookie'] = array(
-				'name'             => $cookieName,
-				'expiresAfterDays' => $expiresAfterDays,
-				'domain'           => sanitize_text_field( $rawCookie['domain'] ?? '' ),
-				'path'             => sanitize_text_field( $rawCookie['path'] ?? '/' ),
-				'sameSite'         => $sameSite,
-				'secure'           => ! empty( $rawCookie['secure'] ) || is_ssl(),
-				'useLocalStorage'  => ! empty( $rawCookie['useLocalStorage'] ),
+				'name'             => $cookie_name,
+				'expiresAfterDays' => $expires_after_days,
+				'domain'           => sanitize_text_field( $raw_cookie['domain'] ?? '' ),
+				'path'             => sanitize_text_field( $raw_cookie['path'] ?? '/' ),
+				'sameSite'         => $same_site,
+				'secure'           => ! empty( $raw_cookie['secure'] ) || is_ssl(),
+				'useLocalStorage'  => ! empty( $raw_cookie['useLocalStorage'] ),
 			);
 		}
 
 		// 4. GUI Options validation
 		if ( isset( $settings['banner'] ) && is_array( $settings['banner'] ) ) {
-			$allowedBannerLayouts   = array( 'box', 'box wide', 'box inline', 'cloud', 'cloud inline', 'bar', 'bar inline' );
-			$allowedBannerPositions = array(
+			$allowed_banner_layouts   = array( 'box', 'box wide', 'box inline', 'cloud', 'cloud inline', 'bar', 'bar inline' );
+			$allowed_banner_positions = array(
 				'bottom-right',
 				'bottom-left',
 				'bottom-center',
@@ -78,12 +78,12 @@ final class Validator {
 				'middle-center',
 			);
 
-			$bannerLayout = (string) ( $settings['banner']['layout'] ?? 'box' );
-			$bannerPos    = (string) ( $settings['banner']['position'] ?? 'bottom-right' );
+			$banner_layout = (string) ( $settings['banner']['layout'] ?? 'box' );
+			$banner_pos    = (string) ( $settings['banner']['position'] ?? 'bottom-right' );
 
 			$sanitized['banner'] = array(
-				'layout'               => in_array( $bannerLayout, $allowedBannerLayouts, true ) ? $bannerLayout : 'box',
-				'position'             => in_array( $bannerPos, $allowedBannerPositions, true ) ? $bannerPos : 'bottom-right',
+				'layout'               => in_array( $banner_layout, $allowed_banner_layouts, true ) ? $banner_layout : 'box',
+				'position'             => in_array( $banner_pos, $allowed_banner_positions, true ) ? $banner_pos : 'bottom-right',
 				'equal_weight_buttons' => ! empty( $settings['banner']['equal_weight_buttons'] ),
 				'show_reject_button'   => ! empty( $settings['banner']['show_reject_button'] ),
 				'show_manage_button'   => ! empty( $settings['banner']['show_manage_button'] ),
@@ -92,42 +92,42 @@ final class Validator {
 
 		// 4b. Preferences Modal Options validation
 		if ( isset( $settings['preferences'] ) && is_array( $settings['preferences'] ) ) {
-			$allowedPrefLayouts   = array( 'box', 'bar', 'bar wide' );
-			$allowedPrefPositions = array( 'right', 'left' );
+			$allowed_pref_layouts   = array( 'box', 'bar', 'bar wide' );
+			$allowed_pref_positions = array( 'right', 'left' );
 
-			$prefLayout = (string) ( $settings['preferences']['layout'] ?? 'box' );
-			$prefPos    = (string) ( $settings['preferences']['position'] ?? 'right' );
+			$pref_layout = (string) ( $settings['preferences']['layout'] ?? 'box' );
+			$pref_pos    = (string) ( $settings['preferences']['position'] ?? 'right' );
 
 			$sanitized['preferences'] = array(
-				'layout'   => in_array( $prefLayout, $allowedPrefLayouts, true ) ? $prefLayout : 'box',
-				'position' => in_array( $prefPos, $allowedPrefPositions, true ) ? $prefPos : 'right',
+				'layout'   => in_array( $pref_layout, $allowed_pref_layouts, true ) ? $pref_layout : 'box',
+				'position' => in_array( $pref_pos, $allowed_pref_positions, true ) ? $pref_pos : 'right',
 			);
 		}
 
 		// 4c. Trigger Options validation
 		if ( isset( $settings['trigger'] ) && is_array( $settings['trigger'] ) ) {
-			$rawTrig             = $settings['trigger'];
-			$allowedModes        = array( 'both', 'icon', 'text' );
-			$allowedPositions    = array( 'bottom-left', 'bottom-right', 'top-left', 'top-right' );
-			$allowedVisibilities = array( 'after_choice', 'always' );
+			$raw_trig             = $settings['trigger'];
+			$allowed_modes        = array( 'both', 'icon', 'text' );
+			$allowed_positions    = array( 'bottom-left', 'bottom-right', 'top-left', 'top-right' );
+			$allowed_visibilities = array( 'after_choice', 'always' );
 
-			$mode      = (string) ( $rawTrig['mode'] ?? 'both' );
-			$pos       = (string) ( $rawTrig['position'] ?? 'bottom-left' );
-			$mobilePos = (string) ( $rawTrig['mobile_position'] ?? 'bottom-left' );
-			$vis       = (string) ( $rawTrig['visibility_policy'] ?? 'after_choice' );
+			$mode      = (string) ( $raw_trig['mode'] ?? 'both' );
+			$pos       = (string) ( $raw_trig['position'] ?? 'bottom-left' );
+			$mobile_pos = (string) ( $raw_trig['mobile_position'] ?? 'bottom-left' );
+			$vis       = (string) ( $raw_trig['visibility_policy'] ?? 'after_choice' );
 
 			$sanitized['trigger'] = array(
-				'enabled'           => ! empty( $rawTrig['enabled'] ),
-				'mode'              => in_array( $mode, $allowedModes, true ) ? $mode : 'both',
-				'position'          => in_array( $pos, $allowedPositions, true ) ? $pos : 'bottom-left',
-				'offset_x'          => max( 0, min( 300, (int) ( $rawTrig['offset_x'] ?? 20 ) ) ),
-				'offset_y'          => max( 0, min( 300, (int) ( $rawTrig['offset_y'] ?? 20 ) ) ),
-				'mobile_position'   => in_array( $mobilePos, $allowedPositions, true ) ? $mobilePos : 'bottom-left',
-				'mobile_offset_x'   => max( 0, min( 300, (int) ( $rawTrig['mobile_offset_x'] ?? 16 ) ) ),
-				'mobile_offset_y'   => max( 0, min( 300, (int) ( $rawTrig['mobile_offset_y'] ?? 16 ) ) ),
-				'visibility_policy' => in_array( $vis, $allowedVisibilities, true ) ? $vis : 'after_choice',
-				'path_exclusions'   => sanitize_textarea_field( (string) ( $rawTrig['path_exclusions'] ?? '' ) ),
-				'aria_label'        => sanitize_text_field( (string) ( $rawTrig['aria_label'] ?? '' ) ),
+				'enabled'           => ! empty( $raw_trig['enabled'] ),
+				'mode'              => in_array( $mode, $allowed_modes, true ) ? $mode : 'both',
+				'position'          => in_array( $pos, $allowed_positions, true ) ? $pos : 'bottom-left',
+				'offset_x'          => max( 0, min( 300, (int) ( $raw_trig['offset_x'] ?? 20 ) ) ),
+				'offset_y'          => max( 0, min( 300, (int) ( $raw_trig['offset_y'] ?? 20 ) ) ),
+				'mobile_position'   => in_array( $mobile_pos, $allowed_positions, true ) ? $mobile_pos : 'bottom-left',
+				'mobile_offset_x'   => max( 0, min( 300, (int) ( $raw_trig['mobile_offset_x'] ?? 16 ) ) ),
+				'mobile_offset_y'   => max( 0, min( 300, (int) ( $raw_trig['mobile_offset_y'] ?? 16 ) ) ),
+				'visibility_policy' => in_array( $vis, $allowed_visibilities, true ) ? $vis : 'after_choice',
+				'path_exclusions'   => sanitize_textarea_field( (string) ( $raw_trig['path_exclusions'] ?? '' ) ),
+				'aria_label'        => sanitize_text_field( (string) ( $raw_trig['aria_label'] ?? '' ) ),
 			);
 		}
 
@@ -138,24 +138,24 @@ final class Validator {
 
 		// 5. Categories validation (Strict: at least one readOnly category must exist)
 		if ( isset( $settings['categories'] ) && is_array( $settings['categories'] ) ) {
-			$validCategories = array();
-			$hasReadOnly     = false;
-			$seenIds         = array();
+			$valid_categories = array();
+			$has_read_only     = false;
+			$seen_ids         = array();
 
 			foreach ( $settings['categories'] as $cat ) {
 				if ( ! is_array( $cat ) || empty( $cat['id'] ) ) {
 					continue;
 				}
 
-				$catId = sanitize_key( (string) $cat['id'] );
-				if ( empty( $catId ) || isset( $seenIds[ $catId ] ) ) {
+				$cat_id = sanitize_key( (string) $cat['id'] );
+				if ( empty( $cat_id ) || isset( $seen_ids[ $cat_id ] ) ) {
 					continue;
 				}
-				$seenIds[ $catId ] = true;
+				$seen_ids[ $cat_id ] = true;
 
-				$isReadOnly = ! empty( $cat['readOnly'] );
-				if ( $isReadOnly ) {
-					$hasReadOnly = true;
+				$is_read_only = ! empty( $cat['readOnly'] );
+				if ( $is_read_only ) {
+					$has_read_only = true;
 				}
 
 				$autoClear = array();
@@ -170,30 +170,30 @@ final class Validator {
 					}
 				}
 
-				$validCategories[] = array(
-					'id'          => $catId,
-					'label'       => sanitize_text_field( (string) ( $cat['label'] ?? $catId ) ),
+				$valid_categories[] = array(
+					'id'          => $cat_id,
+					'label'       => sanitize_text_field( (string) ( $cat['label'] ?? $cat_id ) ),
 					'description' => self::sanitizeHtml( (string) ( $cat['description'] ?? '' ) ),
-					'readOnly'    => $isReadOnly,
-					'enabled'     => $isReadOnly ? true : ! empty( $cat['enabled'] ),
+					'readOnly'    => $is_read_only,
+					'enabled'     => $is_read_only ? true : ! empty( $cat['enabled'] ),
 					'autoClear'   => $autoClear,
 				);
 			}
 
-			if ( ! $hasReadOnly ) {
+			if ( ! $has_read_only ) {
 				$errors[] = esc_html__( 'At least one strictly necessary category (readOnly) must be configured.', 'tuedion-cookie' );
 			} else {
-				$sanitized['categories'] = $validCategories;
+				$sanitized['categories'] = $valid_categories;
 			}
 		}
 
 		// 6. Services validation
 		if ( isset( $settings['services'] ) && is_array( $settings['services'] ) ) {
-			$validServices = array();
-			$categoryIds   = array_column( $sanitized['categories'], 'id' );
+			$valid_services = array();
+			$category_ids   = array_column( $sanitized['categories'], 'id' );
 
 			// Category slug alias dictionary to auto-normalize variations
-			$categoryAliases = array(
+			$category_aliases = array(
 				'functional'         => 'functionality',
 				'function'           => 'functionality',
 				'essential'          => 'necessary',
@@ -215,39 +215,39 @@ final class Validator {
 					continue;
 				}
 
-				$svcId = sanitize_key( (string) $svc['id'] );
-				$catId = sanitize_key( (string) ( $svc['category'] ?? '' ) );
+				$svc_id = sanitize_key( (string) $svc['id'] );
+				$cat_id = sanitize_key( (string) ( $svc['category'] ?? '' ) );
 
-				if ( isset( $categoryAliases[ $catId ] ) ) {
-					$catId = $categoryAliases[ $catId ];
+				if ( isset( $category_aliases[ $cat_id ] ) ) {
+					$cat_id = $category_aliases[ $cat_id ];
 				}
 
-				if ( ! in_array( $catId, $categoryIds, true ) ) {
-					if ( in_array( 'functionality', $categoryIds, true ) ) {
-						$catId = 'functionality';
-					} elseif ( in_array( 'necessary', $categoryIds, true ) ) {
-						$catId = 'necessary';
+				if ( ! in_array( $cat_id, $category_ids, true ) ) {
+					if ( in_array( 'functionality', $category_ids, true ) ) {
+						$cat_id = 'functionality';
+					} elseif ( in_array( 'necessary', $category_ids, true ) ) {
+						$cat_id = 'necessary';
 					} else {
 						$errors[] = sprintf(
 							/* translators: 1: service ID, 2: invalid category ID */
 							esc_html__( 'Service "%1$s" is assigned to an unconfigured category "%2$s".', 'tuedion-cookie' ),
-							esc_html( $svcId ),
-							esc_html( $catId )
+							esc_html( $svc_id ),
+							esc_html( $cat_id )
 						);
 						continue;
 					}
 				}
 
-				$validServices[] = array(
-					'id'          => $svcId,
-					'label'       => sanitize_text_field( (string) ( $svc['label'] ?? $svcId ) ),
-					'category'    => $catId,
+				$valid_services[] = array(
+					'id'          => $svc_id,
+					'label'       => sanitize_text_field( (string) ( $svc['label'] ?? $svc_id ) ),
+					'category'    => $cat_id,
 					'description' => self::sanitizeHtml( (string) ( $svc['description'] ?? '' ) ),
 					'cookies'     => is_array( $svc['cookies'] ?? null ) ? array_map( 'sanitize_text_field', $svc['cookies'] ) : array(),
 				);
 			}
 
-			$sanitized['services'] = $validServices;
+			$sanitized['services'] = $valid_services;
 		}
 
 		// 7. Advanced options
@@ -265,16 +265,16 @@ final class Validator {
 		// 8. Google Consent Mode v2 options
 		if ( isset( $settings['gcm'] ) && is_array( $settings['gcm'] ) ) {
 			$gcm          = $settings['gcm'];
-			$defaultGcm   = Defaults::get()['gcm'];
-			$validMapping = $defaultGcm['mapping'];
+			$default_gcm   = Defaults::get()['gcm'];
+			$valid_mapping = $default_gcm['mapping'];
 
 			if ( isset( $gcm['mapping'] ) && is_array( $gcm['mapping'] ) ) {
-				$categoryIds = array_column( $sanitized['categories'] ?? array(), 'id' );
-				foreach ( $gcm['mapping'] as $signal => $catId ) {
-					$signalKey = sanitize_key( (string) $signal );
-					$targetCat = sanitize_key( (string) $catId );
-					if ( in_array( $targetCat, $categoryIds, true ) || $targetCat === 'necessary' ) {
-						$validMapping[ $signalKey ] = $targetCat;
+				$category_ids = array_column( $sanitized['categories'] ?? array(), 'id' );
+				foreach ( $gcm['mapping'] as $signal => $cat_id ) {
+					$signal_key = sanitize_key( (string) $signal );
+					$target_cat = sanitize_key( (string) $cat_id );
+					if ( in_array( $target_cat, $category_ids, true ) || $target_cat === 'necessary' ) {
+						$valid_mapping[ $signal_key ] = $target_cat;
 					}
 				}
 			}
@@ -284,7 +284,7 @@ final class Validator {
 				'wait_for_update'    => max( 100, min( 5000, (int) ( $gcm['wait_for_update'] ?? 500 ) ) ),
 				'ads_data_redaction' => ! empty( $gcm['ads_data_redaction'] ),
 				'url_passthrough'    => ! empty( $gcm['url_passthrough'] ),
-				'mapping'            => $validMapping,
+				'mapping'            => $valid_mapping,
 			);
 		}
 
@@ -304,56 +304,56 @@ final class Validator {
 
 		// 11. Legal URLs & Titles validation
 		if ( isset( $settings['legal'] ) && is_array( $settings['legal'] ) ) {
-			$rawLegal   = $settings['legal'];
-			$cleanLegal = array(
-				'privacy_url'    => esc_url_raw( (string) ( $rawLegal['privacy_url'] ?? '' ) ),
-				'terms_url'      => esc_url_raw( (string) ( $rawLegal['terms_url'] ?? '' ) ),
-				'privacy_title'  => sanitize_text_field( (string) ( $rawLegal['privacy_title'] ?? '' ) ),
-				'terms_title'    => sanitize_text_field( (string) ( $rawLegal['terms_title'] ?? '' ) ),
+			$raw_legal   = $settings['legal'];
+			$clean_legal = array(
+				'privacy_url'    => esc_url_raw( (string) ( $raw_legal['privacy_url'] ?? '' ) ),
+				'terms_url'      => esc_url_raw( (string) ( $raw_legal['terms_url'] ?? '' ) ),
+				'privacy_title'  => sanitize_text_field( (string) ( $raw_legal['privacy_title'] ?? '' ) ),
+				'terms_title'    => sanitize_text_field( (string) ( $raw_legal['terms_title'] ?? '' ) ),
 				'privacy_urls'   => array(),
 				'terms_urls'     => array(),
 				'privacy_titles' => array(),
 				'terms_titles'   => array(),
 			);
 
-			if ( isset( $rawLegal['privacy_urls'] ) && is_array( $rawLegal['privacy_urls'] ) ) {
-				foreach ( $rawLegal['privacy_urls'] as $l => $u ) {
-					$cleanLegal['privacy_urls'][ sanitize_key( (string) $l ) ] = esc_url_raw( (string) $u );
+			if ( isset( $raw_legal['privacy_urls'] ) && is_array( $raw_legal['privacy_urls'] ) ) {
+				foreach ( $raw_legal['privacy_urls'] as $l => $u ) {
+					$clean_legal['privacy_urls'][ sanitize_key( (string) $l ) ] = esc_url_raw( (string) $u );
 				}
 			}
 
-			if ( isset( $rawLegal['terms_urls'] ) && is_array( $rawLegal['terms_urls'] ) ) {
-				foreach ( $rawLegal['terms_urls'] as $l => $u ) {
-					$cleanLegal['terms_urls'][ sanitize_key( (string) $l ) ] = esc_url_raw( (string) $u );
+			if ( isset( $raw_legal['terms_urls'] ) && is_array( $raw_legal['terms_urls'] ) ) {
+				foreach ( $raw_legal['terms_urls'] as $l => $u ) {
+					$clean_legal['terms_urls'][ sanitize_key( (string) $l ) ] = esc_url_raw( (string) $u );
 				}
 			}
 
-			if ( isset( $rawLegal['privacy_titles'] ) && is_array( $rawLegal['privacy_titles'] ) ) {
-				foreach ( $rawLegal['privacy_titles'] as $l => $t ) {
-					$cleanLegal['privacy_titles'][ sanitize_key( (string) $l ) ] = sanitize_text_field( (string) $t );
+			if ( isset( $raw_legal['privacy_titles'] ) && is_array( $raw_legal['privacy_titles'] ) ) {
+				foreach ( $raw_legal['privacy_titles'] as $l => $t ) {
+					$clean_legal['privacy_titles'][ sanitize_key( (string) $l ) ] = sanitize_text_field( (string) $t );
 				}
 			}
 
-			if ( isset( $rawLegal['terms_titles'] ) && is_array( $rawLegal['terms_titles'] ) ) {
-				foreach ( $rawLegal['terms_titles'] as $l => $t ) {
-					$cleanLegal['terms_titles'][ sanitize_key( (string) $l ) ] = sanitize_text_field( (string) $t );
+			if ( isset( $raw_legal['terms_titles'] ) && is_array( $raw_legal['terms_titles'] ) ) {
+				foreach ( $raw_legal['terms_titles'] as $l => $t ) {
+					$clean_legal['terms_titles'][ sanitize_key( (string) $l ) ] = sanitize_text_field( (string) $t );
 				}
 			}
 
-			$sanitized['legal'] = $cleanLegal;
+			$sanitized['legal'] = $clean_legal;
 		}
 
 		// 12. Languages validation
 		if ( isset( $settings['languages'] ) && is_array( $settings['languages'] ) ) {
-			$rawLang       = $settings['languages'];
-			$defaultLocale = sanitize_key( (string) ( $rawLang['default_locale'] ?? 'en' ) );
-			$autoDetect    = sanitize_key( (string) ( $rawLang['auto_detect'] ?? 'browser' ) );
+			$raw_lang       = $settings['languages'];
+			$default_locale = sanitize_key( (string) ( $raw_lang['default_locale'] ?? 'en' ) );
+			$auto_detect    = sanitize_key( (string) ( $raw_lang['auto_detect'] ?? 'browser' ) );
 			$supported     = array();
-			if ( ! empty( $rawLang['supported_locales'] ) && is_array( $rawLang['supported_locales'] ) ) {
-				foreach ( $rawLang['supported_locales'] as $loc ) {
-					$locKey = sanitize_key( (string) $loc );
-					if ( $locKey !== '' ) {
-						$supported[] = $locKey;
+			if ( ! empty( $raw_lang['supported_locales'] ) && is_array( $raw_lang['supported_locales'] ) ) {
+				foreach ( $raw_lang['supported_locales'] as $loc ) {
+					$loc_key = sanitize_key( (string) $loc );
+					if ( $loc_key !== '' ) {
+						$supported[] = $loc_key;
 					}
 				}
 			}
@@ -361,38 +361,38 @@ final class Validator {
 				$supported = array( 'en', 'tr' );
 			}
 			$sanitized['languages'] = array(
-				'default_locale'    => $defaultLocale !== '' ? $defaultLocale : 'en',
-				'auto_detect'       => in_array( $autoDetect, array( 'browser', 'document', 'off' ), true ) ? $autoDetect : 'browser',
+				'default_locale'    => $default_locale !== '' ? $default_locale : 'en',
+				'auto_detect'       => in_array( $auto_detect, array( 'browser', 'document', 'off' ), true ) ? $auto_detect : 'browser',
 				'supported_locales' => array_values( array_unique( $supported ) ),
 			);
 		}
 
 		// 13. Scheduled Scanner Cron validation
 		if ( isset( $settings['scanner'] ) && is_array( $settings['scanner'] ) ) {
-			$rawScanner = $settings['scanner'];
-			$schedule   = (string) ( $rawScanner['schedule'] ?? 'weekly' );
+			$raw_scanner = $settings['scanner'];
+			$schedule   = (string) ( $raw_scanner['schedule'] ?? 'weekly' );
 			if ( ! in_array( $schedule, array( 'daily', 'weekly', 'monthly' ), true ) ) {
 				$schedule = 'weekly';
 			}
-			$alertEmail = sanitize_email( (string) ( $rawScanner['alert_email'] ?? '' ) );
+			$alert_email = sanitize_email( (string) ( $raw_scanner['alert_email'] ?? '' ) );
 
-			$sanitizedTargets = array( 'home' );
-			if ( ! empty( $rawScanner['scan_targets'] ) && is_array( $rawScanner['scan_targets'] ) ) {
-				foreach ( $rawScanner['scan_targets'] as $target ) {
-					$cleanTarget = sanitize_key( (string) $target );
-					if ( $cleanTarget !== '' && ! in_array( $cleanTarget, $sanitizedTargets, true ) ) {
-						$sanitizedTargets[] = $cleanTarget;
+			$sanitized_targets = array( 'home' );
+			if ( ! empty( $raw_scanner['scan_targets'] ) && is_array( $raw_scanner['scan_targets'] ) ) {
+				foreach ( $raw_scanner['scan_targets'] as $target ) {
+					$clean_target = sanitize_key( (string) $target );
+					if ( $clean_target !== '' && ! in_array( $clean_target, $sanitized_targets, true ) ) {
+						$sanitized_targets[] = $clean_target;
 					}
 				}
 			} else {
-				$sanitizedTargets = array( 'home', 'page', 'post' );
+				$sanitized_targets = array( 'home', 'page', 'post' );
 			}
 
 			$sanitized['scanner'] = array(
-				'cron_enabled' => ! empty( $rawScanner['cron_enabled'] ),
+				'cron_enabled' => ! empty( $raw_scanner['cron_enabled'] ),
 				'schedule'     => $schedule,
-				'alert_email'  => $alertEmail,
-				'scan_targets' => $sanitizedTargets,
+				'alert_email'  => $alert_email,
+				'scan_targets' => $sanitized_targets,
 			);
 		}
 
@@ -407,7 +407,7 @@ final class Validator {
 	 * Sanitize rich HTML text using strict allowlist (no script/style/event handlers).
 	 */
 	public static function sanitizeHtml( string $html ): string {
-		$allowedTags = array(
+		$allowed_tags = array(
 			'a'      => array(
 				'href'   => true,
 				'title'  => true,
@@ -425,6 +425,6 @@ final class Validator {
 			),
 		);
 
-		return wp_kses( $html, $allowedTags );
+		return wp_kses( $html, $allowed_tags );
 	}
 }

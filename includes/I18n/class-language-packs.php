@@ -65,19 +65,19 @@ final class Language_Packs {
 	/**
 	 * Check if a language code is directly supported by built-in packs.
 	 */
-	public static function isSupported( string $langCode ): bool {
-		return array_key_exists( strtolower( $langCode ), self::SUPPORTED_LANGUAGES );
+	public static function isSupported( string $lang_code ): bool {
+		return array_key_exists( strtolower( $lang_code ), self::SUPPORTED_LANGUAGES );
 	}
 
 	/**
 	 * Get dictionary for a specific language or return English fallback.
 	 *
-	 * @param string                     $langCode
+	 * @param string                     $lang_code
 	 * @param list<array<string, mixed>> $categories
 	 * @return array<string, mixed>
 	 */
-	public static function getPack( string $langCode, array $categories = array() ): array {
-		$code  = strtolower( $langCode );
+	public static function getPack( string $lang_code, array $categories = array() ): array {
+		$code  = strtolower( $lang_code );
 		$packs = self::getAll( $categories );
 
 		return $packs[ $code ] ?? $packs['en'];
@@ -298,7 +298,7 @@ final class Language_Packs {
 	 * @return list<array<string, mixed>>
 	 */
 	private static function buildSections( string $lang, array $categories ): array {
-		$overviewMap = array(
+		$overview_map = array(
 			'en' => array(
 				'title'       => 'Cookie & Privacy Overview',
 				'description' => 'We use cookies to ensure the basic functionalities of the website and to enhance your online experience. You can choose for each category to opt-in/out whenever you want.',
@@ -337,10 +337,10 @@ final class Language_Packs {
 			),
 		);
 
-		$sections = array( $overviewMap[ $lang ] ?? $overviewMap['en'] );
+		$sections = array( $overview_map[ $lang ] ?? $overview_map['en'] );
 
 		// Standard localized translations for default category IDs
-		$labelsMap = array(
+		$labels_map = array(
 			'necessary'     => array(
 				'en' => 'Strictly Necessary',
 				'tr' => 'Zorunlu Çerezler',
@@ -387,7 +387,7 @@ final class Language_Packs {
 			),
 		);
 
-		$descMap = array(
+		$desc_map = array(
 			'necessary'     => array(
 				'en' => 'These cookies are essential for the proper functioning of the website and cannot be disabled.',
 				'tr' => 'Web sitesinin düzgün çalışması için zorunludur ve kapatılamaz.',
@@ -439,22 +439,22 @@ final class Language_Packs {
 				if ( ! is_array( $cat ) || empty( $cat['id'] ) ) {
 					continue;
 				}
-				$catId        = (string) $cat['id'];
-				$defaultLabel = $cat['label'] ?? $catId;
-				$defaultDesc  = $cat['description'] ?? '';
+				$cat_id        = (string) $cat['id'];
+				$default_label = $cat['label'] ?? $cat_id;
+				$default_desc  = $cat['description'] ?? '';
 
-				$title = $labelsMap[ $catId ][ $lang ] ?? $defaultLabel;
-				$desc  = $descMap[ $catId ][ $lang ] ?? $defaultDesc;
+				$title = $labels_map[ $cat_id ][ $lang ] ?? $default_label;
+				$desc  = $desc_map[ $cat_id ][ $lang ] ?? $default_desc;
 
 				$section = array(
 					'title'          => $title,
 					'description'    => $desc,
-					'linkedCategory' => $catId,
+					'linkedCategory' => $cat_id,
 				);
 
-				$cookieTable = \Tuedion\CookieConsent\Consent\Cookie_Table_Builder::build( $catId, $lang );
-				if ( $cookieTable !== null ) {
-					$section['cookieTable'] = $cookieTable;
+				$cookie_table = \Tuedion\CookieConsent\Consent\Cookie_Table_Builder::build( $cat_id, $lang );
+				if ( $cookie_table !== null ) {
+					$section['cookieTable'] = $cookie_table;
 				}
 
 				$sections[] = $section;
@@ -468,19 +468,19 @@ final class Language_Packs {
 	 * Build localized Privacy Policy & Terms of Service HTML links for modal footers.
 	 */
 	public static function buildFooter( string $lang ): string {
-		$privacyUrl = \Tuedion\CookieConsent\Consent\Language_Resolver::getPrivacyPolicyUrl( $lang );
-		$termsUrl   = \Tuedion\CookieConsent\Consent\Language_Resolver::getTermsUrl( $lang );
+		$privacy_url = \Tuedion\CookieConsent\Consent\Language_Resolver::getPrivacyPolicyUrl( $lang );
+		$terms_url   = \Tuedion\CookieConsent\Consent\Language_Resolver::getTermsUrl( $lang );
 
-		$privLabel  = \Tuedion\CookieConsent\Consent\Language_Resolver::getPrivacyPolicyTitle( $lang );
-		$termsLabel = \Tuedion\CookieConsent\Consent\Language_Resolver::getTermsTitle( $lang );
+		$priv_label  = \Tuedion\CookieConsent\Consent\Language_Resolver::getPrivacyPolicyTitle( $lang );
+		$terms_label = \Tuedion\CookieConsent\Consent\Language_Resolver::getTermsTitle( $lang );
 
 		$links = array();
-		if ( ! empty( $privacyUrl ) && $privacyUrl !== '#' ) {
-			$links[] = '<a href="' . esc_url( $privacyUrl ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $privLabel ) . '</a>';
+		if ( ! empty( $privacy_url ) && $privacy_url !== '#' ) {
+			$links[] = '<a href="' . esc_url( $privacy_url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $priv_label ) . '</a>';
 		}
 
-		if ( ! empty( $termsUrl ) ) {
-			$links[] = '<a href="' . esc_url( $termsUrl ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $termsLabel ) . '</a>';
+		if ( ! empty( $terms_url ) ) {
+			$links[] = '<a href="' . esc_url( $terms_url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $terms_label ) . '</a>';
 		}
 
 		return ! empty( $links ) ? implode( ' &nbsp;·&nbsp; ', $links ) : '';

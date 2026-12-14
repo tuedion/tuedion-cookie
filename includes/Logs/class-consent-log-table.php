@@ -29,10 +29,10 @@ final class Consent_Log_Table {
 	public static function install(): void {
 		global $wpdb;
 
-		$tableName      = self::getTableName();
-		$charsetCollate = $wpdb->get_charset_collate();
+		$table_name      = self::getTableName();
+		$charset_collate = $wpdb->get_charset_collate();
 
-		$sql = "CREATE TABLE {$tableName} (
+		$sql = "CREATE TABLE {$table_name} (
             id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
             consent_uuid varchar(64) NOT NULL DEFAULT '',
             action varchar(32) NOT NULL DEFAULT 'consent',
@@ -47,7 +47,7 @@ final class Consent_Log_Table {
             KEY action (action),
             KEY revision (revision),
             KEY created_at (created_at)
-        ) {$charsetCollate};";
+        ) {$charset_collate};";
 
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		dbDelta( $sql );
@@ -58,8 +58,8 @@ final class Consent_Log_Table {
 	 */
 	public static function drop(): void {
 		global $wpdb;
-		$tableName = esc_sql( self::getTableName() );
+		$table_name = esc_sql( self::getTableName() );
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name escaped and cannot be prepared in SQL.
-		$wpdb->query( "DROP TABLE IF EXISTS {$tableName}" );
+		$wpdb->query( "DROP TABLE IF EXISTS {$table_name}" );
 	}
 }

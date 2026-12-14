@@ -36,23 +36,23 @@ final class Frontend {
 
 		// If disabled, never load
 		if ( $status === Schema::STATUS_DISABLED ) {
-			$shouldLoad = false;
+			$should_load = false;
 		} elseif ( $status === Schema::STATUS_DRAFT ) {
 			// In draft mode, only load for authorized administrators
             // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only preview parameter check.
-			$shouldLoad = current_user_can( 'manage_options' ) || ! empty( $_GET['tuedion_cookie_preview'] );
+			$should_load = current_user_can( 'manage_options' ) || ! empty( $_GET['tuedion_cookie_preview'] );
 		} else {
 			// Enabled mode
-			$shouldLoad = true;
+			$should_load = true;
 		}
 
 		/**
 		 * Filter whether Tuedion Cookie frontend assets should load.
 		 *
-		 * @param bool $shouldLoad
+		 * @param bool $should_load
 		 * @param string $status Current plugin status.
 		 */
-		return (bool) apply_filters( 'tuedion_cookie_should_load', $shouldLoad, $status );
+		return (bool) apply_filters( 'tuedion_cookie_should_load', $should_load, $status );
 	}
 
 	public static function enqueueAssets(): void {
@@ -61,19 +61,19 @@ final class Frontend {
 		}
 
 		$settings = Repository::getSettings();
-		$isDebug  = ! empty( $settings['advanced']['debug_mode'] ) || ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG );
+		$is_debug  = ! empty( $settings['advanced']['debug_mode'] ) || ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG );
 
 		// Theme dynamic CSS variables
 		$theme    = (array) ( $settings['theme'] ?? Defaults::get()['theme'] );
-		$themeCss = Theme_Manager::generateCss( $theme );
+		$theme_css = Theme_Manager::generateCss( $theme );
 
 		// Native script loading strategy (always available: the plugin requires WordPress 6.9+)
-		$deferStrategyArgs = array(
+		$defer_strategy_args = array(
 			'strategy'  => 'defer',
 			'in_footer' => false,
 		);
 
-		if ( ! $isDebug ) {
+		if ( ! $is_debug ) {
 			// =========================================================================
 			// PRODUCTION MODE: Unified High-Performance Bundles (0ms Render-Blocking)
 			// =========================================================================
@@ -85,7 +85,7 @@ final class Frontend {
 				array(),
 				TUEDION_COOKIE_VERSION
 			);
-			wp_add_inline_style( 'tuedion-cookie-public', $themeCss );
+			wp_add_inline_style( 'tuedion-cookie-public', $theme_css );
 
 			// Register dummy styles for backwards compatibility with plugins checking vendor handles
 			wp_register_style( 'tuedion-cookie-cookieconsent', false, array( 'tuedion-cookie-public' ), TUEDION_COOKIE_COOKIECONSENT_VERSION );
@@ -97,7 +97,7 @@ final class Frontend {
 				TUEDION_COOKIE_URL . 'assets/public/js/tuedion-cookie.bundle.min.js',
 				array(),
 				TUEDION_COOKIE_VERSION,
-				$deferStrategyArgs
+				$defer_strategy_args
 			);
 
 			if ( function_exists( 'wp_script_add_data' ) ) {
@@ -139,7 +139,7 @@ final class Frontend {
 				array( 'tuedion-cookie-cookieconsent', 'tuedion-cookie-iframemanager' ),
 				TUEDION_COOKIE_VERSION
 			);
-			wp_add_inline_style( 'tuedion-cookie-public', $themeCss );
+			wp_add_inline_style( 'tuedion-cookie-public', $theme_css );
 
 			// 3. Vendor CookieConsent UMD JS
 			wp_enqueue_script(
@@ -147,7 +147,7 @@ final class Frontend {
 				TUEDION_COOKIE_URL . 'assets/vendor/cookieconsent/' . TUEDION_COOKIE_COOKIECONSENT_VERSION . '/cookieconsent.umd.js',
 				array(),
 				TUEDION_COOKIE_COOKIECONSENT_VERSION,
-				$deferStrategyArgs
+				$defer_strategy_args
 			);
 			if ( function_exists( 'wp_script_add_data' ) ) {
 				wp_script_add_data( 'tuedion-cookie-cookieconsent', 'strategy', 'defer' );
@@ -159,7 +159,7 @@ final class Frontend {
 				TUEDION_COOKIE_URL . 'assets/vendor/iframemanager/' . TUEDION_COOKIE_IFRAMEMANAGER_VERSION . '/iframemanager.js',
 				array(),
 				TUEDION_COOKIE_IFRAMEMANAGER_VERSION,
-				$deferStrategyArgs
+				$defer_strategy_args
 			);
 			if ( function_exists( 'wp_script_add_data' ) ) {
 				wp_script_add_data( 'tuedion-cookie-iframemanager', 'strategy', 'defer' );
@@ -171,7 +171,7 @@ final class Frontend {
 				TUEDION_COOKIE_URL . 'assets/public/js/event-bridge.js',
 				array(),
 				TUEDION_COOKIE_VERSION,
-				$deferStrategyArgs
+				$defer_strategy_args
 			);
 			if ( function_exists( 'wp_script_add_data' ) ) {
 				wp_script_add_data( 'tuedion-cookie-event-bridge', 'strategy', 'defer' );
@@ -183,7 +183,7 @@ final class Frontend {
 				TUEDION_COOKIE_URL . 'assets/public/js/bootstrap.js',
 				array( 'tuedion-cookie-cookieconsent', 'tuedion-cookie-event-bridge', 'tuedion-cookie-iframemanager' ),
 				TUEDION_COOKIE_VERSION,
-				$deferStrategyArgs
+				$defer_strategy_args
 			);
 			if ( function_exists( 'wp_script_add_data' ) ) {
 				wp_script_add_data( 'tuedion-cookie-bootstrap', 'strategy', 'defer' );
@@ -205,7 +205,7 @@ final class Frontend {
 					TUEDION_COOKIE_URL . 'assets/public/js/google-consent-mode.js',
 					array( 'tuedion-cookie-event-bridge' ),
 					TUEDION_COOKIE_VERSION,
-					$deferStrategyArgs
+					$defer_strategy_args
 				);
 				if ( function_exists( 'wp_script_add_data' ) ) {
 					wp_script_add_data( 'tuedion-cookie-gcm', 'strategy', 'defer' );
@@ -218,21 +218,21 @@ final class Frontend {
 
 		// 8. Compile and inject deterministic runtime configuration
 		$config                   = Compiler::compile();
-		$isLoggingEnabled         = ! empty( $settings['logging']['enabled'] );
+		$is_logging_enabled         = ! empty( $settings['logging']['enabled'] );
 		$config['ajaxUrl']        = admin_url( 'admin-ajax.php' );
-		$config['logNonce']       = $isLoggingEnabled ? wp_create_nonce( 'tdcc_log_consent_nonce' ) : '';
-		$config['loggingEnabled'] = $isLoggingEnabled;
+		$config['logNonce']       = $is_logging_enabled ? wp_create_nonce( 'tdcc_log_consent_nonce' ) : '';
+		$config['loggingEnabled'] = $is_logging_enabled;
 		$config['disableModal']   = Profiler::isModalDisabled();
 		$config['debug']          = Profiler::isDebugActive();
 		// Placeholder thumbnails are loaded from i.ytimg.com before consent, so they need an explicit opt-in.
 		$config['videoThumbnails'] = ! empty( $settings['advanced']['video_thumbnails'] );
 
-		$inlineScript = sprintf(
+		$inline_script = sprintf(
 			'window.tuedionCookieConfig = %s;',
 			wp_json_encode( $config, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP )
 		);
 
-		wp_add_inline_script( 'tuedion-cookie-bootstrap', $inlineScript, 'before' );
+		wp_add_inline_script( 'tuedion-cookie-bootstrap', $inline_script, 'before' );
 	}
 
 	/**
@@ -240,7 +240,7 @@ final class Frontend {
 	 * from delaying or breaking the core consent logic while guaranteeing defer.
 	 */
 	public static function excludeScriptsFromOptimization( string $tag, string $handle ): string {
-		$ourScripts = array(
+		$our_scripts = array(
 			'tuedion-cookie-cookieconsent',
 			'tuedion-cookie-iframemanager',
 			'tuedion-cookie-event-bridge',
@@ -249,7 +249,7 @@ final class Frontend {
 			'tuedion-cookie-gcm',
 		);
 
-		if ( in_array( $handle, $ourScripts, true ) ) {
+		if ( in_array( $handle, $our_scripts, true ) ) {
 			// Ensure defer attribute is explicitly present so PageSpeed and all browsers treat it as non-blocking
 			if ( ! str_contains( $tag, ' defer' ) ) {
 				$tag = str_replace( '<script ', '<script defer ', $tag );

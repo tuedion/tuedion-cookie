@@ -28,9 +28,9 @@ final class Language_Resolver {
 
 		// 2. Check Polylang
 		if ( empty( $lang ) && function_exists( 'pll_current_language' ) ) {
-			$pllLang = pll_current_language( 'slug' );
-			if ( ! empty( $pllLang ) ) {
-				$lang = (string) $pllLang;
+			$pll_lang = pll_current_language( 'slug' );
+			if ( ! empty( $pll_lang ) ) {
+				$lang = (string) $pll_lang;
 			}
 		}
 
@@ -38,9 +38,9 @@ final class Language_Resolver {
         // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- TranslatePress integration hook.
 		if ( empty( $lang ) && has_filter( 'trp_get_current_language' ) ) {
             // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- TranslatePress integration hook.
-			$trpLang = apply_filters( 'trp_get_current_language', null );
-			if ( ! empty( $trpLang ) ) {
-				$lang = substr( (string) $trpLang, 0, 2 );
+			$trp_lang = apply_filters( 'trp_get_current_language', null );
+			if ( ! empty( $trp_lang ) ) {
+				$lang = substr( (string) $trp_lang, 0, 2 );
 			}
 		}
 
@@ -82,9 +82,9 @@ final class Language_Resolver {
         // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML core integration hook.
 		if ( has_filter( 'wpml_active_languages' ) ) {
             // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML core integration hook.
-			$wpmlLangs = apply_filters( 'wpml_active_languages', null, 'skip_missing=0' );
-			if ( is_array( $wpmlLangs ) ) {
-				foreach ( $wpmlLangs as $item ) {
+			$wpml_langs = apply_filters( 'wpml_active_languages', null, 'skip_missing=0' );
+			if ( is_array( $wpml_langs ) ) {
+				foreach ( $wpml_langs as $item ) {
 					if ( ! empty( $item['code'] ) ) {
 						$languages[] = strtolower( (string) $item['code'] );
 					}
@@ -94,9 +94,9 @@ final class Language_Resolver {
 
 		// Polylang active languages
 		if ( empty( $languages ) && function_exists( 'pll_languages_list' ) ) {
-			$pllLangs = pll_languages_list( array( 'fields' => 'slug' ) );
-			if ( is_array( $pllLangs ) ) {
-				foreach ( $pllLangs as $slug ) {
+			$pll_langs = pll_languages_list( array( 'fields' => 'slug' ) );
+			if ( is_array( $pll_langs ) ) {
+				foreach ( $pll_langs as $slug ) {
 					$languages[] = strtolower( (string) $slug );
 				}
 			}
@@ -108,10 +108,10 @@ final class Language_Resolver {
 		}
 
 		// Include any custom imported language packs
-		$customTranslations = get_option( \Tuedion\CookieConsent\I18n\Translation_Manager::CUSTOM_TRANSLATIONS_OPTION, array() );
-		if ( is_array( $customTranslations ) && ! empty( $customTranslations ) ) {
-			foreach ( array_keys( $customTranslations ) as $customCode ) {
-				$languages[] = strtolower( (string) $customCode );
+		$custom_translations = get_option( \Tuedion\CookieConsent\I18n\Translation_Manager::CUSTOM_TRANSLATIONS_OPTION, array() );
+		if ( is_array( $custom_translations ) && ! empty( $custom_translations ) ) {
+			foreach ( array_keys( $custom_translations ) as $custom_code ) {
+				$languages[] = strtolower( (string) $custom_code );
 			}
 		}
 
@@ -128,9 +128,9 @@ final class Language_Resolver {
 	/**
 	 * Resolve localized Privacy Policy URL for a specific language.
 	 */
-	public static function getPrivacyPolicyUrl( string $langCode ): string {
+	public static function getPrivacyPolicyUrl( string $lang_code ): string {
 		$settings = \Tuedion\CookieConsent\Settings\Repository::getSettings();
-		$lang     = strtolower( $langCode );
+		$lang     = strtolower( $lang_code );
 
 		// 1. Language-specific override in settings
 		if ( ! empty( $settings['legal']['privacy_urls'][ $lang ] ) ) {
@@ -143,11 +143,11 @@ final class Language_Resolver {
 		}
 
 		// 3. Polylang detection for WP Privacy Policy page
-		$wpPrivacyPageId = (int) get_option( 'wp_page_for_privacy_policy' );
-		if ( $wpPrivacyPageId > 0 && function_exists( 'pll_get_post' ) ) {
-			$translatedId = pll_get_post( $wpPrivacyPageId, $lang );
-			if ( $translatedId && get_post_status( $translatedId ) === 'publish' ) {
-				$url = get_permalink( $translatedId );
+		$wp_privacy_page_id = (int) get_option( 'wp_page_for_privacy_policy' );
+		if ( $wp_privacy_page_id > 0 && function_exists( 'pll_get_post' ) ) {
+			$translated_id = pll_get_post( $wp_privacy_page_id, $lang );
+			if ( $translated_id && get_post_status( $translated_id ) === 'publish' ) {
+				$url = get_permalink( $translated_id );
 				if ( ! empty( $url ) ) {
 					return esc_url( $url );
 				}
@@ -156,11 +156,11 @@ final class Language_Resolver {
 
 		// 4. WPML detection for WP Privacy Policy page
         // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML core integration hook.
-		if ( $wpPrivacyPageId > 0 && has_filter( 'wpml_object_id' ) ) {
+		if ( $wp_privacy_page_id > 0 && has_filter( 'wpml_object_id' ) ) {
             // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML core integration hook.
-			$translatedId = apply_filters( 'wpml_object_id', $wpPrivacyPageId, 'page', true, $lang );
-			if ( $translatedId && get_post_status( $translatedId ) === 'publish' ) {
-				$url = get_permalink( $translatedId );
+			$translated_id = apply_filters( 'wpml_object_id', $wp_privacy_page_id, 'page', true, $lang );
+			if ( $translated_id && get_post_status( $translated_id ) === 'publish' ) {
+				$url = get_permalink( $translated_id );
 				if ( ! empty( $url ) ) {
 					return esc_url( $url );
 				}
@@ -168,16 +168,16 @@ final class Language_Resolver {
 		}
 
 		// 5. Fallback to WordPress native privacy policy URL
-		$nativeUrl = get_privacy_policy_url();
-		return ! empty( $nativeUrl ) ? esc_url( $nativeUrl ) : '#';
+		$native_url = get_privacy_policy_url();
+		return ! empty( $native_url ) ? esc_url( $native_url ) : '#';
 	}
 
 	/**
 	 * Resolve localized Terms & Conditions URL for a specific language.
 	 */
-	public static function getTermsUrl( string $langCode ): string {
+	public static function getTermsUrl( string $lang_code ): string {
 		$settings = \Tuedion\CookieConsent\Settings\Repository::getSettings();
-		$lang     = strtolower( $langCode );
+		$lang     = strtolower( $lang_code );
 
 		// 1. Language-specific override in settings
 		if ( ! empty( $settings['legal']['terms_urls'][ $lang ] ) ) {
@@ -186,29 +186,29 @@ final class Language_Resolver {
 
 		// 2. Global custom URL in settings
 		if ( ! empty( $settings['legal']['terms_url'] ) ) {
-			$termsVal = (string) $settings['legal']['terms_url'];
-			if ( is_numeric( $termsVal ) ) {
-				$pageId = (int) $termsVal;
+			$terms_val = (string) $settings['legal']['terms_url'];
+			if ( is_numeric( $terms_val ) ) {
+				$page_id = (int) $terms_val;
 				// Polylang
 				if ( function_exists( 'pll_get_post' ) ) {
-					$trId = pll_get_post( $pageId, $lang );
-					if ( $trId ) {
-						$pageId = $trId;
+					$tr_id = pll_get_post( $page_id, $lang );
+					if ( $tr_id ) {
+						$page_id = $tr_id;
 					}
                 // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML core integration hook.
 				} elseif ( has_filter( 'wpml_object_id' ) ) {
                     // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML core integration hook.
-					$trId = apply_filters( 'wpml_object_id', $pageId, 'page', true, $lang );
-					if ( $trId ) {
-						$pageId = $trId;
+					$tr_id = apply_filters( 'wpml_object_id', $page_id, 'page', true, $lang );
+					if ( $tr_id ) {
+						$page_id = $tr_id;
 					}
 				}
-				$url = get_permalink( $pageId );
+				$url = get_permalink( $page_id );
 				if ( ! empty( $url ) ) {
 					return esc_url( $url );
 				}
 			} else {
-				return esc_url( $termsVal );
+				return esc_url( $terms_val );
 			}
 		}
 
@@ -218,9 +218,9 @@ final class Language_Resolver {
 	/**
 	 * Resolve localized Privacy Policy link title/label for a specific language.
 	 */
-	public static function getPrivacyPolicyTitle( string $langCode ): string {
+	public static function getPrivacyPolicyTitle( string $lang_code ): string {
 		$settings = \Tuedion\CookieConsent\Settings\Repository::getSettings();
-		$lang     = strtolower( $langCode );
+		$lang     = strtolower( $lang_code );
 
 		// 1. Language-specific title override in settings
 		if ( ! empty( $settings['legal']['privacy_titles'][ $lang ] ) ) {
@@ -251,9 +251,9 @@ final class Language_Resolver {
 	/**
 	 * Resolve localized Terms & Conditions link title/label for a specific language.
 	 */
-	public static function getTermsTitle( string $langCode ): string {
+	public static function getTermsTitle( string $lang_code ): string {
 		$settings = \Tuedion\CookieConsent\Settings\Repository::getSettings();
-		$lang     = strtolower( $langCode );
+		$lang     = strtolower( $lang_code );
 
 		// 1. Language-specific title override in settings
 		if ( ! empty( $settings['legal']['terms_titles'][ $lang ] ) ) {

@@ -45,25 +45,25 @@ final class Autoloader {
 	/**
 	 * Load the file of a plugin class, or alias a deprecated class name.
 	 *
-	 * @param string $className Fully qualified class name.
+	 * @param string $class_name Fully qualified class name.
 	 */
-	public static function autoload( string $className ): void {
-		if ( ! str_starts_with( $className, self::PREFIX ) ) {
+	public static function autoload( string $class_name ): void {
+		if ( ! str_starts_with( $class_name, self::PREFIX ) ) {
 			return;
 		}
 
-		if ( isset( self::DEPRECATED_CLASSES[ $className ] ) ) {
-			$replacement = self::DEPRECATED_CLASSES[ $className ];
-			_deprecated_class( esc_html( $className ), '1.6.0', esc_html( $replacement ) );
-			class_alias( $replacement, $className );
+		if ( isset( self::DEPRECATED_CLASSES[ $class_name ] ) ) {
+			$replacement = self::DEPRECATED_CLASSES[ $class_name ];
+			_deprecated_class( esc_html( $class_name ), '1.6.0', esc_html( $replacement ) );
+			class_alias( $replacement, $class_name );
 			return;
 		}
 
-		$relativeClass = substr( $className, strlen( self::PREFIX ) );
-		$parts         = explode( '\\', $relativeClass );
-		$shortName     = array_pop( $parts );
+		$relative_class = substr( $class_name, strlen( self::PREFIX ) );
+		$parts         = explode( '\\', $relative_class );
+		$short_name     = array_pop( $parts );
 		$directory     = $parts ? implode( '/', $parts ) . '/' : '';
-		$file          = TUEDION_COOKIE_PATH . 'includes/' . $directory . 'class-' . strtolower( str_replace( '_', '-', $shortName ) ) . '.php';
+		$file          = TUEDION_COOKIE_PATH . 'includes/' . $directory . 'class-' . strtolower( str_replace( '_', '-', $short_name ) ) . '.php';
 
 		if ( is_file( $file ) ) {
 			require_once $file;

@@ -19,14 +19,14 @@ final class Activator {
 
 		if ( is_multisite() && $network_wide ) {
 			// 'number' => 0 removes the default limit of 100 sites.
-			$blogIds = get_sites(
+			$blog_ids = get_sites(
 				array(
 					'fields' => 'ids',
 					'number' => 0,
 				)
 			);
-			foreach ( $blogIds as $bId ) {
-				switch_to_blog( (int) $bId );
+			foreach ( $blog_ids as $b_id ) {
+				switch_to_blog( (int) $b_id );
 				Migration_Runner::install();
 				restore_current_blog();
 			}
@@ -41,14 +41,14 @@ final class Activator {
 	/**
 	 * Handle site initialization on Multisite network when a new subsite is created.
 	 *
-	 * @param mixed $newSite
+	 * @param mixed $new_site
 	 */
-	public static function onNewSiteCreated( mixed $newSite ): void {
-		if ( ! is_object( $newSite ) || ! isset( $newSite->blog_id ) ) {
+	public static function onNewSiteCreated( mixed $new_site ): void {
+		if ( ! is_object( $new_site ) || ! isset( $new_site->blog_id ) ) {
 			return;
 		}
 
-		switch_to_blog( (int) $newSite->blog_id );
+		switch_to_blog( (int) $new_site->blog_id );
 		Migration_Runner::install();
 		restore_current_blog();
 	}
@@ -90,10 +90,10 @@ final class Activator {
 
 		delete_transient( self::REDIRECT_TRANSIENT );
 
-		$wizardUrl = admin_url( 'admin.php?page=tuedion-cookie-wizard' );
+		$wizard_url = admin_url( 'admin.php?page=tuedion-cookie-wizard' );
 
 		if ( ! headers_sent() ) {
-			wp_safe_redirect( $wizardUrl );
+			wp_safe_redirect( $wizard_url );
 			exit;
 		}
 	}

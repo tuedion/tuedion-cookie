@@ -77,7 +77,7 @@ final class Privacy_Tools {
 	 * @return array{data: list<array<string, mixed>>, done: bool}
 	 */
 	public static function exportConsentData(): array {
-		$exportItems = array(
+		$export_items = array(
 			array(
 				'group_id'    => 'tuedion-cookie-consent',
 				'group_label' => __( 'Cookie Consent Records', 'tuedion-cookie' ),
@@ -92,7 +92,7 @@ final class Privacy_Tools {
 		);
 
 		return array(
-			'data' => $exportItems,
+			'data' => $export_items,
 			'done' => true,
 		);
 	}
@@ -161,23 +161,23 @@ final class Privacy_Tools {
 		$settings   = Repository::getSettings();
 		$categories = (array) ( $settings['categories'] ?? array() );
 
-		$renderedCategories = array();
+		$rendered_categories = array();
 		foreach ( $categories as $cat ) {
 			if ( ! is_array( $cat ) ) {
 				continue;
 			}
-			$catId = (string) ( $cat['id'] ?? '' );
-			if ( $catId === '' ) {
+			$cat_id = (string) ( $cat['id'] ?? '' );
+			if ( $cat_id === '' ) {
 				continue;
 			}
-			$table = Cookie_Table_Builder::build( $catId, $lang );
+			$table = Cookie_Table_Builder::build( $cat_id, $lang );
 			if ( $table === null || empty( $table['body'] ) ) {
 				continue;
 			}
 
-			$renderedCategories[] = array(
-				'id'          => $catId,
-				'label'       => (string) ( $cat['label'] ?? $catId ),
+			$rendered_categories[] = array(
+				'id'          => $cat_id,
+				'label'       => (string) ( $cat['label'] ?? $cat_id ),
 				'description' => (string) ( $cat['description'] ?? '' ),
 				'table'       => $table,
 			);
@@ -194,12 +194,12 @@ final class Privacy_Tools {
 				</div>
 			<?php endif; ?>
 
-			<?php if ( empty( $renderedCategories ) ) : ?>
+			<?php if ( empty( $rendered_categories ) ) : ?>
 				<div class="tdcc-declaration-empty">
 					<p><?php echo esc_html__( 'No third-party tracking cookies are currently active on this site.', 'tuedion-cookie' ); ?></p>
 				</div>
 			<?php else : ?>
-				<?php foreach ( $renderedCategories as $item ) : ?>
+				<?php foreach ( $rendered_categories as $item ) : ?>
 					<div class="tdcc-declaration-category" id="tdcc-cat-<?php echo esc_attr( $item['id'] ); ?>">
 						<div class="tdcc-declaration-cat-header">
 							<h3 class="tdcc-declaration-cat-title"><?php echo esc_html( $item['label'] ); ?></h3>
@@ -265,9 +265,9 @@ final class Privacy_Tools {
 		);
 
 		$lang  = ! empty( $atts['lang'] ) ? sanitize_key( (string) $atts['lang'] ) : Language_Resolver::getCurrentLanguage();
-		$catId = sanitize_key( (string) $atts['category'] );
+		$cat_id = sanitize_key( (string) $atts['category'] );
 
-		$table = Cookie_Table_Builder::build( $catId, $lang );
+		$table = Cookie_Table_Builder::build( $cat_id, $lang );
 		if ( $table === null || empty( $table['body'] ) ) {
 			return '';
 		}

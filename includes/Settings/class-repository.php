@@ -56,23 +56,23 @@ final class Repository {
 		}
 
 		$defaults         = Defaults::get();
-		$storedCategories = isset( $stored['categories'] ) && is_array( $stored['categories'] ) ? array_values( $stored['categories'] ) : null;
-		$storedServices   = isset( $stored['services'] ) && is_array( $stored['services'] ) ? array_values( $stored['services'] ) : null;
+		$stored_categories = isset( $stored['categories'] ) && is_array( $stored['categories'] ) ? array_values( $stored['categories'] ) : null;
+		$stored_services   = isset( $stored['services'] ) && is_array( $stored['services'] ) ? array_values( $stored['services'] ) : null;
 
 		$merged = array_replace_recursive( $defaults, $stored );
 
 		// Numerically indexed lists must be replaced as a whole,
 		// otherwise deleting a category leaves the trailing default element in place.
-		if ( $storedCategories !== null ) {
-			$merged['categories'] = $storedCategories;
+		if ( $stored_categories !== null ) {
+			$merged['categories'] = $stored_categories;
 		}
 
 		// Self-heal: If categories array is somehow empty, force restore defaults
 		if ( empty( $merged['categories'] ) || ! is_array( $merged['categories'] ) ) {
 			$merged['categories'] = $defaults['categories'];
 		}
-		if ( $storedServices !== null ) {
-			$merged['services'] = $storedServices;
+		if ( $stored_services !== null ) {
+			$merged['services'] = $stored_services;
 		}
 
 		self::$cachedSettings = $merged;

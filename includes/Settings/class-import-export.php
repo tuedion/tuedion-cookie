@@ -40,15 +40,15 @@ final class Import_Export {
 			);
 		}
 
-		$rawSettings = $data['settings'] ?? $data;
-		if ( ! is_array( $rawSettings ) ) {
+		$raw_settings = $data['settings'] ?? $data;
+		if ( ! is_array( $raw_settings ) ) {
 			return array(
 				'success' => false,
 				'errors'  => array( esc_html__( 'Settings object missing from import payload.', 'tuedion-cookie' ) ),
 			);
 		}
 
-		$validation = Validator::validate( $rawSettings );
+		$validation = Validator::validate( $raw_settings );
 		if ( ! $validation['valid'] ) {
 			return array(
 				'success' => false,

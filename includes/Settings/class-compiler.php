@@ -38,8 +38,8 @@ final class Compiler {
 		delete_transient( 'tdcc_runtime_cfg_v121' );
 		delete_transient( 'tdcc_runtime_cfg_v120' );
 
-		$supportedLanguages = array_keys( \Tuedion\CookieConsent\I18n\Language_Packs::SUPPORTED_LANGUAGES );
-		foreach ( $supportedLanguages as $lang ) {
+		$supported_languages = array_keys( \Tuedion\CookieConsent\I18n\Language_Packs::SUPPORTED_LANGUAGES );
+		foreach ( $supported_languages as $lang ) {
 			delete_transient( self::TRANSIENT_KEY . '_' . $lang );
 			delete_transient( 'tdcc_runtime_cfg_v150_' . $lang );
 			delete_transient( 'tdcc_runtime_cfg_v142_' . $lang );
@@ -71,15 +71,15 @@ final class Compiler {
 	 * Compile settings into a deterministic Orest Bida CookieConsent v3 config object.
 	 *
 	 * @param array<string, mixed>|null $settings Custom settings array or null to fetch from Repository.
-	 * @param bool                      $forceRecompile If true, bypasses transient cache.
+	 * @param bool                      $force_recompile If true, bypasses transient cache.
 	 * @return array<string, mixed>
 	 */
-	public static function compile( ?array $settings = null, bool $forceRecompile = false ): array {
-		$currentLang = Language_Resolver::getCurrentLanguage();
-		$cacheKey    = self::TRANSIENT_KEY . '_' . $currentLang;
+	public static function compile( ?array $settings = null, bool $force_recompile = false ): array {
+		$current_lang = Language_Resolver::getCurrentLanguage();
+		$cache_key    = self::TRANSIENT_KEY . '_' . $current_lang;
 
-		if ( $settings === null && ! $forceRecompile ) {
-			$cached = get_transient( $cacheKey );
+		if ( $settings === null && ! $force_recompile ) {
+			$cached = get_transient( $cache_key );
 			if ( is_array( $cached ) ) {
 				return $cached;
 			}
@@ -93,7 +93,7 @@ final class Compiler {
 		$s          = $validation['sanitized'];
 
 		// 1. Categories compilation
-		$categoriesConfig = array();
+		$categories_config = array();
 		$categories       = $s['categories'] ?? array();
 		if ( is_array( $categories ) ) {
 			foreach ( $categories as $cat ) {
@@ -101,35 +101,35 @@ final class Compiler {
 					continue;
 				}
 
-				$catId     = (string) $cat['id'];
-				$catConfig = array(
+				$cat_id     = (string) $cat['id'];
+				$cat_config = array(
 					'enabled'  => ! empty( $cat['enabled'] ),
 					'readOnly' => ! empty( $cat['readOnly'] ),
 				);
 
 				// Merge user autoClear cookies with recipe autoClear rules
-				$autoClearCookies = array();
+				$auto_clear_cookies = array();
 				if ( ! empty( $cat['autoClear'] ) && is_array( $cat['autoClear'] ) ) {
-					$autoClearCookies = $cat['autoClear'];
+					$auto_clear_cookies = $cat['autoClear'];
 				}
-				$recipeAutoClear = Recipe_Registry::getAutoClearForCategory( $catId );
-				if ( ! empty( $recipeAutoClear ) ) {
-					$autoClearCookies = array_merge( $autoClearCookies, $recipeAutoClear );
+				$recipe_auto_clear = Recipe_Registry::getAutoClearForCategory( $cat_id );
+				if ( ! empty( $recipe_auto_clear ) ) {
+					$auto_clear_cookies = array_merge( $auto_clear_cookies, $recipe_auto_clear );
 				}
 
-				if ( ! empty( $autoClearCookies ) ) {
-					$catConfig['autoClear'] = array(
-						'cookies' => $autoClearCookies,
+				if ( ! empty( $auto_clear_cookies ) ) {
+					$cat_config['autoClear'] = array(
+						'cookies' => $auto_clear_cookies,
 					);
 				}
 
 				// Attach assigned services
-				$servicesMap = array();
+				$services_map = array();
 				$services    = $s['services'] ?? array();
 				if ( is_array( $services ) ) {
 					foreach ( $services as $svc ) {
-						if ( is_array( $svc ) && ( $svc['category'] ?? '' ) === $catId && ! empty( $svc['id'] ) ) {
-							$servicesMap[ $svc['id'] ] = array(
+						if ( is_array( $svc ) && ( $svc['category'] ?? '' ) === $cat_id && ! empty( $svc['id'] ) ) {
+							$services_map[ $svc['id'] ] = array(
 								'label'   => $svc['label'] ?? $svc['id'],
 								'cookies' => is_array( $svc['cookies'] ?? null ) ? $svc['cookies'] : array(),
 							);
@@ -137,16 +137,16 @@ final class Compiler {
 					}
 				}
 
-				if ( ! empty( $servicesMap ) ) {
-					$catConfig['services'] = $servicesMap;
+				if ( ! empty( $services_map ) ) {
+					$cat_config['services'] = $services_map;
 				}
 
-				$categoriesConfig[ $catId ] = $catConfig;
+				$categories_config[ $cat_id ] = $cat_config;
 			}
 		}
 
 		// 2. Cookie storage config
-		$cookieSettings = $s['cookie'] ?? Defaults::get()['cookie'] ?? array(
+		$cookie_settings = $s['cookie'] ?? Defaults::get()['cookie'] ?? array(
 			'name'             => 'cc_cookie',
 			'expiresAfterDays' => 182,
 			'domain'           => '',
@@ -160,22 +160,22 @@ final class Compiler {
 		$banner = $s['banner'] ?? array();
 		$prefs  = $s['preferences'] ?? array();
 
-		$bannerLayout = (string) ( $banner['layout'] ?? 'box' );
-		$bannerPos    = str_replace( '-', ' ', (string) ( $banner['position'] ?? 'bottom right' ) );
+		$banner_layout = (string) ( $banner['layout'] ?? 'box' );
+		$banner_pos    = str_replace( '-', ' ', (string) ( $banner['position'] ?? 'bottom right' ) );
 
-		$prefLayout = (string) ( $prefs['layout'] ?? 'box' );
-		$prefPos    = (string) ( $prefs['position'] ?? 'right' );
+		$pref_layout = (string) ( $prefs['layout'] ?? 'box' );
+		$pref_pos    = (string) ( $prefs['position'] ?? 'right' );
 
-		$guiOptions = array(
+		$gui_options = array(
 			'consentModal'     => array(
-				'layout'             => $bannerLayout,
-				'position'           => $bannerPos,
+				'layout'             => $banner_layout,
+				'position'           => $banner_pos,
 				'equalWeightButtons' => ! empty( $banner['equal_weight_buttons'] ),
 				'flipButtons'        => false,
 			),
 			'preferencesModal' => array(
-				'layout'             => $prefLayout,
-				'position'           => $prefPos,
+				'layout'             => $pref_layout,
+				'position'           => $pref_pos,
 				'equalWeightButtons' => true,
 				'flipButtons'        => false,
 			),
@@ -185,16 +185,16 @@ final class Compiler {
 		$translations = \Tuedion\CookieConsent\I18n\Language_Packs::getAll( $s['categories'] );
 
 		// Merge custom imported translations if available (cleanse any static cookieTable first)
-		$customTranslations = get_option( Translation_Manager::CUSTOM_TRANSLATIONS_OPTION, array() );
-		if ( is_array( $customTranslations ) && ! empty( $customTranslations ) ) {
-			$cleanedCustom = false;
-			foreach ( $customTranslations as $code => &$dict ) {
+		$custom_translations = get_option( Translation_Manager::CUSTOM_TRANSLATIONS_OPTION, array() );
+		if ( is_array( $custom_translations ) && ! empty( $custom_translations ) ) {
+			$cleaned_custom = false;
+			foreach ( $custom_translations as $code => &$dict ) {
 				if ( is_array( $dict ) ) {
 					if ( isset( $dict['preferencesModal']['sections'] ) && is_array( $dict['preferencesModal']['sections'] ) ) {
 						foreach ( $dict['preferencesModal']['sections'] as &$sec ) {
 							if ( is_array( $sec ) && isset( $sec['cookieTable'] ) ) {
 								unset( $sec['cookieTable'] );
-								$cleanedCustom = true;
+								$cleaned_custom = true;
 							}
 						}
 						unset( $sec );
@@ -205,8 +205,8 @@ final class Compiler {
 			unset( $dict );
 
 			// Auto-heal the database option if legacy static cookieTable entries were present
-			if ( $cleanedCustom ) {
-				update_option( Translation_Manager::CUSTOM_TRANSLATIONS_OPTION, $customTranslations, false );
+			if ( $cleaned_custom ) {
+				update_option( Translation_Manager::CUSTOM_TRANSLATIONS_OPTION, $custom_translations, false );
 			}
 		}
 
@@ -219,89 +219,89 @@ final class Compiler {
 		$translations = (array) apply_filters( 'tuedion_cookie_translations', $translations, $settings );
 
 		// Filter by supported locales if specified, ensuring current language is always preserved
-		$langSettings     = $s['languages'] ?? Defaults::get()['languages'];
-		$defaultLocale    = ! empty( $langSettings['default_locale'] ) ? (string) $langSettings['default_locale'] : 'en';
-		$supportedLocales = ! empty( $langSettings['supported_locales'] ) && is_array( $langSettings['supported_locales'] )
-			? $langSettings['supported_locales']
+		$lang_settings     = $s['languages'] ?? Defaults::get()['languages'];
+		$default_locale    = ! empty( $lang_settings['default_locale'] ) ? (string) $lang_settings['default_locale'] : 'en';
+		$supported_locales = ! empty( $lang_settings['supported_locales'] ) && is_array( $lang_settings['supported_locales'] )
+			? $lang_settings['supported_locales']
 			: array_keys( $translations );
 
-		$allowedLocales = array_unique( array_merge( $supportedLocales, array( $currentLang, $defaultLocale ) ) );
-		$translations   = array_intersect_key( $translations, array_flip( $allowedLocales ) );
+		$allowed_locales = array_unique( array_merge( $supported_locales, array( $current_lang, $default_locale ) ) );
+		$translations   = array_intersect_key( $translations, array_flip( $allowed_locales ) );
 
 		// Honor consent modal button visibility options
-		$showReject = ! empty( $banner['show_reject_button'] );
-		$showManage = ! empty( $banner['show_manage_button'] );
+		$show_reject = ! empty( $banner['show_reject_button'] );
+		$show_manage = ! empty( $banner['show_manage_button'] );
 
-		$currentDomain = wp_parse_url( home_url(), PHP_URL_HOST );
-		if ( ! is_string( $currentDomain ) || empty( $currentDomain ) ) {
-			$currentDomain = isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : 'localhost';
+		$current_domain = wp_parse_url( home_url(), PHP_URL_HOST );
+		if ( ! is_string( $current_domain ) || empty( $current_domain ) ) {
+			$current_domain = isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : 'localhost';
 		}
 
 		foreach ( $translations as $code => &$trans ) {
 			if ( isset( $trans['consentModal'] ) && is_array( $trans['consentModal'] ) ) {
-				if ( ! $showReject ) {
+				if ( ! $show_reject ) {
 					unset( $trans['consentModal']['acceptNecessaryBtn'] );
 				}
-				if ( ! $showManage ) {
+				if ( ! $show_manage ) {
 					unset( $trans['consentModal']['showPreferencesBtn'] );
 				}
 			}
 
 			// Strict Global GDPR & Zero-Ghost Sanitization on preferencesModal sections
 			if ( isset( $trans['preferencesModal']['sections'] ) && is_array( $trans['preferencesModal']['sections'] ) ) {
-				foreach ( $trans['preferencesModal']['sections'] as $secIdx => &$sec ) {
+				foreach ( $trans['preferencesModal']['sections'] as $sec_idx => &$sec ) {
 					if ( ! is_array( $sec ) || ! isset( $sec['cookieTable'] ) || ! is_array( $sec['cookieTable'] ) ) {
 						continue;
 					}
 
-					$rawBody   = (array) ( $sec['cookieTable']['body'] ?? array() );
-					$cleanBody = array();
+					$raw_body   = (array) ( $sec['cookieTable']['body'] ?? array() );
+					$clean_body = array();
 
-					foreach ( $rawBody as $row ) {
+					foreach ( $raw_body as $row ) {
 						if ( ! is_array( $row ) ) {
 							continue;
 						}
 
-						$rowName = strtolower( trim( (string) ( $row['name'] ?? '' ) ) );
+						$row_name = strtolower( trim( (string) ( $row['name'] ?? '' ) ) );
 
 						// Strict Architecture Rule #19: WordPress authentication & admin cookies must NEVER appear in public visitor tables
-						if ( $rowName === '' || str_starts_with( $rowName, 'wordpress_' ) || str_starts_with( $rowName, 'wp-settings-' ) ) {
+						if ( $row_name === '' || str_starts_with( $row_name, 'wordpress_' ) || str_starts_with( $row_name, 'wp-settings-' ) ) {
 							continue;
 						}
 
 						// Ensure duration is NEVER undefined, null, or empty
-						$rawDur = trim( (string) ( $row['duration'] ?? '' ) );
-						if ( $rawDur === '' || $rawDur === 'undefined' ) {
-							$dictEntry       = Cookie_Table_Builder::COOKIE_DICTIONARY[ $rowName ]
+						$raw_dur = trim( (string) ( $row['duration'] ?? '' ) );
+						if ( $raw_dur === '' || $raw_dur === 'undefined' ) {
+							$dict_entry       = Cookie_Table_Builder::COOKIE_DICTIONARY[ $row_name ]
 								?? Cookie_Table_Builder::COOKIE_DICTIONARY[ $row['name'] ?? '' ]
 								?? null;
-							$durKey          = $dictEntry['duration'] ?? 'session';
-							$row['duration'] = Cookie_Table_Builder::resolveDuration( $durKey, $code );
+							$dur_key          = $dict_entry['duration'] ?? 'session';
+							$row['duration'] = Cookie_Table_Builder::resolveDuration( $dur_key, $code );
 						}
 
 						// Ensure domain is NEVER empty or undefined
-						$rawDom = trim( (string) ( $row['domain'] ?? '' ) );
-						if ( $rawDom === '' || $rawDom === 'undefined' ) {
-							$row['domain'] = $currentDomain;
+						$raw_dom = trim( (string) ( $row['domain'] ?? '' ) );
+						if ( $raw_dom === '' || $raw_dom === 'undefined' ) {
+							$row['domain'] = $current_domain;
 						}
 
 						// Ensure description is NEVER empty or undefined
-						$rawDesc = trim( (string) ( $row['desc'] ?? '' ) );
-						if ( $rawDesc === '' || $rawDesc === 'undefined' ) {
-							$dictEntry   = Cookie_Table_Builder::COOKIE_DICTIONARY[ $rowName ]
+						$raw_desc = trim( (string) ( $row['desc'] ?? '' ) );
+						if ( $raw_desc === '' || $raw_desc === 'undefined' ) {
+							$dict_entry   = Cookie_Table_Builder::COOKIE_DICTIONARY[ $row_name ]
 								?? Cookie_Table_Builder::COOKIE_DICTIONARY[ $row['name'] ?? '' ]
 								?? null;
-							$row['desc'] = $dictEntry['desc'][ $code ] ?? $dictEntry['desc']['en'] ?? __( 'Essential system cookie.', 'tuedion-cookie' );
+							$row['desc'] = $dict_entry['desc'][ $code ] ?? $dict_entry['desc']['en'] ?? __( 'Essential system cookie.', 'tuedion-cookie' );
 						}
 
-						$cleanBody[] = $row;
+						$clean_body[] = $row;
 					}
 
 					// Zero-Ghost policy: If category has no valid cookies, remove cookieTable completely
-					if ( empty( $cleanBody ) ) {
+					if ( empty( $clean_body ) ) {
 						unset( $sec['cookieTable'] );
 					} else {
-						$sec['cookieTable']['body'] = array_values( $cleanBody );
+						$sec['cookieTable']['body'] = array_values( $clean_body );
 					}
 				}
 				unset( $sec );
@@ -310,17 +310,17 @@ final class Compiler {
 		unset( $trans );
 
 		// Language configuration for CookieConsent v3
-		$autoDetectSetting = $langSettings['auto_detect'] ?? 'browser';
-		$defaultLang       = array_key_exists( $currentLang, $translations )
-			? $currentLang
-			: ( array_key_exists( $defaultLocale, $translations ) ? $defaultLocale : 'en' );
+		$auto_detect_setting = $lang_settings['auto_detect'] ?? 'browser';
+		$default_lang       = array_key_exists( $current_lang, $translations )
+			? $current_lang
+			: ( array_key_exists( $default_locale, $translations ) ? $default_locale : 'en' );
 
-		$languageConfig = array(
-			'default'      => $defaultLang,
+		$language_config = array(
+			'default'      => $default_lang,
 			'translations' => $translations,
 		);
-		if ( in_array( $autoDetectSetting, array( 'browser', 'document' ), true ) ) {
-			$languageConfig['autoDetect'] = $autoDetectSetting;
+		if ( in_array( $auto_detect_setting, array( 'browser', 'document' ), true ) ) {
+			$language_config['autoDetect'] = $auto_detect_setting;
 		}
 
 		// 5. Assemble final CookieConsent v3 runtime object
@@ -333,10 +333,10 @@ final class Compiler {
 			'reloadOnRevoke'         => ! empty( $s['advanced']['reload_on_revoke'] ),
 			'disablePageInteraction' => false,
 			'hideFromBots'           => true,
-			'cookie'                 => $cookieSettings,
-			'guiOptions'             => $guiOptions,
-			'categories'             => $categoriesConfig,
-			'language'               => $languageConfig,
+			'cookie'                 => $cookie_settings,
+			'guiOptions'             => $gui_options,
+			'categories'             => $categories_config,
+			'language'               => $language_config,
 		);
 
 		/**
@@ -345,11 +345,11 @@ final class Compiler {
 		 * @param array<string, mixed> $config
 		 * @param array<string, mixed> $settings
 		 */
-		$finalConfig = (array) apply_filters( 'tuedion_cookie_public_config', $config, $settings );
+		$final_config = (array) apply_filters( 'tuedion_cookie_public_config', $config, $settings );
 
 		// Cache for 12 hours under locale-specific key
-		set_transient( $cacheKey, $finalConfig, 12 * HOUR_IN_SECONDS );
+		set_transient( $cache_key, $final_config, 12 * HOUR_IN_SECONDS );
 
-		return $finalConfig;
+		return $final_config;
 	}
 }

@@ -141,8 +141,8 @@ final class Script_Enforcer {
 		}
 
 		$settings        = Repository::getSettings();
-		$blockingEnabled = $settings['advanced']['script_blocking'] ?? true;
-		if ( ! $blockingEnabled ) {
+		$blocking_enabled = $settings['advanced']['script_blocking'] ?? true;
+		if ( ! $blocking_enabled ) {
 			Profiler::recordScript( $handle, $src, 'DISABLED_IN_SETTINGS', null, null );
 			return $tag;
 		}
@@ -191,87 +191,87 @@ final class Script_Enforcer {
 
 		// Allow filters to supply category override
 		$category  = apply_filters( 'tuedion_cookie_script_category', null, $handle, $src, $tag );
-		$serviceId = null;
+		$service_id = null;
 
 		if ( $category === null ) {
 			$recipe = Recipe_Registry::findRecipeForScript( $handle, $src );
 			if ( $recipe !== null ) {
 				$category  = $recipe['category'] ?? 'analytics';
-				$serviceId = $recipe['id'] ?? null;
+				$service_id = $recipe['id'] ?? null;
 			}
 		}
 
 		// Strictly necessary scripts (captchas, security challenges, session tokens) must never be blocked
 		if ( $category === null || ! is_string( $category ) || $category === 'necessary' ) {
-			Profiler::recordScript( $handle, $src, 'ALLOWED', $category ?: 'none', $serviceId );
+			Profiler::recordScript( $handle, $src, 'ALLOWED', $category ?: 'none', $service_id );
 			return $tag;
 		}
 
 		// Transform script tag safely
-		$transformedTag = self::transformTag( $tag, $category, $serviceId );
+		$transformed_tag = self::transformTag( $tag, $category, $service_id );
 
 		// Record for diagnostics & telemetry
 		self::$enforcedScripts[ $handle ] = array(
 			'handle'   => $handle,
 			'src'      => $src,
 			'category' => $category,
-			'service'  => $serviceId,
+			'service'  => $service_id,
 		);
 
-		Profiler::recordScript( $handle, $src, 'BLOCKED', $category, $serviceId );
+		Profiler::recordScript( $handle, $src, 'BLOCKED', $category, $service_id );
 
-		return $transformedTag;
+		return $transformed_tag;
 	}
 
 	/**
 	 * Rewrite <script> tag opening attributes for CookieConsent 3.x compliance.
 	 * Operates strictly on opening <script ...> tags, never corrupting inner script code.
 	 */
-	private static function transformTag( string $tag, string $category, ?string $serviceId, bool $onlyType = false ): string {
+	private static function transformTag( string $tag, string $category, ?string $service_id, bool $only_type = false ): string {
 		return (string) preg_replace_callback(
 			'/<script(?=[\s>])([^>]*)>/i',
-			static function ( array $m ) use ( $category, $serviceId, $onlyType ): string {
+			static function ( array $m ) use ( $category, $service_id, $only_type ): string {
 				$attrs = $m[1];
 
 				// Extract original type to preserve in data-type for CookieConsent 3.x
-				$origType = '';
-				if ( preg_match( '/\btype\s*=\s*(["\'])(.*?)\1/i', $attrs, $typeMatch ) ) {
-					$origType = trim( $typeMatch[2] );
+				$orig_type = '';
+				if ( preg_match( '/\btype\s*=\s*(["\'])(.*?)\1/i', $attrs, $type_match ) ) {
+					$orig_type = trim( $type_match[2] );
 				}
 
 				// 1. Set type="text/plain"
-				if ( $origType !== '' ) {
+				if ( $orig_type !== '' ) {
 					$attrs = (string) preg_replace( '/\btype\s*=\s*(["\']).*?\1/i', 'type="text/plain"', $attrs, 1 );
 				} else {
 					$attrs .= ' type="text/plain"';
 				}
 
 				// Preserve original type (e.g. module) in data-type="..." for proper CookieConsent unlocking
-				if ( $origType !== '' && $origType !== 'text/javascript' && $origType !== 'application/javascript' ) {
+				if ( $orig_type !== '' && $orig_type !== 'text/javascript' && $orig_type !== 'application/javascript' ) {
 					if ( ! preg_match( '/\bdata-type\s*=/i', $attrs ) ) {
-						$attrs .= ' data-type="' . esc_attr( $origType ) . '"';
+						$attrs .= ' data-type="' . esc_attr( $orig_type ) . '"';
 					}
 				}
 
-				if ( $onlyType ) {
+				if ( $only_type ) {
 					return '<script' . $attrs . '>';
 				}
 
 				// 2. Set data-category="..."
-				$catVal = esc_attr( $category );
+				$cat_val = esc_attr( $category );
 				if ( preg_match( '/\bdata-category\s*=\s*(["\']).*?\1/i', $attrs ) ) {
-					$attrs = (string) preg_replace( '/\bdata-category\s*=\s*(["\']).*?\1/i', 'data-category="' . $catVal . '"', $attrs, 1 );
+					$attrs = (string) preg_replace( '/\bdata-category\s*=\s*(["\']).*?\1/i', 'data-category="' . $cat_val . '"', $attrs, 1 );
 				} else {
-					$attrs .= ' data-category="' . $catVal . '"';
+					$attrs .= ' data-category="' . $cat_val . '"';
 				}
 
 				// 3. Set data-service="..." if provided
-				if ( $serviceId !== null && $serviceId !== '' ) {
-					$svcVal = esc_attr( $serviceId );
+				if ( $service_id !== null && $service_id !== '' ) {
+					$svc_val = esc_attr( $service_id );
 					if ( preg_match( '/\bdata-service\s*=\s*(["\']).*?\1/i', $attrs ) ) {
-						$attrs = (string) preg_replace( '/\bdata-service\s*=\s*(["\']).*?\1/i', 'data-service="' . $svcVal . '"', $attrs, 1 );
+						$attrs = (string) preg_replace( '/\bdata-service\s*=\s*(["\']).*?\1/i', 'data-service="' . $svc_val . '"', $attrs, 1 );
 					} else {
-						$attrs .= ' data-service="' . $svcVal . '"';
+						$attrs .= ' data-service="' . $svc_val . '"';
 					}
 				}
 
@@ -291,29 +291,29 @@ final class Script_Enforcer {
 	 * @return string
 	 */
 	public static function scriptTag( string $category, string $src, ?string $service = null, array $attributes = array() ): string {
-		$attrString = '';
+		$attr_string = '';
 		foreach ( $attributes as $key => $val ) {
-			$keyLower = strtolower( trim( (string) $key ) );
-			if ( ! in_array( $keyLower, self::ALLOWED_ATTRIBUTES, true ) ) {
+			$key_lower = strtolower( trim( (string) $key ) );
+			if ( ! in_array( $key_lower, self::ALLOWED_ATTRIBUTES, true ) ) {
 				continue;
 			}
 
 			if ( $val === true ) {
-				$attrString .= ' ' . esc_attr( $keyLower );
+				$attr_string .= ' ' . esc_attr( $key_lower );
 			} elseif ( $val !== false && $val !== null ) {
-				$attrString .= sprintf( ' %s="%s"', esc_attr( $keyLower ), esc_attr( (string) $val ) );
+				$attr_string .= sprintf( ' %s="%s"', esc_attr( $key_lower ), esc_attr( (string) $val ) );
 			}
 		}
 
-		$serviceAttr = $service !== null ? sprintf( ' data-service="%s"', esc_attr( $service ) ) : '';
+		$service_attr = $service !== null ? sprintf( ' data-service="%s"', esc_attr( $service ) ) : '';
 
         // phpcs:disable WordPress.WP.EnqueuedResources.NonEnqueuedScript -- Helpers generating consent-blocked plain text script tags.
 		return sprintf(
 			'<script type="text/plain" data-category="%s"%s src="%s"%s></script>',
 			esc_attr( $category ),
-			$serviceAttr,
+			$service_attr,
 			esc_url( $src ),
-			$attrString
+			$attr_string
 		);
         // phpcs:enable WordPress.WP.EnqueuedResources.NonEnqueuedScript
 	}
@@ -328,32 +328,32 @@ final class Script_Enforcer {
 	 * @return string
 	 */
 	public static function wrapInlineScript( string $category, string $code, ?string $service = null, array $attributes = array() ): string {
-		$attrString = '';
+		$attr_string = '';
 		foreach ( $attributes as $key => $val ) {
-			$keyLower = strtolower( trim( (string) $key ) );
-			if ( ! in_array( $keyLower, self::ALLOWED_ATTRIBUTES, true ) ) {
+			$key_lower = strtolower( trim( (string) $key ) );
+			if ( ! in_array( $key_lower, self::ALLOWED_ATTRIBUTES, true ) ) {
 				continue;
 			}
 
 			if ( $val === true ) {
-				$attrString .= ' ' . esc_attr( $keyLower );
+				$attr_string .= ' ' . esc_attr( $key_lower );
 			} elseif ( $val !== false && $val !== null ) {
-				$attrString .= sprintf( ' %s="%s"', esc_attr( $keyLower ), esc_attr( (string) $val ) );
+				$attr_string .= sprintf( ' %s="%s"', esc_attr( $key_lower ), esc_attr( (string) $val ) );
 			}
 		}
 
-		$serviceAttr = $service !== null ? sprintf( ' data-service="%s"', esc_attr( $service ) ) : '';
+		$service_attr = $service !== null ? sprintf( ' data-service="%s"', esc_attr( $service ) ) : '';
 
 		// Prevent premature tag breakout
-		$safeCode = str_replace( '</script>', '<\/script>', $code );
+		$safe_code = str_replace( '</script>', '<\/script>', $code );
 
         // phpcs:disable WordPress.WP.EnqueuedResources.NonEnqueuedScript -- Helpers generating consent-blocked plain text script tags.
 		return sprintf(
 			'<script type="text/plain" data-category="%s"%s%s>%s</script>',
 			esc_attr( $category ),
-			$serviceAttr,
-			$attrString,
-			$safeCode
+			$service_attr,
+			$attr_string,
+			$safe_code
 		);
         // phpcs:enable WordPress.WP.EnqueuedResources.NonEnqueuedScript
 	}
@@ -380,8 +380,8 @@ final class Script_Enforcer {
 		}
 
 		$settings        = Repository::getSettings();
-		$blockingEnabled = $settings['advanced']['script_blocking'] ?? true;
-		if ( ! $blockingEnabled ) {
+		$blocking_enabled = $settings['advanced']['script_blocking'] ?? true;
+		if ( ! $blocking_enabled ) {
 			return $html;
 		}
 
@@ -392,29 +392,29 @@ final class Script_Enforcer {
 		return (string) preg_replace_callback(
 			'/<script\b([^>]*)>(.*?)<\/script>/is',
 			static function ( array $matches ): string {
-				$fullTag = $matches[0];
+				$full_tag = $matches[0];
 				$attrs   = $matches[1];
 				$content = $matches[2];
 
 				// 1. Skip if already classified with data-category or type="text/plain"
 				if ( stripos( $attrs, 'data-category=' ) !== false || stripos( $attrs, 'type="text/plain"' ) !== false || stripos( $attrs, "type='text/plain'" ) !== false ) {
-					return $fullTag;
+					return $full_tag;
 				}
 
 				// 2. Skip non-JS types (JSON-LD, templates, etc.)
 				if ( preg_match( '/\btype\s*=\s*["\'](application\/ld\+json|application\/json|text\/template|text\/html)["\']/i', $attrs ) ) {
-					return $fullTag;
+					return $full_tag;
 				}
 
 				// 3. Skip immune core scripts
 				if ( stripos( $attrs, 'cookieconsent' ) !== false || stripos( $attrs, 'tuedion-cookie' ) !== false || stripos( $attrs, 'jquery' ) !== false || stripos( $attrs, 'data-rocketignore' ) !== false ) {
-					return $fullTag;
+					return $full_tag;
 				}
 
 				// Extract src attribute if present
 				$src = '';
-				if ( preg_match( '/\bsrc\s*=\s*["\']([^"\']+)["\']/i', $attrs, $srcMatch ) ) {
-					$src = $srcMatch[1];
+				if ( preg_match( '/\bsrc\s*=\s*["\']([^"\']+)["\']/i', $attrs, $src_match ) ) {
+					$src = $src_match[1];
 				}
 
 				// Determine if script matches a known tracker recipe
@@ -429,19 +429,19 @@ final class Script_Enforcer {
 				}
 
 				if ( $recipe === null ) {
-					return $fullTag;
+					return $full_tag;
 				}
 
 				$category  = (string) ( $recipe['category'] ?? 'analytics' );
-				$serviceId = (string) ( $recipe['id'] ?? '' );
+				$service_id = (string) ( $recipe['id'] ?? '' );
 
 				if ( $category === 'necessary' ) {
-					return $fullTag;
+					return $full_tag;
 				}
 
 				// Transform the script opening tag to text/plain + data-category
-				$transformedOpening = self::transformTag( '<script' . $attrs . '>', $category, $serviceId );
-				return $transformedOpening . $content . '</script>';
+				$transformed_opening = self::transformTag( '<script' . $attrs . '>', $category, $service_id );
+				return $transformed_opening . $content . '</script>';
 			},
 			$html
 		);

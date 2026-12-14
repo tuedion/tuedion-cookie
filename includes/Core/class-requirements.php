@@ -11,22 +11,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Requirements {
 
 	public static function check(): bool {
-		$phpSatisfied = version_compare( PHP_VERSION, TUEDION_COOKIE_MIN_PHP, '>=' );
-		$wpSatisfied  = version_compare( get_bloginfo( 'version' ), TUEDION_COOKIE_MIN_WP, '>=' );
+		$php_satisfied = version_compare( PHP_VERSION, TUEDION_COOKIE_MIN_PHP, '>=' );
+		$wp_satisfied  = version_compare( get_bloginfo( 'version' ), TUEDION_COOKIE_MIN_WP, '>=' );
 
-		if ( $phpSatisfied && $wpSatisfied ) {
+		if ( $php_satisfied && $wp_satisfied ) {
 			return true;
 		}
 
 		add_action(
 			'admin_notices',
-			static function () use ( $phpSatisfied, $wpSatisfied ): void {
+			static function () use ( $php_satisfied, $wp_satisfied ): void {
 				if ( ! current_user_can( 'activate_plugins' ) ) {
 					return;
 				}
 
 				$messages = array();
-				if ( ! $phpSatisfied ) {
+				if ( ! $php_satisfied ) {
 					$messages[] = sprintf(
 					/* translators: 1: required PHP version, 2: current PHP version */
 						esc_html__( 'Tuedion Cookie requires PHP version %1$s or higher. Your server is running PHP %2$s.', 'tuedion-cookie' ),
@@ -35,7 +35,7 @@ final class Requirements {
 					);
 				}
 
-				if ( ! $wpSatisfied ) {
+				if ( ! $wp_satisfied ) {
 					$messages[] = sprintf(
 					/* translators: 1: required WordPress version, 2: current WordPress version */
 						esc_html__( 'Tuedion Cookie requires WordPress version %1$s or higher. Your site is running WordPress %2$s.', 'tuedion-cookie' ),

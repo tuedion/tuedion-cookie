@@ -213,17 +213,17 @@ final class Cookie_Table_Builder {
 	/**
 	 * Resolve localized duration string from key.
 	 */
-	public static function resolveDuration( ?string $durationKey, string $lang ): string {
+	public static function resolveDuration( ?string $duration_key, string $lang ): string {
 		$lang = strtolower( $lang );
-		$key  = strtolower( trim( (string) $durationKey ) );
+		$key  = strtolower( trim( (string) $duration_key ) );
 		if ( $key === '' || $key === 'undefined' ) {
 			$key = 'session';
 		}
 		if ( isset( self::DURATIONS[ $key ] ) ) {
 			return self::DURATIONS[ $key ][ $lang ] ?? self::DURATIONS[ $key ]['en'] ?? $key;
 		}
-		return ( $durationKey !== null && $durationKey !== '' && $durationKey !== 'undefined' )
-			? (string) $durationKey
+		return ( $duration_key !== null && $duration_key !== '' && $duration_key !== 'undefined' )
+			? (string) $duration_key
 			: ( self::DURATIONS['session'][ $lang ] ?? 'Session' );
 	}
 
@@ -560,17 +560,17 @@ final class Cookie_Table_Builder {
 	/**
 	 * Build cookieTable structure for a specific category and language.
 	 *
-	 * @param string $categoryId
-	 * @param string $langCode
+	 * @param string $category_id
+	 * @param string $lang_code
 	 * @return array{caption: string, headers: array<string, string>, body: list<array<string, string>>}|null
 	 */
-	public static function build( string $categoryId, string $langCode ): ?array {
-		$lang    = strtolower( $langCode );
+	public static function build( string $category_id, string $lang_code ): ?array {
+		$lang    = strtolower( $lang_code );
 		$headers = self::HEADERS[ $lang ] ?? self::HEADERS['en'];
 
-		$currentDomain = wp_parse_url( home_url(), PHP_URL_HOST );
-		if ( ! is_string( $currentDomain ) || empty( $currentDomain ) ) {
-			$currentDomain = isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : 'localhost';
+		$current_domain = wp_parse_url( home_url(), PHP_URL_HOST );
+		if ( ! is_string( $current_domain ) || empty( $current_domain ) ) {
+			$current_domain = isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : 'localhost';
 		}
 
 		$body = array();
@@ -579,42 +579,42 @@ final class Cookie_Table_Builder {
 		// ---------------------------------------------------------------------
 		// 1. CORE PLATFORM COOKIES (Only for strictly necessary or active CMS plugins)
 		// ---------------------------------------------------------------------
-		if ( $categoryId === 'necessary' ) {
-			$coreNecessary = array( 'cc_cookie' );
+		if ( $category_id === 'necessary' ) {
+			$core_necessary = array( 'cc_cookie' );
 
 			// Strictly Necessary platform cookies (Architecture Rule #19: admin session cookies are never declared to visitors)
 
 			if ( WooCommerce_Adapter::isActive() || class_exists( 'WooCommerce' ) ) {
-				$coreNecessary[] = 'woocommerce_items_in_cart';
-				$coreNecessary[] = 'wp_woocommerce_session_*';
-				$coreNecessary[] = 'woocommerce_cart_hash';
+				$core_necessary[] = 'woocommerce_items_in_cart';
+				$core_necessary[] = 'wp_woocommerce_session_*';
+				$core_necessary[] = 'woocommerce_cart_hash';
 			}
 
-			foreach ( $coreNecessary as $name ) {
+			foreach ( $core_necessary as $name ) {
 				if ( isset( $seen[ $name ] ) ) {
 					continue;
 				}
 				$seen[ $name ] = true;
 				$dict          = self::COOKIE_DICTIONARY[ $name ] ?? null;
 				$desc          = $dict['desc'][ $lang ] ?? $dict['desc']['en'] ?? __( 'Essential system cookie.', 'tuedion-cookie' );
-				$durKey        = $dict['duration'] ?? 'session';
+				$dur_key        = $dict['duration'] ?? 'session';
 				$body[]        = array(
 					'name'     => $name,
-					'domain'   => $currentDomain,
-					'duration' => self::resolveDuration( $durKey, $lang ),
+					'domain'   => $current_domain,
+					'duration' => self::resolveDuration( $dur_key, $lang ),
 					'desc'     => $desc,
 				);
 			}
-		} elseif ( $categoryId === 'functionality' ) {
+		} elseif ( $category_id === 'functionality' ) {
 			// Check Polylang
 			if ( defined( 'POLYLANG_VERSION' ) || function_exists( 'pll_current_language' ) ) {
 				$seen['pll_language'] = true;
 				$dict                 = self::COOKIE_DICTIONARY['pll_language'] ?? null;
-				$durKey               = $dict['duration'] ?? '1y';
+				$dur_key               = $dict['duration'] ?? '1y';
 				$body[]               = array(
 					'name'     => 'pll_language',
-					'domain'   => $currentDomain,
-					'duration' => self::resolveDuration( $durKey, $lang ),
+					'domain'   => $current_domain,
+					'duration' => self::resolveDuration( $dur_key, $lang ),
 					'desc'     => $dict['desc'][ $lang ] ?? $dict['desc']['en'] ?? __( 'Stores chosen language.', 'tuedion-cookie' ),
 				);
 			}
@@ -623,11 +623,11 @@ final class Cookie_Table_Builder {
 			if ( defined( 'ICL_SITEPRESS_VERSION' ) ) {
 				$seen['_icl_visitor_lang_js'] = true;
 				$dict                         = self::COOKIE_DICTIONARY['_icl_visitor_lang_js'] ?? null;
-				$durKey                       = $dict['duration'] ?? '24h';
+				$dur_key                       = $dict['duration'] ?? '24h';
 				$body[]                       = array(
 					'name'     => '_icl_visitor_lang_js',
-					'domain'   => $currentDomain,
-					'duration' => self::resolveDuration( $durKey, $lang ),
+					'domain'   => $current_domain,
+					'duration' => self::resolveDuration( $dur_key, $lang ),
 					'desc'     => $dict['desc'][ $lang ] ?? $dict['desc']['en'] ?? __( 'Stores chosen language.', 'tuedion-cookie' ),
 				);
 			}
@@ -637,62 +637,62 @@ final class Cookie_Table_Builder {
 		// 2. CONFIGURED TRACKING SERVICES ($settings['services'])
 		// ---------------------------------------------------------------------
 		$settings           = Repository::getSettings();
-		$configuredServices = (array) ( $settings['services'] ?? array() );
+		$configured_services = (array) ( $settings['services'] ?? array() );
 
-		foreach ( $configuredServices as $svc ) {
+		foreach ( $configured_services as $svc ) {
 			if ( ! is_array( $svc ) ) {
 				continue;
 			}
-			$svcCat = (string) ( $svc['category'] ?? '' );
-			if ( $svcCat === 'functional' ) {
-				$svcCat = 'functionality';
+			$svc_cat = (string) ( $svc['category'] ?? '' );
+			if ( $svc_cat === 'functional' ) {
+				$svc_cat = 'functionality';
 			}
-			if ( $svcCat !== $categoryId ) {
+			if ( $svc_cat !== $category_id ) {
 				continue;
 			}
 
-			$svcId  = (string) ( $svc['id'] ?? '' );
-			$recipe = Recipe_Registry::get( $svcId );
+			$svc_id  = (string) ( $svc['id'] ?? '' );
+			$recipe = Recipe_Registry::get( $svc_id );
 
 			// Determine cookies to declare for this service
-			$cookieNames = array();
+			$cookie_names = array();
 			if ( ! empty( $svc['cookies'] ) && is_array( $svc['cookies'] ) ) {
-				$cookieNames = $svc['cookies'];
+				$cookie_names = $svc['cookies'];
 			} elseif ( ! empty( $recipe['auto_clear'] ) ) {
-				$cookieNames = (array) $recipe['auto_clear'];
+				$cookie_names = (array) $recipe['auto_clear'];
 			}
 
-			foreach ( $cookieNames as $raw ) {
-				$cleanName = trim( str_replace( array( '/^', '/', '\\' ), '', (string) $raw ) );
-				if ( $cleanName === '' || isset( $seen[ $cleanName ] ) ) {
+			foreach ( $cookie_names as $raw ) {
+				$clean_name = trim( str_replace( array( '/^', '/', '\\' ), '', (string) $raw ) );
+				if ( $clean_name === '' || isset( $seen[ $clean_name ] ) ) {
 					continue;
 				}
 
 				// WordPress authentication & admin session cookies must NEVER be declared in public visitor cookie tables (Architecture Rule #19)
-				if ( str_starts_with( $cleanName, 'wordpress_' ) || str_starts_with( $cleanName, 'wp-settings-' ) ) {
+				if ( str_starts_with( $clean_name, 'wordpress_' ) || str_starts_with( $clean_name, 'wp-settings-' ) ) {
 					continue;
 				}
 
-				$seen[ $cleanName ] = true;
+				$seen[ $clean_name ] = true;
 
 				// Lookup in multilingual dictionary
-				$dict = self::COOKIE_DICTIONARY[ $cleanName ] ?? null;
+				$dict = self::COOKIE_DICTIONARY[ $clean_name ] ?? null;
 				if ( $dict !== null ) {
 					$desc   = $dict['desc'][ $lang ] ?? $dict['desc']['en'] ?? '';
-					$domain = $dict['domain_type'] === 'current' ? $currentDomain : $dict['domain_type'];
-					$durKey = $dict['duration'] ?? '1y';
+					$domain = $dict['domain_type'] === 'current' ? $current_domain : $dict['domain_type'];
+					$dur_key = $dict['duration'] ?? '1y';
 				} else {
 					/* translators: %s: Service name or identifier */
-					$fallbackDesc = sprintf( __( 'Cookie used by %s.', 'tuedion-cookie' ), $svc['label'] ?? $svcId );
-					$desc         = (string) ( $recipe['description'] ?? $fallbackDesc );
-					$domain       = $currentDomain;
-					$durKey       = (string) ( $recipe['duration'] ?? '1y' );
+					$fallback_desc = sprintf( __( 'Cookie used by %s.', 'tuedion-cookie' ), $svc['label'] ?? $svc_id );
+					$desc         = (string) ( $recipe['description'] ?? $fallback_desc );
+					$domain       = $current_domain;
+					$dur_key       = (string) ( $recipe['duration'] ?? '1y' );
 				}
 
 				$body[] = array(
-					'name'     => $cleanName,
+					'name'     => $clean_name,
 					'domain'   => $domain,
-					'duration' => self::resolveDuration( $durKey, $lang ),
+					'duration' => self::resolveDuration( $dur_key, $lang ),
 					'desc'     => $desc,
 				);
 			}
@@ -701,18 +701,18 @@ final class Cookie_Table_Builder {
 		// ---------------------------------------------------------------------
 		// 3. SCANNED & DETECTED COOKIES / SERVICES (Live site discovery)
 		// ---------------------------------------------------------------------
-		$scanResults     = Cookie_Scanner::getResults();
-		$detectedCookies = (array) ( $scanResults['detected_cookies'] ?? array() );
+		$scan_results     = Cookie_Scanner::getResults();
+		$detectedCookies = (array) ( $scan_results['detected_cookies'] ?? array() );
 
 		foreach ( $detectedCookies as $dc ) {
 			if ( ! is_array( $dc ) ) {
 				continue;
 			}
-			$dcCat = (string) ( $dc['category'] ?? '' );
-			if ( $dcCat === 'functional' ) {
-				$dcCat = 'functionality';
+			$dc_cat = (string) ( $dc['category'] ?? '' );
+			if ( $dc_cat === 'functional' ) {
+				$dc_cat = 'functionality';
 			}
-			if ( $dcCat !== $categoryId ) {
+			if ( $dc_cat !== $category_id ) {
 				continue;
 			}
 
@@ -732,18 +732,18 @@ final class Cookie_Table_Builder {
 			$dict = self::COOKIE_DICTIONARY[ $name ] ?? null;
 			if ( $dict !== null ) {
 				$desc   = $dict['desc'][ $lang ] ?? $dict['desc']['en'] ?? '';
-				$domain = $dict['domain_type'] === 'current' ? $currentDomain : $dict['domain_type'];
-				$durKey = $dict['duration'] ?? 'session';
+				$domain = $dict['domain_type'] === 'current' ? $current_domain : $dict['domain_type'];
+				$dur_key = $dict['duration'] ?? 'session';
 			} else {
 				$desc   = (string) ( $dc['description'] ?? __( 'Detected tracking cookie.', 'tuedion-cookie' ) );
-				$domain = (string) ( $dc['domain'] ?? $currentDomain );
-				$durKey = (string) ( $dc['duration'] ?? 'session' );
+				$domain = (string) ( $dc['domain'] ?? $current_domain );
+				$dur_key = (string) ( $dc['duration'] ?? 'session' );
 			}
 
 			$body[] = array(
 				'name'     => $name,
 				'domain'   => $domain,
-				'duration' => self::resolveDuration( $durKey, $lang ),
+				'duration' => self::resolveDuration( $dur_key, $lang ),
 				'desc'     => $desc,
 			);
 		}
@@ -753,8 +753,8 @@ final class Cookie_Table_Builder {
 			array_filter(
 				$body,
 				static function ( array $row ): bool {
-					$rowName = strtolower( trim( (string) ( $row['name'] ?? '' ) ) );
-					return $rowName !== '' && ! str_starts_with( $rowName, 'wordpress_' ) && ! str_starts_with( $rowName, 'wp-settings-' );
+					$row_name = strtolower( trim( (string) ( $row['name'] ?? '' ) ) );
+					return $row_name !== '' && ! str_starts_with( $row_name, 'wordpress_' ) && ! str_starts_with( $row_name, 'wp-settings-' );
 				}
 			)
 		);
@@ -770,18 +770,18 @@ final class Cookie_Table_Builder {
 		 * Filter generated cookie table rows.
 		 *
 		 * @param list<array<string, string>> $body
-		 * @param string $categoryId
-		 * @param string $langCode
+		 * @param string $category_id
+		 * @param string $lang_code
 		 */
-		$body = (array) apply_filters( 'tuedion_cookie_table_body', $body, $categoryId, $langCode );
+		$body = (array) apply_filters( 'tuedion_cookie_table_body', $body, $category_id, $lang_code );
 
 		// Re-enforce strict Architecture Rule #19 and Zero-Ghost after external filters
 		$body = array_values(
 			array_filter(
 				$body,
 				static function ( array $row ): bool {
-					$rowName = strtolower( trim( (string) ( $row['name'] ?? '' ) ) );
-					return $rowName !== '' && ! str_starts_with( $rowName, 'wordpress_' ) && ! str_starts_with( $rowName, 'wp-settings-' );
+					$row_name = strtolower( trim( (string) ( $row['name'] ?? '' ) ) );
+					return $row_name !== '' && ! str_starts_with( $row_name, 'wordpress_' ) && ! str_starts_with( $row_name, 'wp-settings-' );
 				}
 			)
 		);

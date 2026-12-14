@@ -48,14 +48,14 @@ final class Iframe_Enforcer {
 
 		// Exclude Elementor visual editor & preview
 		if ( class_exists( '\Elementor\Plugin' ) ) {
-			$elementorEditing = false;
+			$elementor_editing = false;
 			try {
-				$elementorEditing = \Elementor\Plugin::$instance->editor->is_edit_mode() || \Elementor\Plugin::$instance->preview->is_preview_mode();
+				$elementor_editing = \Elementor\Plugin::$instance->editor->is_edit_mode() || \Elementor\Plugin::$instance->preview->is_preview_mode();
 			} catch ( \Throwable ) {
 				// Ignore if Elementor internal classes aren't available
-				$elementorEditing = false;
+				$elementor_editing = false;
 			}
-			if ( $elementorEditing ) {
+			if ( $elementor_editing ) {
 				return false;
 			}
 		}
@@ -99,19 +99,19 @@ final class Iframe_Enforcer {
 	/**
 	 * Filter Gutenberg block output if it contains an iframe.
 	 *
-	 * @param string $blockContent
+	 * @param string $block_content
 	 * @return string
 	 */
-	public static function enforceBlockIframes( string $blockContent ): string {
-		if ( empty( $blockContent ) || ! str_contains( $blockContent, '<iframe' ) ) {
-			return $blockContent;
+	public static function enforceBlockIframes( string $block_content ): string {
+		if ( empty( $block_content ) || ! str_contains( $block_content, '<iframe' ) ) {
+			return $block_content;
 		}
 
 		if ( ! self::shouldEnforce() ) {
-			return $blockContent;
+			return $block_content;
 		}
 
-		return self::processIframes( $blockContent );
+		return self::processIframes( $block_content );
 	}
 
 	/**
@@ -169,8 +169,8 @@ final class Iframe_Enforcer {
 		}
 
 		// 3. Google Maps
-		$srcLower = strtolower( $src );
-		if ( str_contains( $srcLower, 'google.com/maps' ) || str_contains( $srcLower, 'maps.google.' ) || preg_match( '/google\.[a-z.]+\/maps/i', $srcLower ) ) {
+		$src_lower = strtolower( $src );
+		if ( str_contains( $src_lower, 'google.com/maps' ) || str_contains( $src_lower, 'maps.google.' ) || preg_match( '/google\.[a-z.]+\/maps/i', $src_lower ) ) {
 			return array(
 				'service'  => 'google-maps',
 				'id'       => $src,
@@ -206,47 +206,47 @@ final class Iframe_Enforcer {
 		return (string) preg_replace_callback(
 			$pattern,
 			static function ( array $matches ): string {
-				$fullTag       = $matches[0];
-				$attributesStr = $matches[1];
+				$full_tag       = $matches[0];
+				$attributes_str = $matches[1];
 
 				// 1. Check WP Rocket lazy-load attribute, data-src, then standard src
 				$src = '';
-				if ( preg_match( '/\bdata-lazy-src\s*=\s*(["\'])(.*?)\1/i', $attributesStr, $m ) ) {
+				if ( preg_match( '/\bdata-lazy-src\s*=\s*(["\'])(.*?)\1/i', $attributes_str, $m ) ) {
 					$src = html_entity_decode( trim( $m[2] ) );
 				}
 				if ( $src === '' || str_starts_with( $src, 'data:' ) || str_starts_with( $src, 'about:' ) ) {
-					if ( preg_match( '/\bdata-src\s*=\s*(["\'])(.*?)\1/i', $attributesStr, $m ) ) {
+					if ( preg_match( '/\bdata-src\s*=\s*(["\'])(.*?)\1/i', $attributes_str, $m ) ) {
 						$src = html_entity_decode( trim( $m[2] ) );
 					}
 				}
 				if ( $src === '' || str_starts_with( $src, 'data:' ) || str_starts_with( $src, 'about:' ) ) {
-					if ( preg_match( '/\bsrc\s*=\s*(["\'])(.*?)\1/i', $attributesStr, $m ) ) {
+					if ( preg_match( '/\bsrc\s*=\s*(["\'])(.*?)\1/i', $attributes_str, $m ) ) {
 						$src = html_entity_decode( trim( $m[2] ) );
 					}
 				}
 
 				if ( $src === '' || str_starts_with( $src, 'about:' ) || str_starts_with( $src, 'data:' ) ) {
-					return $fullTag;
+					return $full_tag;
 				}
 
 				// Check if iframe is already managed
-				if ( str_contains( $attributesStr, 'data-service=' ) || str_contains( $attributesStr, 'tdcc-managed' ) ) {
-					return $fullTag;
+				if ( str_contains( $attributes_str, 'data-service=' ) || str_contains( $attributes_str, 'tdcc-managed' ) ) {
+					return $full_tag;
 				}
 
 				$parsed = self::parseEmbedSource( $src );
 				if ( $parsed === null ) {
-					return $fullTag;
+					return $full_tag;
 				}
 
-				$serviceId = $parsed['service'];
+				$service_id = $parsed['service'];
 				$id        = $parsed['id'];
 				$params    = $parsed['params'];
 				$category  = $parsed['category'];
 
-				Profiler::recordIframe( $src, $category, $serviceId );
+				Profiler::recordIframe( $src, $category, $service_id );
 
-				return self::renderPlaceholderWrapper( $attributesStr, $serviceId, $id, $params, $src );
+				return self::renderPlaceholderWrapper( $attributes_str, $service_id, $id, $params, $src );
 			},
 			$html
 		);
@@ -264,16 +264,16 @@ final class Iframe_Enforcer {
 	}
 
 	private static function renderPlaceholderWrapper(
-		string $attributesStr,
-		string $serviceId,
+		string $attributes_str,
+		string $service_id,
 		string $id,
 		string $params,
-		string $originalSrc
+		string $original_src
 	): string {
 		// Extract existing class attribute and sanitize lazyload classes
 		$classes = array( 'tdcc-managed' );
-		if ( preg_match( '/\bclass\s*=\s*(["\'])(.*?)\1/i', $attributesStr, $classMatch ) ) {
-			$existing = explode( ' ', trim( $classMatch[2] ) );
+		if ( preg_match( '/\bclass\s*=\s*(["\'])(.*?)\1/i', $attributes_str, $class_match ) ) {
+			$existing = explode( ' ', trim( $class_match[2] ) );
 			foreach ( $existing as $cls ) {
 				$cls = trim( $cls );
 				// Strip WP Rocket and other lazyloader flags from the container
@@ -282,55 +282,55 @@ final class Iframe_Enforcer {
 				}
 			}
 		}
-		$classAttr = esc_attr( implode( ' ', array_unique( $classes ) ) );
+		$class_attr = esc_attr( implode( ' ', array_unique( $classes ) ) );
 
 		// Extract style if present, or preserve explicit height from iframe attributes
-		$styleAttr = '';
-		if ( preg_match( '/\bstyle\s*=\s*(["\'])(.*?)\1/i', $attributesStr, $styleMatch ) ) {
-			$styleAttr = sprintf( ' style="%s"', esc_attr( trim( $styleMatch[2] ) ) );
-		} elseif ( preg_match( '/\bheight\s*=\s*(["\'])(.*?)\1/i', $attributesStr, $heightMatch ) ) {
-			$hVal = trim( $heightMatch[2] );
-			if ( is_numeric( $hVal ) ) {
-				$hVal .= 'px';
+		$style_attr = '';
+		if ( preg_match( '/\bstyle\s*=\s*(["\'])(.*?)\1/i', $attributes_str, $style_match ) ) {
+			$style_attr = sprintf( ' style="%s"', esc_attr( trim( $style_match[2] ) ) );
+		} elseif ( preg_match( '/\bheight\s*=\s*(["\'])(.*?)\1/i', $attributes_str, $height_match ) ) {
+			$h_val = trim( $height_match[2] );
+			if ( is_numeric( $h_val ) ) {
+				$h_val .= 'px';
 			}
-			$styleAttr = sprintf( ' style="min-height: %s;"', esc_attr( $hVal ) );
+			$style_attr = sprintf( ' style="min-height: %s;"', esc_attr( $h_val ) );
 		}
 
 		// Thumbnail: only for YouTube and only when the site owner turned it on (advanced.video_thumbnails).
 		// The image comes from i.ytimg.com before consent, so the visitor's IP address reaches Google.
-		$thumbnailAttr = '';
-		if ( $serviceId === 'youtube' && ! empty( $id ) && self::videoThumbnailsEnabled() ) {
-			$thumbnailAttr = sprintf( ' data-thumbnail="https://i.ytimg.com/vi/%s/hqdefault.jpg"', esc_attr( $id ) );
+		$thumbnail_attr = '';
+		if ( $service_id === 'youtube' && ! empty( $id ) && self::videoThumbnailsEnabled() ) {
+			$thumbnail_attr = sprintf( ' data-thumbnail="https://i.ytimg.com/vi/%s/hqdefault.jpg"', esc_attr( $id ) );
 		}
 
 		// Extract or default title if present
-		$titleAttr = '';
-		if ( preg_match( '/\btitle\s*=\s*(["\'])(.*?)\1/i', $attributesStr, $titleMatch ) ) {
-			$titleAttr = sprintf( ' data-title="%s"', esc_attr( trim( $titleMatch[2] ) ) );
-		} elseif ( $serviceId === 'youtube' ) {
-				$titleAttr = ' data-title="YouTube"';
-		} elseif ( $serviceId === 'vimeo' ) {
-			$titleAttr = ' data-title="Vimeo"';
-		} elseif ( $serviceId === 'google-maps' ) {
-			$titleAttr = ' data-title="Google Maps"';
+		$title_attr = '';
+		if ( preg_match( '/\btitle\s*=\s*(["\'])(.*?)\1/i', $attributes_str, $title_match ) ) {
+			$title_attr = sprintf( ' data-title="%s"', esc_attr( trim( $title_match[2] ) ) );
+		} elseif ( $service_id === 'youtube' ) {
+				$title_attr = ' data-title="YouTube"';
+		} elseif ( $service_id === 'vimeo' ) {
+			$title_attr = ' data-title="Vimeo"';
+		} elseif ( $service_id === 'google-maps' ) {
+			$title_attr = ' data-title="Google Maps"';
 		}
 
-		$paramsAttr = '';
+		$params_attr = '';
 		if ( $params !== '' ) {
-			$paramsAttr = sprintf( ' data-params="%s"', esc_attr( $params ) );
+			$params_attr = sprintf( ' data-params="%s"', esc_attr( $params ) );
 		}
 
 		// Output standard Orest Bida iframemanager div element
 		return sprintf(
 			'<div class="%s" data-service="%s" data-id="%s"%s%s%s%s data-autoscale data-no-lazy="1" data-original-src="%s"></div>',
-			$classAttr,
-			esc_attr( $serviceId ),
+			$class_attr,
+			esc_attr( $service_id ),
 			esc_attr( $id ),
-			$thumbnailAttr,
-			$paramsAttr,
-			$titleAttr,
-			$styleAttr,
-			esc_url( $originalSrc )
+			$thumbnail_attr,
+			$params_attr,
+			$title_attr,
+			$style_attr,
+			esc_url( $original_src )
 		);
 	}
 }
