@@ -8,6 +8,7 @@ desktop.ini
 .idea/
 *.sublime-project
 *.sublime-workspace
+.claude/
 
 # Log files
 *.log
@@ -19,10 +20,20 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
+# Composer dependencies (PHPCS tooling); the plugin itself has no Composer runtime code
+/vendor/
+
+# Local WordPress environment overrides
+/.wp-env.override.json
+
+# Release zips built with "npm run zip"
+/tuedion-cookie*.zip
+
 # Backup & temporary files
 *.bak
 *.tmp
 *~
 
-# Forum & Marketing materials
+# Private correspondence and marketing material (never commit or ship)
+/email.txt
 R10/

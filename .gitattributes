@@ -3,9 +3,17 @@
 # release zip and PHPCS (Generic.Files.LineEndings) sees LF on Windows too.
 * text=auto eol=lf
 
-# WordPress.org release export-ignore rules
+# WordPress.org release zip (git archive): leave out development files only.
+# THIRD-PARTY-NOTICES.md, LICENSE and the vendor LICENSE files must stay in the zip.
+# Paths start with "/" so that they match only at the repository root
+# (for example "/vendor" must not match assets/vendor).
 .git* export-ignore
-package.json export-ignore
-package-lock.json export-ignore
-scripts/ export-ignore
-*.md export-ignore
+/README.md export-ignore
+/package.json export-ignore
+/package-lock.json export-ignore
+/scripts export-ignore
+/composer.json export-ignore
+/composer.lock export-ignore
+/phpcs.xml.dist export-ignore
+/.wp-env.json export-ignore
+/.wp-env.override.json export-ignore

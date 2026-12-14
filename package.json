@@ -14,7 +14,8 @@
     "build": "node scripts/build-bundle.js",
     "bundle": "node scripts/build-bundle.js",
     "check:bundle": "node scripts/build-bundle.js --check",
-    "start": "node scripts/build-bundle.js --watch"
+    "start": "node scripts/build-bundle.js --watch",
+    "zip": "npm run check:bundle && git archive --format=zip --prefix=tuedion-cookie/ -o tuedion-cookie.zip HEAD"
   },
   "devDependencies": {
     "esbuild": "0.28.2"

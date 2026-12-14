@@ -19,6 +19,7 @@ Built natively on top of Orest Bida’s high-performance [vanilla-cookieconsent]
 - [Why Tuedion Cookie?](#-why-tuedion-cookie)
 - [Supported Ecosystem & Compatibility](#-supported-ecosystem--compatibility)
 - [Architecture & Directory Structure](#-architecture--directory-structure)
+- [Building the Bundles and the Release Zip](#-building-the-bundles-and-the-release-zip)
 - [Installation & Quick Start](#-installation--quick-start)
 - [Developer API & Hooks](#-developer-api--hooks)
 - [Changelog](#-changelog)
@@ -124,6 +125,23 @@ tuedion-cookie/
 ├── README.md              # GitHub documentation
 └── tuedion-cookie.php     # Main entrypoint
 ```
+
+---
+
+## 🧱 Building the Bundles and the Release Zip
+
+Requirements: Node.js 18 or later and Git.
+
+```sh
+npm install            # installs esbuild (the only dev dependency)
+npm run build          # rebuilds assets/public/js/tuedion-cookie.bundle.min.js and assets/public/css/tuedion-cookie.bundle.min.css
+npm run check:bundle   # fails if the committed bundles differ from a fresh build
+npm run zip            # writes tuedion-cookie.zip from the last commit (HEAD)
+```
+
+- The bundles contain the CookieConsent and IframeManager release files from `assets/vendor/` byte for byte, plus the minified plugin files from `assets/public/`.
+- `npm run zip` uses `git archive`, so only committed files enter the zip. `.gitattributes` (`export-ignore`) leaves out development files: `README.md`, `package*.json`, `scripts/`, Composer and PHPCS files, and `.git*`. `THIRD-PARTY-NOTICES.md` and every `LICENSE` file stay in the zip.
+- The zip has a top-level `tuedion-cookie/` folder, as the WordPress.org plugin uploader expects.
 
 ---
 
