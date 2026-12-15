@@ -55,9 +55,6 @@ final class WooCommerce_Adapter {
 
 		// Always add essential cookies to the necessary category manifest.
 		add_filter( 'tuedion_cookie_public_config', array( self::class, 'inject_essential_cookies' ), 10, 1 );
-
-		// Exclude WooCommerce AJAX endpoints from any script deferral/delays.
-		add_filter( 'tuedion_cookie_cache_exclusions', array( self::class, 'add_woo_commerce_exclusions' ) );
 	}
 
 	/**
@@ -106,30 +103,5 @@ final class WooCommerce_Adapter {
 		}
 
 		return $config;
-	}
-
-	/**
-	 * Add WooCommerce AJAX fragments and checkout endpoints to cache exclusions.
-	 *
-	 * @param string[] $exclusions Cache exclusion patterns.
-	 * @return list<string>
-	 */
-	public static function add_woo_commerce_exclusions( array $exclusions ): array {
-		$wc_exclusions = array(
-			'wc-ajax=get_refreshed_fragments',
-			'wc-ajax=update_order_review',
-			'wc-ajax=checkout',
-			'woocommerce_params',
-			'wc_checkout_params',
-			'wc_cart_fragments_params',
-		);
-
-		foreach ( $wc_exclusions as $item ) {
-			if ( ! in_array( $item, $exclusions, true ) ) {
-				$exclusions[] = $item;
-			}
-		}
-
-		return $exclusions;
 	}
 }

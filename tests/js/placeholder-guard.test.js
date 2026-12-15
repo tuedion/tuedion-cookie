@@ -44,6 +44,9 @@ class FakeElement {
 	getAttributeNames() {
 		return [...this.attributes.keys()];
 	}
+	closest() {
+		return this.parent || null;
+	}
 }
 
 function load() {
@@ -106,7 +109,7 @@ test('Maps data-id: only http(s) Google hosts with a /maps path pass', () => {
 	];
 	for (const url of ok) {
 		assert.notEqual(
-			guard.normalizeId('google-maps', url, BASE_URL),
+			guard.embedUrl('google-maps', url, BASE_URL),
 			null,
 			url
 		);
@@ -125,13 +128,13 @@ test('Maps data-id: only http(s) Google hosts with a /maps path pass', () => {
 	];
 	for (const url of bad) {
 		assert.equal(
-			guard.normalizeId('google-maps', url, BASE_URL),
+			guard.embedUrl('google-maps', url, BASE_URL),
 			null,
 			url
 		);
 	}
 	// Angle brackets and quotes in the query are percent-encoded.
-	const encoded = guard.normalizeId(
+	const encoded = guard.embedUrl(
 		'google-maps',
 		'https://www.google.com/maps?q=<img src=x>"',
 		BASE_URL
@@ -139,7 +142,7 @@ test('Maps data-id: only http(s) Google hosts with a /maps path pass', () => {
 	assert.equal(/[<>"]/.test(encoded), false);
 	// An http URL is upgraded to https.
 	assert.equal(
-		guard.normalizeId(
+		guard.embedUrl(
 			'google-maps',
 			'http://maps.google.com/maps?q=Izmir',
 			BASE_URL
@@ -171,20 +174,22 @@ test('data-iframe-*: every such attribute is removed, others stay', () => {
 test('data-thumbnail: only i.ytimg.com for the same video, and only when thumbnails are on', () => {
 	const guard = load();
 	const own = 'https://i.ytimg.com/vi/' + VIDEO_ID + '/hqdefault.jpg';
+	// With thumbnails on, the image of the video replaces another one.
 	const cases = [
-		[{ thumbnails: true }, own, true],
-		[{ thumbnails: false }, own, false],
+		[{ thumbnails: true }, own, own],
+		[{ thumbnails: false }, own, null],
 		[
 			{ thumbnails: true },
 			'http://localhost:8895/?tdcc-thumb-probe=1',
-			false,
+			own,
 		],
 		[
 			{ thumbnails: true },
 			'https://i.ytimg.com/vi/AAAAAAAAAAA/hqdefault.jpg',
-			false,
+			own,
 		],
-		[{ thumbnails: true }, own + "') ; background:url('x", false],
+		[{ thumbnails: true }, own + "') ; background:url('x", own],
+		[{ thumbnails: false }, 'https://other.test/x.jpg', null],
 	];
 	for (const [opts, value, kept] of cases) {
 		const el = new FakeElement({
@@ -193,7 +198,7 @@ test('data-thumbnail: only i.ytimg.com for the same video, and only when thumbna
 			'data-thumbnail': value,
 		});
 		guard.guard(el, { ...opts, baseUrl: BASE_URL });
-		assert.equal(el.hasAttribute('data-thumbnail'), kept, value);
+		assert.equal(el.getAttribute('data-thumbnail'), kept, value);
 	}
 	const vimeo = new FakeElement({
 		'data-service': 'vimeo',
@@ -206,11 +211,34 @@ test('data-thumbnail: only i.ytimg.com for the same video, and only when thumbna
 
 test('video IDs: YouTube needs 11 ID characters, Vimeo needs digits', () => {
 	const guard = load();
-	assert.equal(guard.normalizeId('youtube', VIDEO_ID), VIDEO_ID);
-	assert.equal(guard.normalizeId('youtube', 'x" onload="1'), null);
-	assert.equal(guard.normalizeId('youtube', VIDEO_ID + '?a=1'), null);
-	assert.equal(guard.normalizeId('vimeo', '1084537'), '1084537');
-	assert.equal(guard.normalizeId('vimeo', '1084537/abc'), null);
+	const youtube = 'https://www.youtube.com/embed/' + VIDEO_ID;
+	const noCookie = 'https://www.youtube-nocookie.com/embed/' + VIDEO_ID;
+	const cases = [
+		['youtube', VIDEO_ID, youtube],
+		['youtube', youtube, youtube],
+		['youtube', noCookie, noCookie],
+		['youtube', 'x" onload="1', null],
+		['youtube', VIDEO_ID + '?a=1', null],
+		['youtube', youtube + '?autoplay=1', null],
+		['youtube', 'https://www.youtube.com.evil.test/embed/' + VIDEO_ID, null],
+		['youtube', 'javascript:1//' + youtube, null],
+		['vimeo', '1084537', 'https://player.vimeo.com/video/1084537'],
+		[
+			'vimeo',
+			'https://vimeo.com/showcase/5/embed',
+			'https://vimeo.com/showcase/5/embed',
+		],
+		[
+			'vimeo',
+			'https://vimeo.com/event/5/embed/a1',
+			'https://vimeo.com/event/5/embed/a1',
+		],
+		['vimeo', 'https://vimeo.com/log_in', null],
+		['vimeo', '1084537/abc', null],
+	];
+	for (const [service, id, expected] of cases) {
+		assert.equal(guard.embedUrl(service, id, BASE_URL), expected, id);
+	}
 	const el = new FakeElement({
 		'data-service': 'youtube',
 		'data-id': '../x',
@@ -286,7 +314,7 @@ test('data-params: only documented player parameters stay', () => {
 test('Google Maps: fixed domain list, the same in PHP and JS', () => {
 	const guard = load();
 	const id = (url, domains) =>
-		guard.normalizeId('google-maps', url, BASE_URL, domains);
+		guard.embedUrl('google-maps', url, BASE_URL, domains);
 	const php = fs.readFileSync(
 		path.join(
 			__dirname,
@@ -319,4 +347,71 @@ test('Google Maps: fixed domain list, the same in PHP and JS', () => {
 		id('https://maps.proxy.test/maps', ['proxy.test']),
 		'https://maps.proxy.test/maps'
 	);
+});
+
+test('other services: only an address on one of their hosts passes', () => {
+	const guard = load();
+	const embeds = { spotify: { label: 'Spotify', hosts: ['open.spotify.com'] } };
+	const address = (value, service = 'spotify') =>
+		guard.embedUrl(service, value, BASE_URL, undefined, embeds);
+	const track = 'https://open.spotify.com/embed/track/1?theme=0';
+	assert.equal(address(track), track);
+	assert.equal(address('http:' + track.slice(6)), track);
+	assert.equal(address(track.slice(6)), track);
+	assert.equal(
+		address('https://a.open.spotify.com/x'),
+		'https://a.open.spotify.com/x'
+	);
+	for (const bad of [
+		'https://notopen.spotify.com/x',
+		'https://open.spotify.com.evil.test/x',
+		'https://user@open.spotify.com/x',
+		'javascript:alert(1)',
+		'data:text/html,x',
+		'/embed/track/1',
+		'',
+	]) {
+		assert.equal(address(bad), null, bad);
+	}
+	assert.equal(address(track, 'unknown'), null);
+	assert.equal(address(track, 'toString'), null);
+
+	const el = new FakeElement({
+		'data-service': 'spotify',
+		'data-id': track,
+		'data-params': 'autoplay=1',
+		'data-iframe-srcdoc': 'x',
+		'data-thumbnail': 'https://i.scdn.co/1.jpg',
+	});
+	assert.equal(guard.guard(el, { ...OPTIONS, embeds }), true);
+	assert.deepEqual(el.getAttributeNames(), ['data-service', 'data-id']);
+	// Without the list from the server, the element is not an embed.
+	assert.equal(guard.guard(el, OPTIONS), false);
+	assert.equal(el.getAttribute('data-service'), 'spotify');
+});
+
+test('a placeholder in a label loses its role', () => {
+	const guard = load();
+	const el = new FakeElement({
+		'data-service': 'youtube',
+		'data-id': VIDEO_ID,
+	});
+	el.parent = {};
+	assert.equal(guard.guard(el, OPTIONS), false);
+	assert.equal(el.hasAttribute('data-service'), false);
+});
+
+test('a second run changes nothing', () => {
+	const guard = load();
+	const el = new FakeElement({
+		'data-service': 'youtube',
+		'data-id': VIDEO_ID,
+		'data-params': 'channel=UC1&clip=a&clipt=b&si=x',
+	});
+	const opts = { thumbnails: true, baseUrl: BASE_URL };
+	guard.guard(el, opts);
+	const once = [...el.attributes];
+	assert.equal(el.getAttribute('data-params'), 'channel=UC1&clip=a&clipt=b');
+	assert.equal(guard.guard(el, opts), true);
+	assert.deepEqual([...el.attributes], once);
 });

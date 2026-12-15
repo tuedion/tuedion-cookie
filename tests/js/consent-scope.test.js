@@ -364,6 +364,48 @@ for (const [label, file] of [
 		assert.notEqual(loaded.scope.read('cc_cookie', 1), null);
 	});
 
+	test(label + ': an optional embed neither opens nor closes its category', () => {
+		const { scope, window } = load(file);
+		window.tuedionCookieConfig = { embeds: { 'own-player': {} } };
+		const defs = scope.withEmbedServices({
+			...DEFINED,
+			marketing: ['facebook-pixel', 'spotify', 'own-player'],
+		});
+		const consent = (services) => ({
+			categories: ['necessary', 'marketing'],
+			services: { marketing: services },
+		});
+		// "Accept all" on a page without the optional embeds.
+		const all = ['facebook-pixel', 'google-maps', 'youtube', 'vimeo'];
+		assert.equal(
+			scope.allowsCategoryScripts(consent(all), 'marketing', defs),
+			true
+		);
+		assert.equal(
+			scope.allowsCategoryScripts(
+				consent(['spotify', 'own-player', 'youtube']),
+				'marketing',
+				defs
+			),
+			false
+		);
+		for (const embed of ['spotify', 'own-player']) {
+			assert.equal(
+				scope.categoryGrantsSignals(consent([embed]), 'marketing', defs),
+				false,
+				embed
+			);
+		}
+		assert.equal(
+			scope.categoryGrantsSignals(
+				consent(['facebook-pixel']),
+				'marketing',
+				defs
+			),
+			true
+		);
+	});
+
 	test(label + ': withEmbedServices() does not change its input', () => {
 		const { scope } = load(file);
 		const input = { marketing: ['facebook-pixel'] };

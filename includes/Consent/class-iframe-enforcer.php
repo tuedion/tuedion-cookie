@@ -11,6 +11,7 @@ namespace Tuedion\CookieConsent\Consent;
 
 use Tuedion\CookieConsent\Diagnostics\Profiler;
 use Tuedion\CookieConsent\Integrations\Recipe_Registry;
+use Tuedion\CookieConsent\Integrations\Service_Registry;
 use Tuedion\CookieConsent\Settings\Repository;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -147,50 +148,33 @@ final class Iframe_Enforcer {
 	}
 
 	/**
-	 * Parse embed source into service, id, and extra query params.
+	 * Parse embed source into service, id, and extra query params. The same rules as parseEmbedSource() in
+	 * assets/public/js/bootstrap.js. The id is a video ID or the address of the embed without its query.
 	 *
 	 * @param string $src Iframe src URL.
 	 * @return array{service: string, id: string, params: string, category: string}|null
 	 */
 	public static function parse_embed_source( string $src ): ?array {
-		$src = trim( $src );
-		if ( '' === $src || str_starts_with( $src, 'about:' ) || str_starts_with( $src, 'data:' ) ) {
+		$src = self::normalize_address( $src );
+		if ( '' === $src ) {
 			return null;
 		}
 
-		// 1. YouTube
-		if ( preg_match( '/(?:youtube(?:-nocookie)?\.com\/(?:embed\/|watch\?v=|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i', $src, $m ) ) {
-			$id     = $m[1];
-			$params = '';
-			$query  = wp_parse_url( $src, PHP_URL_QUERY );
-			if ( ! empty( $query ) ) {
-				$params = (string) $query;
-			}
-			return array(
-				'service'  => 'youtube',
-				'id'       => $id,
-				'params'   => $params,
-				'category' => 'marketing',
-			);
+		$parts = wp_parse_url( $src );
+		$parts = is_array( $parts ) ? $parts : array();
+		$host  = (string) preg_replace( '/^(?:www|m)\./', '', strtolower( (string) ( $parts['host'] ?? '' ) ) );
+		$path  = (string) ( $parts['path'] ?? '' );
+		$query = (string) ( $parts['query'] ?? '' );
+
+		// 1. YouTube and Vimeo.
+		$video = self::parse_youtube( $host, $path, $query ) ?? self::parse_vimeo( $host, $path, $query );
+		if ( null !== $video ) {
+			return $video + array( 'category' => 'marketing' );
 		}
 
-		// 2. Vimeo
-		if ( preg_match( '/(?:player\.)?vimeo\.com\/(?:video\/)?([0-9]+)/i', $src, $m ) ) {
-			$id    = $m[1];
-			$query = wp_parse_url( $src, PHP_URL_QUERY ) ?? '';
-			return array(
-				'service'  => 'vimeo',
-				'id'       => $id,
-				'params'   => (string) $query,
-				'category' => 'marketing',
-			);
-		}
-
-		// 3. Google Maps. The URL becomes the iframe src, so only an http(s) URL on a Google host counts.
-		// Another URL goes on to the fallback below; placeholder-guard.js stops a placeholder with a bad URL.
-		$src_lower = strtolower( $src );
-		$maps_like = str_contains( $src_lower, 'google.com/maps' ) || str_contains( $src_lower, 'maps.google.' ) || preg_match( '/google\.[a-z.]+\/maps/i', $src_lower );
-		if ( $maps_like && self::is_google_maps_url( $src ) ) {
+		// 2. Google Maps. The URL becomes the iframe src, so only an http(s) URL on a Google host counts.
+		// placeholder-guard.js stops a placeholder with a bad URL.
+		if ( self::is_google_maps_url( $src ) ) {
 			return array(
 				'service'  => 'google-maps',
 				'id'       => $src,
@@ -199,14 +183,14 @@ final class Iframe_Enforcer {
 			);
 		}
 
-		// 4. Fallback check with Recipe_Registry
+		// 3. The other services of the catalogue and of this site.
 		$recipe = Recipe_Registry::find_recipe_for_iframe( $src );
-		if ( null !== $recipe ) {
+		if ( null !== $recipe && 'necessary' !== $recipe['category'] ) {
 			return array(
-				'service'  => $recipe['id'] ?? 'external-media',
+				'service'  => (string) $recipe['id'],
 				'id'       => $src,
 				'params'   => '',
-				'category' => $recipe['category'] ?? 'marketing',
+				'category' => (string) $recipe['category'],
 			);
 		}
 
@@ -214,8 +198,107 @@ final class Iframe_Enforcer {
 	}
 
 	/**
+	 * The address as a browser reads it: without control characters, with "/" for "\", and with a scheme.
+	 *
+	 * @param string $src Address from the page.
+	 * @return string Empty for an address that loads nothing from another site, such as about:blank.
+	 */
+	private static function normalize_address( string $src ): string {
+		$src = trim( (string) preg_replace( '/[\x00-\x1F]+/', '', $src ) );
+		if ( 1 === preg_match( '~^(https?):[/\\\\]*(.*)$~is', $src, $match ) || 1 === preg_match( '~^()[/\\\\]{2,}(.*)$~s', $src, $match ) ) {
+			return ( '' === $match[1] ? 'https' : strtolower( $match[1] ) ) . '://' . strtr( $match[2], '\\', '/' );
+		}
+		return '';
+	}
+
+	/**
+	 * Recognize a YouTube embed.
+	 *
+	 * @param string $host  Host in lower case, without www. and m.
+	 * @param string $path  Path of the address.
+	 * @param string $query Query string of the address.
+	 * @return array{service: string, id: string, params: string}|null
+	 */
+	private static function parse_youtube( string $host, string $path, string $query ): ?array {
+		$is_youtube = 'youtube.com' === $host || 'youtube-nocookie.com' === $host;
+		parse_str( $query, $arguments );
+		if ( $is_youtube && 1 === preg_match( '~^/(?:embed|v|shorts|live)/([A-Za-z0-9_-]{11})~', $path, $match ) ) {
+			$id = $match[1];
+		} elseif ( $is_youtube && '/watch' === $path && is_string( $arguments['v'] ?? null ) && 1 === preg_match( '~^[A-Za-z0-9_-]{11}~', $arguments['v'], $match ) ) {
+			$id = $match[0];
+		} elseif ( $is_youtube && '/embed' === rtrim( $path, '/' ) && '' !== $query ) {
+			// A playlist without a first video.
+			$id = 'videoseries';
+		} elseif ( 'youtu.be' === $host && 1 === preg_match( '~^/([A-Za-z0-9_-]{11})~', $path, $match ) ) {
+			$id = $match[1];
+		} else {
+			return null;
+		}
+		return array(
+			'service' => 'youtube',
+			'id'      => 'youtube-nocookie.com' === $host ? 'https://www.youtube-nocookie.com/embed/' . $id : $id,
+			'params'  => $query,
+		);
+	}
+
+	/**
+	 * Recognize a Vimeo embed.
+	 *
+	 * @param string $host  Host in lower case, without www. and m.
+	 * @param string $path  Path of the address.
+	 * @param string $query Query string of the address.
+	 * @return array{service: string, id: string, params: string}|null
+	 */
+	private static function parse_vimeo( string $host, string $path, string $query ): ?array {
+		if ( 'vimeo.com' !== $host && 'player.vimeo.com' !== $host ) {
+			return null;
+		}
+		if ( 1 === preg_match( '~^/(?:video/)?([0-9]+)(?:/([0-9a-f]+))?~', $path, $match ) ) {
+			// The address of a private video can hold its key in the path. The player needs it as "h".
+			$key = isset( $match[2] ) && ! str_contains( '&' . $query, '&h=' ) ? 'h=' . $match[2] : '';
+			return array(
+				'service' => 'vimeo',
+				'id'      => $match[1],
+				'params'  => trim( $key . '&' . $query, '&' ),
+			);
+		}
+		if ( 'vimeo.com' === $host && 1 === preg_match( '~^/(?:(?:showcase|album)/[0-9]+/embed2?|event/[0-9]+/embed(?:/[0-9a-f]+)?(?:/interaction)?)/?$~', $path ) ) {
+			return array(
+				'service' => 'vimeo',
+				'id'      => 'https://vimeo.com' . rtrim( $path, '/' ),
+				'params'  => $query,
+			);
+		}
+		return null;
+	}
+
+	/**
+	 * The services with iframes, other than YouTube, Vimeo and Google Maps, for bootstrap.js.
+	 *
+	 * @return array<string, array{label: string, hosts: list<string>, category: string}> By service ID.
+	 */
+	public static function get_other_embeds(): array {
+		$embeds = array();
+		foreach ( Service_Registry::get_all() as $id => $service ) {
+			if ( in_array( $id, array( 'youtube', 'vimeo', 'google-maps' ), true ) || ( 'iframe' !== $service->type && array() === $service->iframe_patterns ) ) {
+				continue;
+			}
+			// Like YouTube, an embed belongs to "marketing" until the site owner gives it another category.
+			$category = Recipe_Registry::resolve_service_category( $id, isset( Service_Registry::get_catalogue()[ $id ] ) ? 'marketing' : $service->category );
+			if ( 'necessary' !== $category ) {
+				$embeds[ $id ] = array(
+					'label'    => $service->name,
+					'hosts'    => array_values( $service->domains ),
+					'category' => $category,
+				);
+			}
+		}
+		return $embeds;
+	}
+
+	/**
 	 * Whether the URL is an http(s) Google Maps URL: a Google domain, with or without www. or maps., and the
-	 * path /maps or a path below it. The same rule as normalizeMapUrl() in assets/public/js/placeholder-guard.js.
+	 * path /maps or a path below it. On maps.google.com the address can also have no path. The same rule as normalizeMapUrl() in assets/public/js/placeholder-guard.js.
 	 *
 	 * @param string $url Embed URL.
 	 */
@@ -232,11 +315,13 @@ final class Iframe_Enforcer {
 		if ( 'https' !== $scheme && 'http' !== $scheme ) {
 			return false;
 		}
-		$host = (string) preg_replace( '/^(?:www|maps)\./', '', strtolower( (string) $parts['host'] ) );
-		if ( ! in_array( $host, self::get_maps_domains(), true ) ) {
+		$host   = strtolower( (string) $parts['host'] );
+		$domain = (string) preg_replace( '/^(?:www|maps)\./', '', $host );
+		if ( ! in_array( $domain, self::get_maps_domains(), true ) ) {
 			return false;
 		}
-		return 1 === preg_match( '#^/maps(?:/|$)#', (string) ( $parts['path'] ?? '' ) );
+		$path = (string) ( $parts['path'] ?? '' );
+		return 1 === preg_match( '#^/maps(?:/|$)#', $path ) || ( str_starts_with( $host, 'maps.' ) && '' === trim( $path, '/' ) );
 	}
 
 	/**
@@ -291,15 +376,9 @@ final class Iframe_Enforcer {
 			if ( null === $placeholder ) {
 				continue;
 			}
-			[ $start, $size ] = $tags->get_span();
+			[ $start, $size ] = $tags->take_element( $length );
 			$output          .= substr( $html, $done, $start - $done ) . $placeholder;
 			$done             = $start + $size;
-			if ( $done > $length ) {
-				// No closing tag, for example <iframe src="..." />: replace the opening tag and keep the rest.
-				$opening = '~\G<iframe(?:[^>=]|=\s*+(?:"[^"]*+"|\'[^\']*+\'|(?!["\'])))*+>~i';
-				$end     = preg_match( $opening, $html, $match, 0, $start ) ? $start + strlen( $match[0] ) : (int) strpos( $html, '>', $start ) + 1;
-				return $output . self::process_iframes( substr( $html, $end ) );
-			}
 		}
 		return $output . substr( $html, $done );
 	}
@@ -379,25 +458,27 @@ final class Iframe_Enforcer {
 		// Thumbnail: only for YouTube and only when the site owner turned it on (advanced.video_thumbnails).
 		// The image comes from i.ytimg.com before consent, so the visitor's IP address reaches Google.
 		$thumbnail_attr = '';
-		if ( 'youtube' === $service_id && ! empty( $id ) && self::video_thumbnails_enabled() ) {
-			$thumbnail_attr = sprintf( ' data-thumbnail="https://i.ytimg.com/vi/%s/hqdefault.jpg"', esc_attr( $id ) );
+		if ( 'youtube' === $service_id && self::video_thumbnails_enabled() ) {
+			$video_id = basename( $id );
+			// A playlist and a live stream have no cover image.
+			if ( ! in_array( $video_id, array( 'videoseries', 'live_stream' ), true ) ) {
+				$thumbnail_attr = sprintf( ' data-thumbnail="https://i.ytimg.com/vi/%s/hqdefault.jpg"', esc_attr( $video_id ) );
+			}
 		}
 
-		// Extract or default title if present.
-		$title_attr = '';
 		// The iframe manager inserts data-title as HTML. The HTML API has decoded the entities once.
 		// Encode every "&" again (esc_attr() keeps an existing entity), so the browser gives back
 		// exactly this text and a text such as "&lt;img" stays text.
+		$titles     = array(
+			'youtube'     => 'YouTube',
+			'vimeo'       => 'Vimeo',
+			'google-maps' => 'Google Maps',
+		);
 		$title_text = trim( wp_strip_all_tags( $attributes['title'] ) );
-		if ( '' !== $title_text ) {
-			$title_attr = sprintf( ' data-title="%s"', htmlspecialchars( $title_text, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8', true ) );
-		} elseif ( 'youtube' === $service_id ) {
-			$title_attr = ' data-title="YouTube"';
-		} elseif ( 'vimeo' === $service_id ) {
-			$title_attr = ' data-title="Vimeo"';
-		} elseif ( 'google-maps' === $service_id ) {
-			$title_attr = ' data-title="Google Maps"';
+		if ( '' === $title_text ) {
+			$title_text = $titles[ $service_id ] ?? (string) Service_Registry::get( $service_id )?->name;
 		}
+		$title_attr = '' === $title_text ? '' : sprintf( ' data-title="%s"', htmlspecialchars( $title_text, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8', true ) );
 
 		$params_attr = '';
 		if ( '' !== $params ) {

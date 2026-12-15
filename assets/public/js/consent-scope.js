@@ -30,6 +30,11 @@
 	const EMBED_SERVICES = ['google-maps', 'youtube', 'vimeo'];
 
 	/**
+	 * Content embeds that bootstrap.js adds only on a page with such an embed.
+	 */
+	const OPTIONAL_EMBED_SERVICES = ['openstreetmap', 'spotify', 'soundcloud'];
+
+	/**
 	 * The Google Consent Mode signals for advertising. Consent for another
 	 * advertiser (for example the Meta Pixel) does not grant them.
 	 */
@@ -60,6 +65,31 @@
 	 */
 	function has(list, value) {
 		return toList(list).indexOf(value) !== -1;
+	}
+
+	/**
+	 * Whether the service is an optional content embed. Other plugins and the
+	 * site owner can add more of them; bootstrap.js has their list.
+	 *
+	 * @param {string} service Service ID.
+	 * @return {boolean} True for an optional embed.
+	 */
+	function isOptionalEmbed(service) {
+		const config = root.tuedionCookieConfig || {};
+		return (
+			has(OPTIONAL_EMBED_SERVICES, service) ||
+			has(Object.keys(config.embeds || {}), service)
+		);
+	}
+
+	/**
+	 * Whether the service is a content embed.
+	 *
+	 * @param {string} service Service ID.
+	 * @return {boolean} True for an embed.
+	 */
+	function isEmbed(service) {
+		return has(EMBED_SERVICES, service) || isOptionalEmbed(service);
 	}
 
 	/**
@@ -224,7 +254,9 @@
 	}
 
 	/**
-	 * Whether the category and every defined service in it are accepted.
+	 * Whether the category and every defined service in it are accepted. An
+	 * optional embed does not count: it is not defined on every page, so
+	 * "Accept all" on another page could not include it.
 	 *
 	 * @param {Object} consent          Normalized consent record, or null.
 	 * @param {string} category         Category ID.
@@ -237,7 +269,10 @@
 		}
 		const defined = toList(categoryServices[category]);
 		for (let i = 0; i < defined.length; i++) {
-			if (!has(consent.services[category], defined[i])) {
+			if (
+				!has(consent.services[category], defined[i]) &&
+				!isOptionalEmbed(defined[i])
+			) {
 				return false;
 			}
 		}
@@ -253,7 +288,7 @@
 	 */
 	function nonEmbedServices(category, categoryServices) {
 		return toList(categoryServices[category]).filter(function (service) {
-			return !has(EMBED_SERVICES, service);
+			return !isEmbed(service);
 		});
 	}
 
@@ -304,7 +339,7 @@
 		}
 		const accepted = toList(consent.services[category]);
 		for (let i = 0; i < accepted.length; i++) {
-			if (!has(EMBED_SERVICES, accepted[i])) {
+			if (!isEmbed(accepted[i])) {
 				return true;
 			}
 		}

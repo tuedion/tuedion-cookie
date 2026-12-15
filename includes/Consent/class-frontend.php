@@ -275,6 +275,7 @@ final class Frontend {
 		if ( Iframe_Enforcer::get_default_maps_domains() !== $maps_domains ) {
 			$config['mapsDomains'] = $maps_domains;
 		}
+		$config['embeds'] = (object) Iframe_Enforcer::get_other_embeds();
 
 		$inline_script = sprintf(
 			'window.tuedionCookieConfig = %s;',

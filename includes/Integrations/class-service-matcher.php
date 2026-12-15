@@ -65,6 +65,20 @@ final class Service_Matcher {
 					}
 				}
 			}
+
+			// Analytics software that the site hosts itself, on any domain.
+			foreach ( $services as $service ) {
+				foreach ( $service->own_host_files as $file ) {
+					if ( str_ends_with( $src_path, $file ) ) {
+						return array(
+							'service'       => $service,
+							'evidence_type' => 'script_url',
+							'matched_value' => $src_host_lower . $src_path,
+							'weight'        => 40,
+						);
+					}
+				}
+			}
 		}
 
 		// 2. Check WP Handle (+15 weight)

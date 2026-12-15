@@ -2,24 +2,26 @@
  * Tuedion Cookie: placeholder guard.
  *
  * IframeManager builds a consent placeholder for every
- * div[data-service="youtube|vimeo|google-maps"] on the page. Such a div can
+ * div[data-service="youtube|vimeo|google-maps|..."] on the page. Such a div can
  * come from post content, so a user without the unfiltered_html capability
  * can write its attributes. IframeManager:
  * - inserts data-title as HTML;
- * - puts data-id into the embed URL (for Google Maps, data-id is the URL);
+ * - uses data-id as the embed URL;
  * - copies every data-iframe-* attribute to the iframe;
  * - puts data-params after the embed URL;
  * - loads data-thumbnail before consent.
  *
  * bootstrap.js calls guardAll() before each IframeManager run. After it:
  * - data-title holds no markup;
- * - data-id is a YouTube or Vimeo video ID, or an https Google Maps URL;
+ * - data-id is an https URL of the service. The guard makes it from the video
+ *   ID of a YouTube or Vimeo placeholder;
  * - no data-iframe-* attribute is left;
  * - data-params holds only documented player parameters, and none for a map;
  * - data-thumbnail is left only for a YouTube image from i.ytimg.com, and
  *   only when the site owner turned video thumbnails on.
  * A div that fails the ID check loses data-service, so IframeManager
- * ignores it.
+ * ignores it. The same applies to a div in a <label>: a click on the text of
+ * the label would press the consent button.
  */
 
 (function () {
@@ -27,11 +29,20 @@
 
 	const root = window;
 
-	/** Services that IframeManager handles. */
+	/**
+	 * Services with their own rules. Others come from options.embeds, see
+	 * Iframe_Enforcer::get_other_embeds() (PHP).
+	 */
 	const SERVICES = ['youtube', 'vimeo', 'google-maps'];
 
 	const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 	const VIMEO_ID = /^[0-9]{1,15}$/;
+	const YOUTUBE_URL =
+		/^https:\/\/www\.youtube(?:-nocookie)?\.com\/embed\/([A-Za-z0-9_-]{11})$/;
+	const VIMEO_URL =
+		/^https:\/\/(?:player\.vimeo\.com\/video\/[0-9]{1,15}|vimeo\.com\/(?:(?:showcase|album)\/[0-9]+\/embed2?|event\/[0-9]+\/embed(?:\/[0-9a-f]+)?(?:\/interaction)?))$/;
+	/** Values in the place of a video ID that have no cover image. */
+	const NO_COVER = ['videoseries', 'live_stream'];
 	// Google's country domains without the "google." part. The same list as
 	// Iframe_Enforcer::GOOGLE_DOMAINS (PHP); a test compares them.
 	const GOOGLE_DOMAINS = (
@@ -64,7 +75,7 @@
 	 */
 	const PLAYER_PARAMS = {
 		youtube:
-			'autoplay cc_lang_pref cc_load_policy color controls disablekb enablejsapi end fs hl iv_load_policy list listType loop modestbranding mute origin playlist playsinline rel start',
+			'autoplay cc_lang_pref cc_load_policy channel clip clipt color controls disablekb enablejsapi end fs hl iv_load_policy list listType loop modestbranding mute origin playlist playsinline rel start',
 		vimeo: 'h airplay api app_id ask_ai audio_track audiotrack autopause autoplay background badge byline cc chapter_id chapters chromecast color colors controls dnt end_time fullscreen initial_quality interactive_markers interactive_params keyboard loop max_quality min_quality muted pip play_button_position player_id playsinline portrait preload progress_bar quality quality_selector responsive skipping_forward speed start_time texttrack thumbnail_id title transcript transparent unmute_button vimeo_logo volume watch_full_video',
 	};
 	const PARAM_VALUE = /^[\w.,:=/~+ -]{0,200}$/;
@@ -105,11 +116,15 @@
 		if (url.username || url.password) {
 			return null;
 		}
-		const host = url.hostname.toLowerCase().replace(/^(?:www|maps)\./, '');
-		if ((domains || GOOGLE_DOMAINS).indexOf(host) === -1) {
+		const host = url.hostname.toLowerCase();
+		const domain = host.replace(/^(?:www|maps)\./, '');
+		if ((domains || GOOGLE_DOMAINS).indexOf(domain) === -1) {
 			return null;
 		}
-		if (!MAPS_PATH.test(url.pathname)) {
+		// On maps.google.com the address can have no path.
+		const isMapsHome =
+			host.indexOf('maps.') === 0 && /^\/*$/.test(url.pathname);
+		if (!MAPS_PATH.test(url.pathname) && !isMapsHome) {
 			return null;
 		}
 		url.protocol = 'https:';
@@ -118,26 +133,84 @@
 	}
 
 	/**
-	 * The normalized data-id for the service, or null when it is not valid.
+	 * The https URL when it is on one of the hosts or below it, or null.
 	 *
-	 * @param {string}   service       Service ID.
-	 * @param {string}   id            Raw data-id.
-	 * @param {string}   baseUrl       Page URL.
-	 * @param {string[]} [mapsDomains] Allowed domains for a map.
-	 * @return {string|null} Normalized ID, or null.
+	 * @param {string}   value   Raw URL.
+	 * @param {string}   baseUrl Page URL, for protocol-relative URLs.
+	 * @param {string[]} hosts   Hosts of the service.
+	 * @return {string|null} Normalized URL, or null.
 	 */
-	function normalizeId(service, id, baseUrl, mapsDomains) {
+	function normalizeHostUrl(value, baseUrl, hosts) {
+		let url;
+		try {
+			url = new URL(value, baseUrl);
+		} catch {
+			return null;
+		}
+		const host = url.hostname.toLowerCase();
+		if (
+			(url.protocol !== 'https:' && url.protocol !== 'http:') ||
+			url.username ||
+			url.password ||
+			!hosts.some(function (allowed) {
+				return (
+					host === allowed ||
+					host.slice(-allowed.length - 1) === '.' + allowed
+				);
+			})
+		) {
+			return null;
+		}
+		url.protocol = 'https:';
+		return url.href;
+	}
+
+	/**
+	 * The embed URL for a data-id, or null when the data-id is not valid.
+	 *
+	 * @param {string}                             service       Service ID.
+	 * @param {string}                             id            Raw data-id: a video ID or a URL.
+	 * @param {string}                             baseUrl       Page URL.
+	 * @param {string[]}                           [mapsDomains] Allowed domains for a map.
+	 * @param {Object.<string, {hosts: string[]}>} [embeds]      Other services.
+	 * @return {string|null} Embed URL without player parameters, or null.
+	 */
+	function embedUrl(service, id, baseUrl, mapsDomains, embeds) {
 		const value = String(id || '').trim();
 		if (service === 'youtube') {
-			return YOUTUBE_ID.test(value) ? value : null;
+			if (YOUTUBE_ID.test(value)) {
+				return 'https://www.youtube.com/embed/' + value;
+			}
+			return YOUTUBE_URL.test(value) ? value : null;
 		}
 		if (service === 'vimeo') {
-			return VIMEO_ID.test(value) ? value : null;
+			if (VIMEO_ID.test(value)) {
+				return 'https://player.vimeo.com/video/' + value;
+			}
+			return VIMEO_URL.test(value) ? value : null;
 		}
 		if (service === 'google-maps') {
 			return normalizeMapUrl(value, baseUrl, mapsDomains);
 		}
+		if (isOtherEmbed(service, embeds)) {
+			return normalizeHostUrl(value, baseUrl, embeds[service].hosts);
+		}
 		return null;
+	}
+
+	/**
+	 * Whether the service is one of the other services with iframes.
+	 *
+	 * @param {string} service  Service ID.
+	 * @param {Object} [embeds] Other services.
+	 * @return {boolean} True for such a service.
+	 */
+	function isOtherEmbed(service, embeds) {
+		return (
+			!!embeds &&
+			Object.prototype.hasOwnProperty.call(embeds, service) &&
+			Array.isArray(embeds[service].hosts)
+		);
 	}
 
 	/**
@@ -170,7 +243,7 @@
 	 * video from i.ytimg.com, and only when thumbnails are on.
 	 *
 	 * @param {string}  service    Service ID.
-	 * @param {string}  id         Normalized video ID.
+	 * @param {string}  id         Video ID.
 	 * @param {string}  value      Raw data-thumbnail.
 	 * @param {boolean} thumbnails Whether the site owner turned thumbnails on.
 	 * @return {boolean} True when the thumbnail may stay.
@@ -195,12 +268,16 @@
 	 * @param {boolean}  options.thumbnails    Whether video thumbnails are on.
 	 * @param {string}   options.baseUrl       Page URL.
 	 * @param {string[]} [options.mapsDomains] Allowed domains for a map.
+	 * @param {Object}   [options.embeds]      Other services with their hosts.
 	 * @return {boolean} True when the element stays a placeholder.
 	 */
 	function guard(element, options) {
 		const opts = options || {};
 		const service = element.getAttribute('data-service');
-		if (SERVICES.indexOf(service) === -1) {
+		if (
+			SERVICES.indexOf(service) === -1 &&
+			!isOtherEmbed(service, opts.embeds)
+		) {
 			return false;
 		}
 
@@ -211,13 +288,16 @@
 			}
 		}
 
-		const id = normalizeId(
-			service,
-			element.getAttribute('data-id'),
-			opts.baseUrl,
-			opts.mapsDomains
-		);
-		if (id === null) {
+		const url = element.closest('label')
+			? null
+			: embedUrl(
+					service,
+					element.getAttribute('data-id'),
+					opts.baseUrl,
+					opts.mapsDomains,
+					opts.embeds
+				);
+		if (url === null) {
 			element.removeAttribute('data-service');
 			element.removeAttribute('data-id');
 			element.removeAttribute('data-thumbnail');
@@ -225,8 +305,8 @@
 			element.setAttribute('data-tdcc-invalid-embed', service);
 			return false;
 		}
-		if (element.getAttribute('data-id') !== id) {
-			element.setAttribute('data-id', id);
+		if (element.getAttribute('data-id') !== url) {
+			element.setAttribute('data-id', url);
 		}
 
 		if (element.hasAttribute('data-params')) {
@@ -242,11 +322,29 @@
 			}
 		}
 
-		if (element.hasAttribute('data-thumbnail')) {
-			const thumbnail = element.getAttribute('data-thumbnail');
-			if (!isAllowedThumbnail(service, id, thumbnail, opts.thumbnails)) {
-				element.removeAttribute('data-thumbnail');
-			}
+		const video = YOUTUBE_URL.exec(url);
+		const thumbnail = element.getAttribute('data-thumbnail');
+		if (
+			thumbnail !== null &&
+			!isAllowedThumbnail(
+				service,
+				video && video[1],
+				thumbnail,
+				opts.thumbnails
+			)
+		) {
+			element.removeAttribute('data-thumbnail');
+		}
+		if (
+			opts.thumbnails === true &&
+			video &&
+			NO_COVER.indexOf(video[1]) === -1 &&
+			!element.hasAttribute('data-thumbnail')
+		) {
+			element.setAttribute(
+				'data-thumbnail',
+				'https://i.ytimg.com/vi/' + video[1] + '/hqdefault.jpg'
+			);
 		}
 
 		if (element.hasAttribute('data-title')) {
@@ -270,10 +368,9 @@
 		const elements = doc.querySelectorAll('div[data-service]');
 		let removed = 0;
 		for (let i = 0; i < elements.length; i++) {
-			const service = elements[i].getAttribute('data-service');
 			if (
-				SERVICES.indexOf(service) !== -1 &&
-				!guard(elements[i], options)
+				!guard(elements[i], options) &&
+				elements[i].hasAttribute('data-tdcc-invalid-embed')
 			) {
 				removed++;
 			}
@@ -284,7 +381,7 @@
 	root.tdccPlaceholderGuard = Object.freeze({
 		SERVICES: SERVICES.slice(),
 		escapeTitle,
-		normalizeId,
+		embedUrl,
 		normalizeParams,
 		isAllowedThumbnail,
 		guard,

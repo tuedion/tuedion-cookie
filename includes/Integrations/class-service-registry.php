@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Tuedion\CookieConsent\Integrations;
 
+use Tuedion\CookieConsent\Settings\Repository;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -19,20 +21,102 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Service_Registry {
 
 	/**
-	 * Service definitions by ID, or null before the first load.
+	 * The built-in services by ID, or null before the first load.
 	 *
 	 * @var array<string, Service_Definition>|null
 	 */
-	private static ?array $services = null;
+	private static ?array $catalogue = null;
 
 	/**
-	 * Retrieve all registered services indexed by ID.
+	 * The built-in services and the services of this site, by ID.
+	 *
+	 * @var array<string, Service_Definition>
+	 */
+	private static array $services = array();
+
+	/**
+	 * The recipes and the service settings from which $services was made.
+	 *
+	 * @var array{array<mixed>, array<mixed>}|null
+	 */
+	private static ?array $services_source = null;
+
+	/**
+	 * All services by ID: the built-in ones, the recipes of other plugins, and the services that the site
+	 * owner added with a domain. A built-in service keeps its definition when another one has the same ID.
 	 *
 	 * @return array<string, Service_Definition>
 	 */
 	public static function get_all(): array {
-		if ( null !== self::$services ) {
+		/**
+		 * Filter the service recipes that other plugins add. See Custom_Recipe_Manager::register_recipe().
+		 *
+		 * @param array<string, array<string, mixed>> $recipes Recipes by service ID.
+		 */
+		$recipes    = (array) apply_filters( 'tuedion_cookie_recipes', array() );
+		$configured = (array) ( Repository::get_settings()['services'] ?? array() );
+		$source     = array( $recipes, $configured );
+		if ( self::$services_source === $source ) {
 			return self::$services;
+		}
+
+		$services = self::get_catalogue();
+		foreach ( $recipes as $id => $recipe ) {
+			if ( is_array( $recipe ) && ! isset( $services[ $id ] ) ) {
+				$services[ $id ] = self::from_recipe( (string) $id, $recipe );
+			}
+		}
+		foreach ( $configured as $service ) {
+			if ( is_array( $service ) && ! empty( $service['domains'] ) && ! isset( $services[ $service['id'] ] ) ) {
+				$services[ $service['id'] ] = new Service_Definition(
+					id: $service['id'],
+					name: $service['label'],
+					category: $service['category'],
+					provider: '',
+					domains: $service['domains'],
+					iframe_patterns: $service['domains'],
+					description: $service['description'] ?? ''
+				);
+			}
+		}
+
+		self::$services        = $services;
+		self::$services_source = $source;
+		return $services;
+	}
+
+	/**
+	 * The service definition for a recipe of another plugin.
+	 *
+	 * @param string               $id     Service ID.
+	 * @param array<string, mixed> $recipe Recipe, as Custom_Recipe_Manager::register_recipe() stores it.
+	 */
+	private static function from_recipe( string $id, array $recipe ): Service_Definition {
+		$list      = static fn( string $key ): array => array_values( array_filter( (array) ( $recipe[ $key ] ?? array() ), 'is_string' ) );
+		$is_iframe = 'iframe' === ( $recipe['type'] ?? '' );
+		return new Service_Definition(
+			id: $id,
+			name: (string) ( $recipe['name'] ?? $id ),
+			category: (string) ( $recipe['category'] ?? 'marketing' ),
+			provider: (string) ( $recipe['provider'] ?? '' ),
+			domains: $list( 'domains' ),
+			script_patterns: $is_iframe ? array() : $list( 'patterns' ),
+			iframe_patterns: $is_iframe ? $list( 'patterns' ) : array(),
+			wp_handles: $list( 'handles' ),
+			auto_clear: $list( 'auto_clear' ),
+			description: (string) ( $recipe['description'] ?? '' ),
+			type: $is_iframe ? 'iframe' : 'script'
+		);
+	}
+
+	/**
+	 * The built-in services by ID.
+	 *
+	 * @return array<string, Service_Definition>
+	 */
+	public static function get_catalogue(): array {
+		if ( null !== self::$catalogue ) {
+			return self::$catalogue;
 		}
 
 		$list = array(
@@ -177,7 +261,11 @@ final class Service_Registry {
 				auto_clear: array(
 					'/^_pk_/',
 				),
-				description: 'Privacy-focused Matomo open analytics engine.'
+				description: 'Privacy-focused Matomo open analytics engine.',
+				own_host_files: array(
+					'/matomo.js',
+					'/piwik.js',
+				)
 			),
 			new Service_Definition(
 				id: 'yandex-metrica',
@@ -263,11 +351,15 @@ final class Service_Registry {
 				domains: array(
 					'googleadservices.com',
 					'googlesyndication.com',
+					'googletagservices.com',
 					'doubleclick.net',
 				),
 				script_patterns: array(
 					'/pagead/conversion.js',
+					'/pagead/conversion_async.js',
 					'/pagead/show_ads.js',
+					'/pagead/js/adsbygoogle.js',
+					'/tag/js/gpt.js',
 				),
 				inline_patterns: array(
 					'google_ad_client',
@@ -480,6 +572,9 @@ final class Service_Registry {
 					'google.com',
 					'maps.google.com',
 				),
+				script_patterns: array(
+					'/maps/',
+				),
 				iframe_patterns: array(
 					'google.com/maps',
 					'maps.google.com',
@@ -598,9 +693,6 @@ final class Service_Registry {
 				domains: array(
 					'embed.tawk.to',
 				),
-				script_patterns: array(
-					'/tawk.to',
-				),
 				inline_patterns: array(
 					'Tawk_API',
 				),
@@ -620,11 +712,10 @@ final class Service_Registry {
 				category: 'marketing',
 				provider: 'HubSpot, Inc.',
 				domains: array(
-					'js.hs-scripts.com',
-					'js.hsanalytics.net',
-				),
-				script_patterns: array(
-					'/analytics/',
+					'hs-scripts.com',
+					'hs-analytics.net',
+					'hsanalytics.net',
+					'hsadspixel.net',
 				),
 				inline_patterns: array(
 					'_hsq.push',
@@ -672,12 +763,12 @@ final class Service_Registry {
 			),
 		);
 
-		self::$services = array();
+		self::$catalogue = array();
 		foreach ( $list as $service ) {
-			self::$services[ $service->id ] = $service;
+			self::$catalogue[ $service->id ] = $service;
 		}
 
-		return self::$services;
+		return self::$catalogue;
 	}
 
 	/**

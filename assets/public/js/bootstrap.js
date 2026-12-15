@@ -38,6 +38,15 @@
 	// the elements that IframeManager built on this page are known by object
 	// (covers) or by a random value that the page HTML cannot contain (frames).
 	const ownCovers = new WeakSet();
+
+	// CookieConsent and IframeManager do not start when these flags are set. An
+	// element with such an id in the page content would set them.
+	['_ccRun', '_imRun'].forEach(function (flag) {
+		if (window[flag] !== true) {
+			window[flag] = false;
+		}
+	});
+
 	const ownFrameToken = Math.random().toString(36).slice(2);
 
 	/**
@@ -107,6 +116,53 @@
 
 	// Execute postMessage protection immediately before any vendor script attaches listeners
 	setupPostMessageProtection();
+
+	/**
+	 * The embed services of this page: YouTube, Vimeo and Google Maps, and the
+	 * others that Iframe_Enforcer::get_other_embeds() (PHP) lists.
+	 */
+	const otherEmbeds = config.embeds || {};
+	const embedServices = scope.EMBED_SERVICES.concat(Object.keys(otherEmbeds));
+
+	/**
+	 * Embed services that the visitor accepted on this page only. CookieConsent
+	 * does not know an embed that another script added after the start.
+	 */
+	const acceptedHere = new Set();
+
+	/**
+	 * The consent category of an embed service.
+	 *
+	 * @param {string} service Embed service ID.
+	 * @return {string} Category ID.
+	 */
+	function embedCategory(service) {
+		const other = Object.prototype.hasOwnProperty.call(otherEmbeds, service)
+			? otherEmbeds[service]
+			: null;
+		return other &&
+			config.categories &&
+			Object.prototype.hasOwnProperty.call(
+				config.categories,
+				other.category
+			)
+			? other.category
+			: 'marketing';
+	}
+
+	/**
+	 * Options for the placeholder guard.
+	 *
+	 * @return {Object} Options.
+	 */
+	function guardOptions() {
+		return {
+			thumbnails: config.videoThumbnails === true,
+			baseUrl: window.location.href,
+			mapsDomains: config.mapsDomains,
+			embeds: otherEmbeds,
+		};
+	}
 
 	/**
 	 * Defined services per category, as CookieConsent sees them (with the
@@ -191,17 +247,12 @@
 	 * @param {string} [service] Embed service ID. Without it: whether every embed service is accepted.
 	 * @return {boolean} Whether the visitor accepted it.
 	 */
-	function hasMarketingConsent(service) {
-		if (service) {
-			return isServiceAccepted(service, 'marketing');
-		}
-		const embeds = scope.EMBED_SERVICES;
-		for (let i = 0; i < embeds.length; i++) {
-			if (!isServiceAccepted(embeds[i], 'marketing')) {
-				return false;
-			}
-		}
-		return true;
+	function hasEmbedConsent(service) {
+		return (service ? [service] : embedServices).every(function (id) {
+			return (
+				acceptedHere.has(id) || isServiceAccepted(id, embedCategory(id))
+			);
+		});
 	}
 
 	/**
@@ -240,6 +291,23 @@
 		// acceptService() returns false for an unknown service or category and
 		// undefined after it has saved the choice.
 		return cc.acceptService(wanted, category) !== false;
+	}
+
+	/**
+	 * Accept one embed service after a click on its placeholder.
+	 *
+	 * @param {string} service Embed service ID.
+	 */
+	function acceptEmbed(service) {
+		const category = embedCategory(service);
+		acceptPlaceholderService(service, category);
+		if (
+			consentApiReady &&
+			Object.prototype.hasOwnProperty.call(otherEmbeds, service) &&
+			!isServiceAccepted(service, category)
+		) {
+			acceptedHere.add(service);
+		}
 	}
 
 	/**
@@ -400,81 +468,113 @@
 	}
 
 	/**
-	 * The query string of a URL, without "?" and without the fragment.
+	 * Parse an URL into known embed service, data-id and player parameters. The
+	 * same rules as Iframe_Enforcer::parse_embed_source() (PHP).
 	 *
-	 * @param {string} url URL.
-	 * @return {string} Query string, or an empty string.
+	 * @param {string} address Embed URL.
+	 * @return {{service: string, id: string, params: string, originalSrc: string}|null} Embed, or null.
 	 */
-	function queryOf(url) {
-		const query = url.split('#')[0];
-		const start = query.indexOf('?');
-		return start === -1 ? '' : query.slice(start + 1);
-	}
-
-	/**
-	 * Parse arbitrary URL into known embed service, ID, and extra query params.
-	 *
-	 * @param {string} url Embed URL.
-	 */
-	function parseEmbedSource(url) {
-		if (!url || typeof url !== 'string') {
+	function parseEmbedSource(address) {
+		if (!address || /^\s*(?:about|data|javascript):/i.test(address)) {
 			return null;
 		}
-		const u = url.trim();
-		if (u === '' || u === 'about:blank' || u.indexOf('data:') === 0) {
+		let url;
+		try {
+			url = new URL(String(address), window.location.href);
+		} catch {
 			return null;
 		}
+		const host = url.hostname.replace(/^(?:www|m)\./, '');
+		const path = url.pathname;
+		const query = url.search.slice(1);
+		const embed = function (service, id, params) {
+			return { service, id, params, originalSrc: url.href };
+		};
 
-		// 1. YouTube (youtube.com, youtube-nocookie.com, youtu.be)
-		const ytMatch = u.match(
-			/(?:youtube(?:-nocookie)?\.com\/(?:embed\/|watch\?v=|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i
-		);
-		if (ytMatch) {
-			return {
-				service: 'youtube',
-				id: ytMatch[1],
-				params: queryOf(u),
-				originalSrc: u,
-			};
-		}
-
-		// 2. Vimeo
-		const vimeoMatch = u.match(
-			/(?:player\.)?vimeo\.com\/(?:video\/)?([0-9]+)/i
-		);
-		if (vimeoMatch) {
-			return {
-				service: 'vimeo',
-				id: vimeoMatch[1],
-				// A private video needs its "h" parameter.
-				params: queryOf(u),
-				originalSrc: u,
-			};
-		}
-
-		// 3. Google Maps. The same host rule as in the placeholder. Without the
-		// guard file, every address that looks like a map counts.
-		if (/google\.[a-z.]+\/maps|maps\.google\./i.test(u)) {
-			const placeholderGuard = window.tdccPlaceholderGuard;
-			if (
-				!placeholderGuard ||
-				placeholderGuard.normalizeId(
-					'google-maps',
-					u,
-					window.location.href,
-					config.mapsDomains
-				) !== null
-			) {
-				return {
-					service: 'google-maps',
-					id: u,
-					params: '',
-					originalSrc: u,
-				};
+		// 1. YouTube
+		const noCookie = host === 'youtube-nocookie.com';
+		if (host === 'youtube.com' || noCookie || host === 'youtu.be') {
+			const short = host === 'youtu.be';
+			const match = short
+				? /^\/([A-Za-z0-9_-]{11})/.exec(path)
+				: /^\/(?:embed|v|shorts|live)\/([A-Za-z0-9_-]{11})/.exec(path);
+			let id = match && match[1];
+			if (!id && !short && path === '/watch') {
+				const watch = /^[A-Za-z0-9_-]{11}/.exec(
+					url.searchParams.get('v') || ''
+				);
+				id = watch && watch[0];
+			}
+			if (!id && !short && query && /^\/embed\/*$/.test(path)) {
+				// A playlist without a first video.
+				id = 'videoseries';
+			}
+			if (id) {
+				return embed(
+					'youtube',
+					noCookie
+						? 'https://www.youtube-nocookie.com/embed/' + id
+						: id,
+					query
+				);
 			}
 		}
 
-		return null;
+		// 2. Vimeo
+		if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+			const match = /^\/(?:video\/)?([0-9]+)(?:\/([0-9a-f]+))?/.exec(
+				path
+			);
+			if (match) {
+				// The path can hold the key of a private video. The player
+				// needs it as "h".
+				const key =
+					match[2] && !url.searchParams.has('h')
+						? 'h=' + match[2]
+						: '';
+				return embed(
+					'vimeo',
+					match[1],
+					[key, query].filter(Boolean).join('&')
+				);
+			}
+			if (
+				host === 'vimeo.com' &&
+				/^\/(?:(?:showcase|album)\/[0-9]+\/embed2?|event\/[0-9]+\/embed(?:\/[0-9a-f]+)?(?:\/interaction)?)\/?$/.test(
+					path
+				)
+			) {
+				return embed(
+					'vimeo',
+					'https://vimeo.com' + path.replace(/\/$/, ''),
+					query
+				);
+			}
+		}
+
+		// 3. Google Maps and the other services. Without the guard file, every
+		// address that looks like a map counts.
+		const placeholderGuard = window.tdccPlaceholderGuard;
+		if (!placeholderGuard) {
+			return /google\.[a-z.]+\/maps|maps\.google\./i.test(url.href)
+				? embed('google-maps', url.href, '')
+				: null;
+		}
+		const service = ['google-maps']
+			.concat(Object.keys(otherEmbeds))
+			.find(function (id) {
+				const options = guardOptions();
+				return (
+					placeholderGuard.embedUrl(
+						id,
+						url.href,
+						options.baseUrl,
+						options.mapsDomains,
+						options.embeds
+					) !== null
+				);
+			});
+		return service ? embed(service, url.href, '') : null;
 	}
 
 	/**
@@ -530,6 +630,25 @@
 	}
 
 	/**
+	 * The name of an embed service.
+	 *
+	 * @param {string} service Embed service ID.
+	 * @return {string} Name.
+	 */
+	function embedLabel(service) {
+		const labels = {
+			'google-maps': 'Google Maps',
+			youtube: 'YouTube',
+			vimeo: 'Vimeo',
+		};
+		return (
+			labels[service] ||
+			(otherEmbeds[service] && otherEmbeds[service].label) ||
+			service
+		);
+	}
+
+	/**
 	 * Transform an unmanaged iframe element into an Orest Bida iframemanager DIV.
 	 * Instantly stops any ongoing browser network request and replaces iframe in DOM.
 	 *
@@ -541,7 +660,7 @@
 		}
 
 		const parsed = findEmbed(iframe);
-		if (!parsed || hasMarketingConsent(parsed.service)) {
+		if (!parsed || hasEmbedConsent(parsed.service)) {
 			return null;
 		}
 
@@ -562,29 +681,12 @@
 		div.setAttribute('data-no-lazy', '1');
 		div.setAttribute('data-original-src', parsed.originalSrc);
 
-		if (parsed.service === 'youtube') {
-			// Thumbnail only when the site owner turned it on: the image comes from Google before consent.
-			if (config.videoThumbnails === true) {
-				div.setAttribute(
-					'data-thumbnail',
-					'https://i.ytimg.com/vi/' + parsed.id + '/hqdefault.jpg'
-				);
-			}
-			div.setAttribute(
-				'data-title',
-				iframe.getAttribute('title') || 'YouTube'
-			);
-		} else if (parsed.service === 'vimeo') {
-			div.setAttribute(
-				'data-title',
-				iframe.getAttribute('title') || 'Vimeo'
-			);
-		} else if (parsed.service === 'google-maps') {
-			div.setAttribute(
-				'data-title',
-				iframe.getAttribute('title') || 'Google Maps'
-			);
-		}
+		// The guard adds the cover image of a YouTube video when the site owner
+		// turned it on.
+		div.setAttribute(
+			'data-title',
+			iframe.getAttribute('title') || embedLabel(parsed.service)
+		);
 
 		if (iframe.getAttribute('style')) {
 			div.setAttribute('style', iframe.getAttribute('style'));
@@ -624,7 +726,7 @@
 				return false;
 			}
 			const parsed = parseEmbedSource(value);
-			if (!parsed || hasMarketingConsent(parsed.service)) {
+			if (!parsed || hasEmbedConsent(parsed.service)) {
 				return false;
 			}
 			origSetAttribute.call(iframe, 'data-tdcc-blocked-src', value);
@@ -734,11 +836,11 @@
 
 		// Per service only. CookieConsent marks marketing as accepted when one
 		// embed service is accepted; that must not load the other embeds.
-		const knownServices = scope.EMBED_SERVICES;
+		const knownServices = embedServices;
 		let closed = false;
 		for (let s = 0; s < knownServices.length; s++) {
 			const svc = knownServices[s];
-			if (isServiceAccepted(svc, 'marketing')) {
+			if (hasEmbedConsent(svc)) {
 				window.tdccIframeManager.acceptService(svc);
 			} else {
 				window.tdccIframeManager.rejectService(svc);
@@ -768,9 +870,11 @@
 	 * @return {HTMLElement[]} Placeholder elements.
 	 */
 	function findPlaceholders() {
-		const selector = scope.EMBED_SERVICES.map(function (service) {
-			return 'div[data-service="' + service + '"]';
-		}).join(',');
+		const selector = embedServices
+			.map(function (service) {
+				return 'div[data-service="' + service + '"]';
+			})
+			.join(',');
 		return Array.from(document.querySelectorAll(selector));
 	}
 
@@ -873,6 +977,73 @@
 	}
 
 	/**
+	 * The placeholder texts for a service without its own texts.
+	 *
+	 * @param {string} name Service name.
+	 * @return {Object} Texts per language.
+	 */
+	function otherEmbedTexts(name) {
+		// IframeManager inserts the notice as HTML.
+		const label = window.tdccPlaceholderGuard.escapeTitle(name);
+		const texts = {
+			tr: [
+				'Bu içeriği görüntülemek için lütfen çerezleri kabul edin. Bu içerik %s tarafından sağlanmaktadır.',
+				'İçeriği Yükle',
+				'Her Zaman İzin Ver',
+			],
+			en: [
+				'To view this content, please accept cookies. This content is hosted by %s.',
+				'Load Content',
+				'Always Allow',
+			],
+			de: [
+				'Um diesen Inhalt anzusehen, akzeptieren Sie bitte die Cookies. Dieser Inhalt wird von %s bereitgestellt.',
+				'Inhalt laden',
+				'Immer erlauben',
+			],
+			fr: [
+				'Pour afficher ce contenu, veuillez accepter les cookies. Ce contenu est hébergé par %s.',
+				'Charger le contenu',
+				'Toujours autoriser',
+			],
+			es: [
+				'Para ver este contenido, por favor acepte las cookies. Este contenido está alojado en %s.',
+				'Cargar contenido',
+				'Permitir siempre',
+			],
+			it: [
+				'Per visualizzare questo contenuto, accetta i cookie. Questo contenuto è ospitato da %s.',
+				'Carica contenuto',
+				'Consenti sempre',
+			],
+			nl: [
+				'Om deze inhoud te bekijken, dient u cookies te accepteren. Deze inhoud wordt gehost door %s.',
+				'Inhoud laden',
+				'Altijd toestaan',
+			],
+			ar: [
+				'لعرض هذا المحتوى، يرجى قبول ملفات تعريف الارتباط. هذا المحتوى مستضاف بواسطة %s.',
+				'تحميل المحتوى',
+				'السماح دائمًا',
+			],
+			ru: [
+				'Чтобы просмотреть этот контент, пожалуйста, примите файлы cookie. Этот контент предоставлен %s.',
+				'Загрузить контент',
+				'Всегда разрешать',
+			],
+		};
+		const languages = {};
+		Object.keys(texts).forEach(function (code) {
+			languages[code] = {
+				notice: texts[code][0].split('%s').join(label),
+				loadBtn: texts[code][1],
+				loadAllBtn: texts[code][2],
+			};
+		});
+		return languages;
+	}
+
+	/**
 	 * Initialize Orest Bida IframeManager for dynamic iframe interception.
 	 */
 	function initIframeManager() {
@@ -889,11 +1060,7 @@
 			);
 			return;
 		}
-		placeholderGuard.guardAll(document, {
-			thumbnails: config.videoThumbnails === true,
-			baseUrl: window.location.href,
-			mapsDomains: config.mapsDomains,
-		});
+		placeholderGuard.guardAll(document, guardOptions());
 
 		const im = iframemanager();
 		window.tdccIframeManager = im;
@@ -917,6 +1084,18 @@
 		}
 		initIframeManager.hasRun = true;
 
+		const otherServices = {};
+		Object.keys(otherEmbeds).forEach(function (service) {
+			otherServices[service] = {
+				embedUrl: '{data-id}',
+				iframe: {
+					allow: 'autoplay; encrypted-media; fullscreen;',
+					'data-tdcc-consented': ownFrameToken,
+				},
+				languages: otherEmbedTexts(embedLabel(service)),
+			};
+		});
+
 		runIframeManager(im, {
 			currLang: currentLang,
 			onChange(data) {
@@ -928,18 +1107,14 @@
 				) {
 					const changed = data.changedServices || [];
 					for (let i = 0; i < changed.length; i++) {
-						acceptPlaceholderService(changed[i], 'marketing');
+						acceptEmbed(changed[i]);
 					}
 				}
 			},
-			services: {
+			services: Object.assign(otherServices, {
 				youtube: {
-					embedUrl: 'https://www.youtube.com/embed/{data-id}',
-					// undefined (not '') so that iframemanager loads no image when thumbnails are off.
-					thumbnailUrl:
-						config.videoThumbnails === true
-							? 'https://i.ytimg.com/vi/{data-id}/hqdefault.jpg'
-							: undefined,
+					// The guard writes the whole address to data-id, for every service.
+					embedUrl: '{data-id}',
 					iframe: {
 						allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen;',
 						'data-tdcc-consented': ownFrameToken,
@@ -993,7 +1168,7 @@
 					},
 				},
 				vimeo: {
-					embedUrl: 'https://player.vimeo.com/video/{data-id}',
+					embedUrl: '{data-id}',
 					iframe: {
 						allow: 'autoplay; fullscreen; picture-in-picture;',
 						'data-tdcc-consented': ownFrameToken,
@@ -1100,15 +1275,15 @@
 						},
 					},
 				},
-			},
+			}),
 		});
 
 		// Load the embeds whose service the visitor accepted before. The cookie
 		// of IframeManager (im_*) alone opens nothing: it can be older than the
 		// consent record.
-		const knownServices = scope.EMBED_SERVICES;
+		const knownServices = embedServices;
 		for (let ks = 0; ks < knownServices.length; ks++) {
-			if (hasMarketingConsent(knownServices[ks])) {
+			if (hasEmbedConsent(knownServices[ks])) {
 				im.acceptService(knownServices[ks]);
 			} else {
 				im.rejectService(knownServices[ks]);
@@ -1124,10 +1299,7 @@
 	function acceptFromCover(placeholder) {
 		// The service of this placeholder only. There is no fallback to the
 		// whole category.
-		acceptPlaceholderService(
-			placeholder.getAttribute('data-service'),
-			'marketing'
-		);
+		acceptEmbed(placeholder.getAttribute('data-service'));
 
 		// Resilient fallback: ensure iframe container becomes visible even if onload is delayed
 		setTimeout(function () {
@@ -1239,14 +1411,72 @@
 		}
 	}
 
+	/** How often a log record is sent when the server cannot take it. */
+	const MAX_LOG_TRIES = 5;
+
+	/**
+	 * Keep in the consent cookie that the log record of the current choice is
+	 * not stored yet, or remove that note.
+	 *
+	 * @param {string} note Number of tries and log action, for example '1:accept_all', or ''.
+	 */
+	function notePendingLog(note) {
+		const cc = window.CookieConsent;
+		if (cc && (note || pendingLog())) {
+			cc.setCookieData({
+				value: { tdccLogPending: note },
+				mode: 'update',
+			});
+		}
+	}
+
+	/**
+	 * The note of notePendingLog().
+	 *
+	 * @return {{tries: number, action: string}|null} Note, or null.
+	 */
+	function pendingLog() {
+		const cc = window.CookieConsent;
+		const data = cc && cc.getCookie('data');
+		const match = /^([0-9]):([a-z_]{1,32})$/.exec(
+			(data && data.tdccLogPending) || ''
+		);
+		return match ? { tries: Number(match[1]), action: match[2] } : null;
+	}
+
+	/**
+	 * Send a log record again that the server could not take.
+	 *
+	 * @param {number} seconds Shortest wait. The real wait is up to 1.5 times as long, so that not all visitors come back at once.
+	 */
+	function retryLogAfter(seconds) {
+		if (!config.loggingEnabled || !pendingLog()) {
+			return;
+		}
+		setTimeout(
+			function () {
+				const pending = pendingLog();
+				if (pending) {
+					logConsent(
+						pending.action,
+						{ cookie: window.CookieConsent.getCookie() },
+						pending.tries + 1
+					);
+				}
+			},
+			seconds * 1000 * (1 + Math.random() / 2)
+		);
+	}
+
 	/**
 	 * Transmit anonymized consent audit log to server if logging is enabled.
 	 *
 	 * @param {string} actionType Log action, for example 'first_consent' or 'change'.
 	 * @param {Object} detail     Consent event detail.
+	 * @param {number} [tries]    How often this record was sent, with this time.
 	 * @return {Promise<void>} Resolves when the server has answered or the request failed.
 	 */
-	function logConsent(actionType, detail) {
+	function logConsent(actionType, detail, tries = 1) {
 		if (
 			!config.loggingEnabled ||
 			!config.ajaxUrl ||
@@ -1266,7 +1496,18 @@
 			typeof window.CookieConsent.getUserPreferences === 'function'
 				? window.CookieConsent.getUserPreferences()
 				: null;
-		const acceptType = prefs ? prefs.acceptType : null;
+		let acceptType = prefs ? prefs.acceptType : null;
+		// CookieConsent counts categories only. One accepted service in each
+		// category is not "Accept all".
+		if (
+			acceptType === 'all' &&
+			!scope.isEverythingAccepted(
+				scope.normalize(cookie),
+				categoryServices()
+			)
+		) {
+			acceptType = 'custom';
+		}
 		let computedAction = actionType;
 		if (actionType === 'first_consent' || actionType === 'consent') {
 			if (acceptType === 'all') {
@@ -1348,15 +1589,28 @@
 						}
 					});
 				}
+				if (res.status === 429 || res.status >= 500) {
+					throw new Error('The log is busy.');
+				}
+				notePendingLog('');
 				if (res.ok) {
-					return res.json().then(function (answer) {
-						storeReceipt(answer && answer.data);
-					});
+					return res.json().then(
+						function (answer) {
+							storeReceipt(answer && answer.data);
+						},
+						// The record is stored, only the answer is not readable.
+						function () {}
+					);
 				}
 			});
 		}
 
-		return sendLog(config.logNonce, false).catch(function () {});
+		return sendLog(config.logNonce, false).catch(function () {
+			notePendingLog(
+				tries < MAX_LOG_TRIES ? tries + ':' + computedAction : ''
+			);
+			retryLogAfter(60);
+		});
 	}
 
 	/**
@@ -1464,6 +1718,9 @@
 		}
 
 		const hasRevocation = categoryRevoked || serviceRevoked;
+		if (hasRevocation) {
+			acceptedHere.clear();
+		}
 
 		lastAcceptedCategories = currentCategories;
 		lastAcceptedServices = cloneServices(currentServices);
@@ -1504,6 +1761,27 @@
 			}
 		},
 	};
+
+	/**
+	 * Define embed services in the CookieConsent configuration.
+	 *
+	 * @param {Object}   cfg      Configuration.
+	 * @param {string[]} services Embed service IDs.
+	 */
+	function addEmbeds(cfg, services) {
+		services.forEach(function (service) {
+			const category = cfg.categories[embedCategory(service)];
+			if (!category) {
+				return;
+			}
+			if (!category.services || typeof category.services !== 'object') {
+				category.services = {};
+			}
+			if (!category.services[service]) {
+				category.services[service] = { label: embedLabel(service) };
+			}
+		});
+	}
 
 	function prepareConfig(cfg) {
 		if (!cfg || !cfg.categories) {
@@ -1550,20 +1828,19 @@
 			) {
 				cfg.categories.marketing.services = {};
 			}
-			const labels = {
-				'google-maps': 'Google Maps',
-				youtube: 'YouTube',
-				vimeo: 'Vimeo',
-			};
-			const embeds = scope.EMBED_SERVICES;
-			for (let i = 0; i < embeds.length; i++) {
-				if (!cfg.categories.marketing.services[embeds[i]]) {
-					cfg.categories.marketing.services[embeds[i]] = {
-						label: labels[embeds[i]] || embeds[i],
-					};
-				}
-			}
+			addEmbeds(cfg, scope.EMBED_SERVICES);
 		}
+
+		// The other embeds only on a page that has one. The preferences window
+		// would otherwise list services that the site does not use.
+		addEmbeds(
+			cfg,
+			Object.keys(otherEmbeds).filter(function (service) {
+				return document.querySelector(
+					'div[data-service="' + service + '"]'
+				);
+			})
+		);
 
 		return cfg;
 	}
@@ -1602,6 +1879,7 @@
 					}
 					syncIframes();
 					runHeldScripts();
+					retryLogAfter(20);
 				};
 				if (runResult && typeof runResult.then === 'function') {
 					runResult.then(markReady);
@@ -1633,7 +1911,7 @@
 	 * and convert them into iframemanager compliant DIVs before network requests continue.
 	 */
 	function scanAndTransformExistingIframes() {
-		if (hasMarketingConsent()) {
+		if (hasEmbedConsent()) {
 			return;
 		}
 
@@ -1661,7 +1939,7 @@
 		}
 
 		const observer = new MutationObserver(function (mutations) {
-			if (hasMarketingConsent()) {
+			if (hasEmbedConsent()) {
 				return;
 			}
 

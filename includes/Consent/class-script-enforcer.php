@@ -62,6 +62,29 @@ final class Script_Enforcer {
 	);
 
 	/**
+	 * Text that identifies the inline code of a service. Only text that no other code uses: a general
+	 * name such as dataLayer.push would also stop the scripts of a shop or a theme.
+	 */
+	private const INLINE_SIGNATURES = array(
+		'google-analytics'  => array( 'gtag(', "ga('create", 'ga("create' ),
+		'facebook-pixel'    => array( 'fbq(' ),
+		'tiktok-pixel'      => array( 'ttq.load', 'ttq.page' ),
+		'hotjar'            => array( '_hjSettings' ),
+		'microsoft-clarity' => array( 'clarity(' ),
+		'pinterest-tag'     => array( 'pintrk(' ),
+		'matomo'            => array( '_paq.push' ),
+		'linkedin-insight'  => array( '_linkedin_partner_id' ),
+		'twitter-pixel'     => array( 'twq(' ),
+		'microsoft-ads'     => array( 'bat.bing.com/bat.js', 'uetq.push' ),
+		'criteo'            => array( 'criteo_q' ),
+		'yandex-metrica'    => array( 'mc.yandex.ru/metrika' ),
+		'hubspot'           => array( '_hsq.push' ),
+		'tawkto'            => array( 'Tawk_API' ),
+		'crisp'             => array( '$crisp' ),
+		'intercom'          => array( 'widget.intercom.io', 'intercomSettings' ),
+	);
+
+	/**
 	 * Strict whitelist of permitted HTML attributes for dynamically generated script tags.
 	 */
 	private const ALLOWED_ATTRIBUTES = array(
@@ -408,18 +431,25 @@ final class Script_Enforcer {
 		// The inline Google Tag Manager container is blocked only when the site owner selected that.
 		$block_gtm = ! empty( $settings['gcm']['block_gtm'] );
 
+		$optional_categories = array_column( array_filter( $settings['categories'] ?? array(), static fn( array $category ): bool => empty( $category['readOnly'] ) ), 'id' );
+
 		$handles = self::get_immune_handles();
 		$tags    = new Html_Tags( $html );
 		while ( $tags->next_element( 'SCRIPT' ) ) {
-			// 1. Already classified, or not JavaScript (JSON-LD, templates, etc.).
-			if ( null !== $tags->get_attribute( 'data-category' )
-				|| in_array( strtolower( $tags->get_text( 'type' ) ), array( 'text/plain', 'application/ld+json', 'application/json', 'text/template', 'text/html' ), true )
-			) {
+			// 1. Not JavaScript (JSON-LD, templates, etc.), or blocked before.
+			if ( in_array( strtolower( $tags->get_text( 'type' ) ), array( 'text/plain', 'application/ld+json', 'application/json', 'text/template', 'text/html' ), true ) ) {
+				continue;
+			}
+			if ( null !== $tags->get_attribute( 'data-category' ) ) {
+				// The author gave a consent category, but without type="text/plain" the browser runs the script at once.
+				if ( in_array( $tags->get_text( 'data-category' ), $optional_categories, true ) ) {
+					self::set_plain_type( $tags );
+				}
 				continue;
 			}
 
 			// 2. Scripts of this plugin and of the immune handles.
-			$src = $tags->get_text( 'src' );
+			$src = $tags->get_script_address();
 			if ( self::is_immune_id( $tags->get_text( 'id' ), '' === $src, $handles ) ) {
 				continue;
 			}
@@ -428,7 +458,7 @@ final class Script_Enforcer {
 			if ( '' !== $src ) {
 				$recipe = Recipe_Registry::find_recipe_for_script( '', $src );
 			} else {
-				$content = $tags->get_modifiable_text();
+				$content = $tags->get_script_code();
 				$recipe  = Recipe_Registry::find_recipe_for_script( '', $content ) ?? self::detect_inline_tracker_recipe( $content );
 				if ( null === $recipe && $block_gtm && stripos( $content, 'googletagmanager.com/gtm.js' ) !== false ) {
 					$recipe = Recipe_Registry::get( 'google-tag-manager' );
@@ -489,24 +519,13 @@ final class Script_Enforcer {
 	 * @return array<string, mixed>|null
 	 */
 	private static function detect_inline_tracker_recipe( string $content ): ?array {
-		if ( str_contains( $content, 'gtag(' ) || str_contains( $content, "ga('create" ) || str_contains( $content, 'ga("create' ) ) {
-			// A block that configures a Google Ads or Floodlight ID is an advertising tag, also when it configures Analytics too.
-			return Recipe_Registry::get( Recipe_Registry::has_google_ads_id( $content ) ? 'google-ads' : 'google-analytics' );
-		}
-		if ( str_contains( $content, 'fbq(' ) ) {
-			return Recipe_Registry::get( 'meta-pixel' );
-		}
-		if ( str_contains( $content, 'ttq.load' ) || str_contains( $content, 'ttq.page' ) ) {
-			return Recipe_Registry::get( 'tiktok-pixel' );
-		}
-		if ( str_contains( $content, '_hjSettings' ) ) {
-			return Recipe_Registry::get( 'hotjar' );
-		}
-		if ( str_contains( $content, 'clarity(' ) ) {
-			return Recipe_Registry::get( 'microsoft-clarity' );
-		}
-		if ( str_contains( $content, 'pintrk(' ) ) {
-			return Recipe_Registry::get( 'pinterest-tag' );
+		foreach ( self::INLINE_SIGNATURES as $service_id => $signatures ) {
+			foreach ( $signatures as $signature ) {
+				if ( str_contains( $content, $signature ) ) {
+					// A block that configures a Google Ads or Floodlight ID is an advertising tag, also when it configures Analytics too.
+					return Recipe_Registry::get( 'google-analytics' === $service_id && Recipe_Registry::has_google_ads_id( $content ) ? 'google-ads' : $service_id );
+				}
+			}
 		}
 		return null;
 	}

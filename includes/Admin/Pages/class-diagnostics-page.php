@@ -450,13 +450,13 @@ final class Diagnostics_Page {
     return $category;
 }, 10, 3);</pre>
 
-					<h3><?php echo esc_html__( '3. Map Embedded Iframe to Category via Filter:', 'tuedion-cookie' ); ?></h3>
-					<pre class="code">add_filter('tuedion_cookie_iframe_category', function ($category, $src) {
-    if (str_contains($src, 'myvideoplayer.com')) {
-        return 'marketing';
-    }
-    return $category;
-}, 10, 2);</pre>
+					<h3><?php echo esc_html__( '3. Block the Iframes of Another Provider:', 'tuedion-cookie' ); ?></h3>
+					<pre class="code">\Tuedion\CookieConsent\Integrations\Custom_Recipe_Manager::register_recipe('my-video-player', [
+    'name'     =&gt; 'My Video Player',
+    'category' =&gt; 'marketing',
+    'type'     =&gt; 'iframe',
+    'domains'  =&gt; ['myvideoplayer.com'],
+]);</pre>
 
 					<h3><?php echo esc_html__( '4. JavaScript Client-side Event Bridge Listeners:', 'tuedion-cookie' ); ?></h3>
 					<pre class="code">&lt;script&gt;

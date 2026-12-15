@@ -33,6 +33,7 @@ final class Service_Definition {
 	 * @param string[] $auto_clear      Optional. Cookie name patterns to delete when consent is withdrawn. Default empty array.
 	 * @param string   $description     Optional. Short description. Default empty.
 	 * @param string   $type            Optional. Resource type. Default 'script'.
+	 * @param string[] $own_host_files  Optional. Script files that a site can host on any domain, for example '/matomo.js'. Default empty array.
 	 */
 	public function __construct(
 		public readonly string $id,
@@ -47,6 +48,7 @@ final class Service_Definition {
 		public readonly array $auto_clear = array(),
 		public readonly string $description = '',
 		public readonly string $type = 'script',
+		public readonly array $own_host_files = array(),
 	) {
 	}
 
