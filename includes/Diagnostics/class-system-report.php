@@ -42,7 +42,7 @@ final class System_Report {
 			'bundled_cookieconsent' => TUEDION_COOKIE_COOKIECONSENT_VERSION,
 			'bundled_iframemanager' => TUEDION_COOKIE_IFRAMEMANAGER_VERSION,
 			'script_blocking'       => ! empty( $advanced['script_blocking'] ) ? 'Active (Deny-Before-Consent)' : 'Disabled',
-			'iframe_blocking'       => ! empty( $advanced['iframe_blocking'] ) ? 'Active (Placeholder Mode)' : 'Disabled',
+			'iframe_blocking'       => ! empty( $advanced['iframe_blocking'] ) ? 'Active (Placeholder Mode)' : 'Browser only (embeds contact their provider before consent)',
 			'reload_on_revoke'      => ! empty( $advanced['reload_on_revoke'] ) ? 'Enabled' : 'Disabled',
 			'video_thumbnails'      => ! empty( $advanced['video_thumbnails'] ) ? 'Enabled (loads i.ytimg.com before consent)' : 'Disabled',
 			'gcm_v2_status'         => ! empty( $gcm['enabled'] ) ? 'Enabled (Early Default in <head>)' : 'Disabled',

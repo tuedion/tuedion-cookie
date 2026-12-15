@@ -611,14 +611,12 @@ final class Cookie_Table_Builder {
 		// 1. CORE PLATFORM COOKIES (Only for strictly necessary or active CMS plugins)
 		// ---------------------------------------------------------------------
 		if ( 'necessary' === $category_id ) {
-			$core_necessary = array( 'cc_cookie' );
-			if ( ! empty( $settings['advanced']['iframe_blocking'] ) ) {
-				array_push( $core_necessary, 'im_youtube', 'im_vimeo', 'im_google-maps' );
-				// The other embeds only when the site owner has added them.
-				$configured_ids = array_column( (array) ( $settings['services'] ?? array() ), 'id' );
-				foreach ( array_intersect( array_keys( Iframe_Enforcer::get_other_embeds() ), $configured_ids ) as $embed_id ) {
-					$core_necessary[] = 'im_' . $embed_id;
-				}
+			// The browser script makes placeholders also when the setting "Iframe / Video Blocking" is off.
+			$core_necessary = array( 'cc_cookie', 'im_youtube', 'im_vimeo', 'im_google-maps' );
+			// The other embeds only when the site owner has added them.
+			$configured_ids = array_column( (array) ( $settings['services'] ?? array() ), 'id' );
+			foreach ( array_intersect( array_keys( Iframe_Enforcer::get_other_embeds() ), $configured_ids ) as $embed_id ) {
+				$core_necessary[] = 'im_' . $embed_id;
 			}
 
 			// Strictly Necessary platform cookies (Architecture Rule #19: admin session cookies are never declared to visitors).

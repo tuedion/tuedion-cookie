@@ -937,8 +937,11 @@ final class Settings_Page {
 								<td>
 									<label for="tdcc-iframe-blocking">
 										<input type="checkbox" name="iframe_blocking" id="tdcc-iframe-blocking" value="1" <?php checked( $iframe_blocking ); ?>>
-										<?php echo esc_html__( 'Enable Iframe & Video embed blocking (replaces YouTube, Vimeo, Google Maps with consent placeholders).', 'tuedion-cookie' ); ?>
+										<?php echo esc_html__( 'Replace embeds (YouTube, Vimeo, Google Maps and others) with consent placeholders before the page is sent.', 'tuedion-cookie' ); ?>
 									</label>
+									<p class="description">
+										<?php echo esc_html__( 'Recommended. When off, only the script in the visitor\'s browser replaces the embeds. It runs after the page has loaded, so the provider of an embed receives the visitor\'s IP address before the visitor gives consent.', 'tuedion-cookie' ); ?>
+									</p>
 								</td>
 							</tr>
 							<tr>
