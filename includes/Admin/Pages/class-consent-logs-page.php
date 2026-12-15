@@ -59,15 +59,6 @@ final class Consent_Logs_Page {
 			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'tuedion-cookie' ) );
 		}
 
-		// Backward-compatible fallback if accessed directly.
-		if ( isset( $_GET['action'] ) && 'tdcc_export_logs_csv' === $_GET['action'] ) {
-			$nonce = isset( $_GET['_wpnonce'] ) ? sanitize_key( wp_unslash( $_GET['_wpnonce'] ) ) : ( isset( $_POST['_wpnonce'] ) ? sanitize_key( wp_unslash( $_POST['_wpnonce'] ) ) : '' );
-			if ( wp_verify_nonce( (string) $nonce, 'tdcc_export_logs_csv_nonce' ) ) {
-				self::export_csv();
-				exit;
-			}
-		}
-
 		$notice      = null;
 		$notice_type = 'success';
 

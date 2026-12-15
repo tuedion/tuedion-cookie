@@ -108,7 +108,8 @@ final class Plugin {
 		}
 
 		if ( is_multisite() ) {
-			add_action( 'wp_initialize_site', array( Activator::class, 'on_new_site_created' ), 10, 1 );
+			// After WordPress has created the tables and options of the new site (priority 10).
+			add_action( 'wp_initialize_site', array( Activator::class, 'on_new_site_created' ), 20, 1 );
 		}
 
 		// Register frontend consent loader.

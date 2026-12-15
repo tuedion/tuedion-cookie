@@ -58,15 +58,6 @@ final class Diagnostics_Page {
 			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'tuedion-cookie' ) );
 		}
 
-		// Backward-compatible fallback.
-		if ( isset( $_GET['action'] ) && 'tdcc_export_support_report' === $_GET['action'] ) {
-			$nonce = isset( $_GET['_wpnonce'] ) ? sanitize_key( wp_unslash( $_GET['_wpnonce'] ) ) : ( isset( $_POST['_wpnonce'] ) ? sanitize_key( wp_unslash( $_POST['_wpnonce'] ) ) : '' );
-			if ( wp_verify_nonce( (string) $nonce, 'tdcc_export_support_report_nonce' ) ) {
-				Support_Report_Exporter::stream_download();
-				exit;
-			}
-		}
-
 		$config_report    = Config_Inspector::inspect();
 		$cache_report     = Cache_Inspector::inspect();
 		$script_inventory = Script_Inventory::get_inventory();

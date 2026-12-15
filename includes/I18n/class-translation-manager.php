@@ -26,6 +26,13 @@ final class Translation_Manager {
 	public const CUSTOM_TRANSLATIONS_OPTION = 'tuedion_cookie_custom_translations';
 
 	/**
+	 * Limits for a translation import. An export of the nine built-in languages has less than 100 KB.
+	 */
+	private const MAX_IMPORT_BYTES    = MB_IN_BYTES;
+	private const MAX_IMPORT_SECTIONS = 50;
+	private const MAX_LANGUAGES       = 50;
+
+	/**
 	 * Detect all active languages from installed multilingual plugins or WordPress core.
 	 *
 	 * @return array<string, array{name: string, native: string, dir: string, source: string}>
@@ -216,7 +223,16 @@ final class Translation_Manager {
 			);
 		}
 
-		$decoded = json_decode( $json, true );
+		if ( strlen( $json ) > self::MAX_IMPORT_BYTES ) {
+			return array(
+				'success'        => false,
+				/* translators: %s: Maximum size, for example "1 MB" */
+				'message'        => sprintf( __( 'The file is too large. The limit is %s.', 'tuedion-cookie' ), (string) size_format( self::MAX_IMPORT_BYTES ) ),
+				'imported_count' => 0,
+			);
+		}
+
+		$decoded = json_decode( $json, true, 32 );
 		if ( ! is_array( $decoded ) ) {
 			return array(
 				'success'        => false,
@@ -242,8 +258,8 @@ final class Translation_Manager {
 				continue;
 			}
 
-			$code = sanitize_key( $lang_code );
-			if ( empty( $code ) ) {
+			$code = strtolower( $lang_code );
+			if ( ! preg_match( '/^[a-z]{2,3}(?:[-_][a-z0-9]{2,8}){0,3}$/', $code ) ) {
 				continue;
 			}
 
@@ -274,8 +290,8 @@ final class Translation_Manager {
 			if ( isset( $pack['consentModal'] ) && is_array( $pack['consentModal'] ) ) {
 				foreach ( $pack['consentModal'] as $k => $v ) {
 					$key_str = (string) $k;
-					if ( in_array( $key_str, $allowed_consent_modal_keys, true ) ) {
-						$clean_pack['consentModal'][ $key_str ] = wp_kses_post( (string) $v );
+					if ( is_string( $v ) && in_array( $key_str, $allowed_consent_modal_keys, true ) ) {
+						$clean_pack['consentModal'][ $key_str ] = wp_kses_post( $v );
 					}
 				}
 			}
@@ -289,20 +305,21 @@ final class Translation_Manager {
 
 					if ( 'sections' === $key_str && is_array( $v ) ) {
 						$clean_sections = array();
-						foreach ( $v as $sec ) {
+						foreach ( array_slice( $v, 0, self::MAX_IMPORT_SECTIONS ) as $sec ) {
 							if ( is_array( $sec ) ) {
 								// Only import UI translation strings; never static cookieTable dumps.
+								$texts            = array_filter( $sec, 'is_string' );
 								$clean_sec        = array(
-									'title'          => sanitize_text_field( (string) ( $sec['title'] ?? '' ) ),
-									'description'    => wp_kses_post( (string) ( $sec['description'] ?? '' ) ),
-									'linkedCategory' => sanitize_key( (string) ( $sec['linkedCategory'] ?? '' ) ),
+									'title'          => sanitize_text_field( $texts['title'] ?? '' ),
+									'description'    => wp_kses_post( $texts['description'] ?? '' ),
+									'linkedCategory' => sanitize_key( $texts['linkedCategory'] ?? '' ),
 								);
 								$clean_sections[] = $clean_sec;
 							}
 						}
 						$clean_pack['preferencesModal']['sections'] = $clean_sections;
-					} else {
-						$clean_pack['preferencesModal'][ $key_str ] = wp_kses_post( (string) $v );
+					} elseif ( is_string( $v ) ) {
+						$clean_pack['preferencesModal'][ $key_str ] = wp_kses_post( $v );
 					}
 				}
 			}
@@ -324,6 +341,14 @@ final class Translation_Manager {
 		// Save custom translations.
 		$existing = get_option( self::CUSTOM_TRANSLATIONS_OPTION, array() );
 		$merged   = is_array( $existing ) ? array_replace_recursive( $existing, $sanitized ) : $sanitized;
+		if ( count( $merged ) > self::MAX_LANGUAGES ) {
+			return array(
+				'success'        => false,
+				/* translators: %d: Maximum number of languages */
+				'message'        => sprintf( __( 'Too many languages. The limit is %d.', 'tuedion-cookie' ), self::MAX_LANGUAGES ),
+				'imported_count' => 0,
+			);
+		}
 		update_option( self::CUSTOM_TRANSLATIONS_OPTION, $merged, false );
 
 		// Invalidate compiler transient cache.

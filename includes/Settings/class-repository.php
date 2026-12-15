@@ -19,11 +19,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Repository {
 
 	/**
-	 * Settings read in this request, or null before the first read.
+	 * Settings read in this request, by site ID (a network request can switch between sites).
 	 *
-	 * @var array<string, mixed>|null
+	 * @var array<int, array<string, mixed>>
 	 */
-	private static ?array $cached_settings = null;
+	private static array $cached_settings = array();
 
 	/**
 	 * Name of the settings lock. WP_Upgrader stores it as the option "tuedion_cookie_settings.lock".
@@ -43,7 +43,7 @@ final class Repository {
 	private static bool $holds_lock = false;
 
 	/**
-	 * Take the settings lock before an admin AJAX request reads, changes and saves the settings.
+	 * Take the settings lock before a request reads, changes and saves the settings.
 	 * Two such requests at the same time would otherwise both read the old settings, and the
 	 * second save would remove the change of the first. The request waits up to $wait_seconds
 	 * for a lock that another request holds. The lock is released at shutdown at the latest.
@@ -67,7 +67,7 @@ final class Repository {
 				add_action( 'shutdown', array( self::class, 'unlock_settings' ) );
 
 				// Another request may have saved the settings while this one waited.
-				self::$cached_settings = null;
+				self::$cached_settings = array();
 				wp_cache_delete( Schema::OPTION_NAME, 'options' );
 				$alloptions = wp_load_alloptions();
 				if ( isset( $alloptions[ Schema::OPTION_NAME ] ) ) {
@@ -93,46 +93,26 @@ final class Repository {
 	}
 
 	/**
+	 * The message for the administrator when another request holds the settings lock.
+	 */
+	public static function get_lock_message(): string {
+		return __( 'The settings were changed by another request. Reload the page and try again.', 'tuedion-cookie' );
+	}
+
+	/**
 	 * Get full stored settings array merged with defaults.
 	 *
 	 * @return array<string, mixed>
 	 */
 	public static function get_settings(): array {
-		if ( null !== self::$cached_settings ) {
-			return self::$cached_settings;
+		$site_id = get_current_blog_id();
+		if ( isset( self::$cached_settings[ $site_id ] ) ) {
+			return self::$cached_settings[ $site_id ];
 		}
 
 		$stored = get_option( Schema::OPTION_NAME, array() );
 		if ( ! is_array( $stored ) ) {
 			$stored = array();
-		}
-
-		// Auto-heal legacy or misaligned category slugs in stored services.
-		if ( ! empty( $stored['services'] ) && is_array( $stored['services'] ) ) {
-			$healed = false;
-			foreach ( $stored['services'] as &$svc ) {
-				if ( is_array( $svc ) && isset( $svc['category'] ) ) {
-					$cat = (string) $svc['category'];
-					if ( 'functional' === $cat ) {
-						$svc['category'] = 'functionality';
-						$healed          = true;
-					} elseif ( 'essential' === $cat || 'strictly-necessary' === $cat ) {
-						$svc['category'] = 'necessary';
-						$healed          = true;
-					} elseif ( 'statistics' === $cat || 'stats' === $cat ) {
-						$svc['category'] = 'analytics';
-						$healed          = true;
-					} elseif ( 'advertising' === $cat || 'ads' === $cat ) {
-						$svc['category'] = 'marketing';
-						$healed          = true;
-					}
-				}
-			}
-			unset( $svc );
-
-			if ( $healed ) {
-				update_option( Schema::OPTION_NAME, $stored );
-			}
 		}
 
 		$defaults          = Defaults::get();
@@ -155,43 +135,61 @@ final class Repository {
 			$merged['services'] = $stored_services;
 		}
 
-		self::$cached_settings = $merged;
-		return self::$cached_settings;
+		// Old versions stored other category names. The next save stores the current ones.
+		$category_ids = array_column( $merged['categories'], 'id' );
+		foreach ( $merged['services'] as $index => $service ) {
+			if ( is_array( $service ) && is_string( $service['category'] ?? null ) && ! in_array( $service['category'], $category_ids, true ) ) {
+				$merged['services'][ $index ]['category'] = Validator::CATEGORY_ALIASES[ $service['category'] ] ?? $service['category'];
+			}
+		}
+
+		self::$cached_settings[ $site_id ] = $merged;
+		return $merged;
 	}
 
 	/**
-	 * Update settings and invalidate runtime caches.
+	 * Validate and save the settings. All code that changes settings saves them here.
+	 *
+	 * A caller that changes stored values takes the lock before it reads them: lock_settings(),
+	 * get_settings(), save_settings(). Without that, this method takes the lock for the save only.
 	 *
 	 * @param array<string, mixed> $settings Settings to save.
+	 * @return list<string> Error messages. An empty list means that the settings are saved.
+	 */
+	public static function save_settings( array $settings ): array {
+		if ( ! self::lock_settings() ) {
+			return array( self::get_lock_message() );
+		}
+		$validation = Validator::validate( $settings );
+		if ( $validation['valid'] ) {
+			self::write_settings( $validation['sanitized'] );
+		}
+		return $validation['errors'];
+	}
+
+	/**
+	 * The same as save_settings(), for code that does not show the errors.
+	 *
+	 * @param array<string, mixed> $settings Settings to save.
+	 * @return bool True when the settings are saved.
 	 */
 	public static function update_settings( array $settings ): bool {
-		// Auto-heal service category aliases before saving.
-		if ( ! empty( $settings['services'] ) && is_array( $settings['services'] ) ) {
-			foreach ( $settings['services'] as &$svc ) {
-				if ( is_array( $svc ) && isset( $svc['category'] ) ) {
-					$cat = (string) $svc['category'];
-					if ( 'functional' === $cat ) {
-						$svc['category'] = 'functionality';
-					} elseif ( 'essential' === $cat || 'strictly-necessary' === $cat ) {
-						$svc['category'] = 'necessary';
-					} elseif ( 'statistics' === $cat || 'stats' === $cat ) {
-						$svc['category'] = 'analytics';
-					} elseif ( 'advertising' === $cat || 'ads' === $cat ) {
-						$svc['category'] = 'marketing';
-					}
-				}
-			}
-			unset( $svc );
-		}
+		return array() === self::save_settings( $settings );
+	}
 
-		$updated               = update_option( Schema::OPTION_NAME, $settings );
-		self::$cached_settings = null;
+	/**
+	 * Write the settings without validation and clear the caches. Only the migration calls this method
+	 * directly: it changes one value and must also work when an older value is not valid.
+	 *
+	 * @param array<string, mixed> $settings Settings to write.
+	 */
+	public static function write_settings( array $settings ): void {
+		update_option( Schema::OPTION_NAME, $settings );
+		self::$cached_settings = array();
 		Compiler::clear_cache();
 
 		// Trigger central action on successful settings save to flush page caches.
 		do_action( 'tuedion_cookie_settings_saved', $settings );
-
-		return false !== $updated;
 	}
 
 	/**

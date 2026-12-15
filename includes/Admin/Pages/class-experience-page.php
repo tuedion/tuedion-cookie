@@ -11,8 +11,6 @@ namespace Tuedion\CookieConsent\Admin\Pages;
 
 use Tuedion\CookieConsent\Settings\Repository;
 use Tuedion\CookieConsent\Settings\Schema;
-use Tuedion\CookieConsent\Settings\Compiler;
-use Tuedion\CookieConsent\Settings\Validator;
 use Tuedion\CookieConsent\Settings\Theme_Manager;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -23,6 +21,108 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Renders the Experience admin page: banner, preferences, theme, trigger and revision.
  */
 final class Experience_Page {
+
+	/**
+	 * Save the submitted form (draft or publish).
+	 *
+	 * @return array{string, string} Notice for the administrator and its type.
+	 */
+	private static function handle_save(): array {
+		check_admin_referer( 'tuedion_experience_action', 'tuedion_experience_nonce' );
+		if ( ! Repository::lock_settings() ) {
+			return array( Repository::get_lock_message(), 'error' );
+		}
+		$settings = Repository::get_settings();
+
+		$action_type        = sanitize_key( (string) ( $_POST['action_type_btn'] ?? $_POST['action_type'] ?? 'draft' ) );
+		$is_publish         = ( 'publish' === $action_type );
+		$settings['status'] = $is_publish ? Schema::STATUS_ENABLED : Schema::STATUS_DRAFT;
+
+		// Revision bump.
+		if ( ! empty( $_POST['bump_revision'] ) ) {
+			$settings['revision'] = ( (int) ( $settings['revision'] ?? 1 ) ) + 1;
+		}
+
+		// Banner options.
+		$settings['banner']['layout']               = sanitize_text_field( wp_unslash( (string) ( $_POST['banner_layout'] ?? 'box' ) ) );
+		$settings['banner']['position']             = sanitize_text_field( wp_unslash( (string) ( $_POST['banner_position'] ?? 'bottom-right' ) ) );
+		$settings['banner']['equal_weight_buttons'] = ! empty( $_POST['equal_weight_buttons'] );
+		$settings['banner']['show_reject_button']   = ! empty( $_POST['show_reject_button'] );
+		$settings['banner']['show_manage_button']   = ! empty( $_POST['show_manage_button'] );
+
+		// Preferences options.
+		$settings['preferences']['layout']   = sanitize_text_field( wp_unslash( (string) ( $_POST['pref_layout'] ?? 'box' ) ) );
+		$settings['preferences']['position'] = sanitize_text_field( wp_unslash( (string) ( $_POST['pref_position'] ?? 'right' ) ) );
+
+		// Theme options (robust hex text vs color picker sync).
+		$raw_theme = array(
+			'preset' => sanitize_text_field( wp_unslash( (string) ( $_POST['theme_preset'] ?? 'light' ) ) ),
+		);
+		foreach ( Theme_Manager::COLOR_TOKENS as $token => $default_hex ) {
+			$raw_hex   = isset( $_POST[ $token . '_hex' ] ) ? sanitize_text_field( wp_unslash( $_POST[ $token . '_hex' ] ) ) : '';
+			$raw_col   = isset( $_POST[ $token ] ) ? sanitize_text_field( wp_unslash( $_POST[ $token ] ) ) : '';
+			$hex_val   = trim( $raw_hex );
+			$color_val = trim( $raw_col );
+
+			if ( '' !== $hex_val && '#' !== $hex_val[0] ) {
+				$hex_val = '#' . $hex_val;
+			}
+			if ( '' !== $color_val && '#' !== $color_val[0] ) {
+				$color_val = '#' . $color_val;
+			}
+
+			$valid_hex   = sanitize_hex_color( $hex_val );
+			$valid_color = sanitize_hex_color( $color_val );
+
+			if ( ! empty( $valid_hex ) ) {
+				$chosen = $valid_hex;
+			} elseif ( ! empty( $valid_color ) ) {
+				$chosen = $valid_color;
+			} else {
+				$chosen = $default_hex;
+			}
+			$raw_theme[ $token ] = $chosen;
+		}
+		$settings['theme'] = Theme_Manager::resolve( $raw_theme );
+
+		// Trigger options.
+		$settings['trigger']['enabled']           = ! empty( $_POST['trigger_enabled'] );
+		$settings['trigger']['mode']              = sanitize_text_field( wp_unslash( (string) ( $_POST['trigger_mode'] ?? 'both' ) ) );
+		$settings['trigger']['position']          = sanitize_text_field( wp_unslash( (string) ( $_POST['trigger_position'] ?? 'bottom-left' ) ) );
+		$settings['trigger']['offset_x']          = isset( $_POST['trigger_offset_x'] ) ? max( 0, min( 300, absint( wp_unslash( $_POST['trigger_offset_x'] ) ) ) ) : 20;
+		$settings['trigger']['offset_y']          = isset( $_POST['trigger_offset_y'] ) ? max( 0, min( 300, absint( wp_unslash( $_POST['trigger_offset_y'] ) ) ) ) : 20;
+		$settings['trigger']['mobile_position']   = sanitize_text_field( wp_unslash( (string) ( $_POST['trigger_mobile_position'] ?? 'bottom-left' ) ) );
+		$settings['trigger']['mobile_offset_x']   = isset( $_POST['trigger_mobile_offset_x'] ) ? max( 0, min( 300, absint( wp_unslash( $_POST['trigger_mobile_offset_x'] ) ) ) ) : 16;
+		$settings['trigger']['mobile_offset_y']   = isset( $_POST['trigger_mobile_offset_y'] ) ? max( 0, min( 300, absint( wp_unslash( $_POST['trigger_mobile_offset_y'] ) ) ) ) : 16;
+		$settings['trigger']['visibility_policy'] = sanitize_text_field( wp_unslash( (string) ( $_POST['trigger_visibility_policy'] ?? 'after_choice' ) ) );
+		$settings['trigger']['path_exclusions']   = sanitize_textarea_field( wp_unslash( (string) ( $_POST['trigger_path_exclusions'] ?? '' ) ) );
+		$settings['trigger']['aria_label']        = sanitize_text_field( wp_unslash( (string) ( $_POST['trigger_aria_label'] ?? '' ) ) );
+
+		// Legal Policy options (Tab 5).
+		if ( isset( $_POST['legal_privacy_title'] ) ) {
+			$settings['legal']['privacy_title'] = sanitize_text_field( wp_unslash( $_POST['legal_privacy_title'] ) );
+		}
+		if ( isset( $_POST['legal_privacy_url'] ) ) {
+			$settings['legal']['privacy_url'] = esc_url_raw( wp_unslash( $_POST['legal_privacy_url'] ) );
+		}
+		if ( isset( $_POST['legal_terms_title'] ) ) {
+			$settings['legal']['terms_title'] = sanitize_text_field( wp_unslash( $_POST['legal_terms_title'] ) );
+		}
+		if ( isset( $_POST['legal_terms_url'] ) ) {
+			$settings['legal']['terms_url'] = esc_url_raw( wp_unslash( $_POST['legal_terms_url'] ) );
+		}
+
+		$errors = Repository::save_settings( $settings );
+		if ( $errors ) {
+			return array( implode( ' ', $errors ), 'error' );
+		}
+		return array(
+			$is_publish
+				? esc_html__( 'Configuration published successfully and is now active on frontend.', 'tuedion-cookie' )
+				: esc_html__( 'Draft configuration saved. You can preview changes below.', 'tuedion-cookie' ),
+			'success',
+		);
+	}
 
 	/**
 	 * Render the Experience admin page and handle its form submissions.
@@ -36,106 +136,16 @@ final class Experience_Page {
 		$notice_type = 'success';
 
 		$allowed_tabs = array( 'tab-banner', 'tab-preferences', 'tab-theme', 'tab-trigger', 'tab-revision' );
-		$active_tab   = sanitize_key( (string) ( $_POST['active_tab'] ?? $_GET['tab'] ?? 'tab-banner' ) );
+		// phpcs:ignore WordPress.Security.NonceVerification -- Read-only: selects the visible tab.
+		$active_tab = sanitize_key( (string) ( $_POST['active_tab'] ?? $_GET['tab'] ?? 'tab-banner' ) );
 		if ( ! in_array( $active_tab, $allowed_tabs, true ) ) {
 			$active_tab = 'tab-banner';
 		}
 
 		// Handle Form Submission (Save Draft or Publish).
-		if ( isset( $_POST['tuedion_experience_save'] ) && check_admin_referer( 'tuedion_experience_action', 'tuedion_experience_nonce' ) ) {
-			$settings = Repository::get_settings();
-
-			$action_type        = sanitize_key( (string) ( $_POST['action_type_btn'] ?? $_POST['action_type'] ?? 'draft' ) );
-			$is_publish         = ( 'publish' === $action_type );
-			$settings['status'] = $is_publish ? Schema::STATUS_ENABLED : Schema::STATUS_DRAFT;
-
-			// Revision bump.
-			if ( ! empty( $_POST['bump_revision'] ) ) {
-				$settings['revision'] = ( (int) ( $settings['revision'] ?? 1 ) ) + 1;
-			}
-
-			// Banner options.
-			$settings['banner']['layout']               = sanitize_text_field( wp_unslash( (string) ( $_POST['banner_layout'] ?? 'box' ) ) );
-			$settings['banner']['position']             = sanitize_text_field( wp_unslash( (string) ( $_POST['banner_position'] ?? 'bottom-right' ) ) );
-			$settings['banner']['equal_weight_buttons'] = ! empty( $_POST['equal_weight_buttons'] );
-			$settings['banner']['show_reject_button']   = ! empty( $_POST['show_reject_button'] );
-			$settings['banner']['show_manage_button']   = ! empty( $_POST['show_manage_button'] );
-
-			// Preferences options.
-			$settings['preferences']['layout']   = sanitize_text_field( wp_unslash( (string) ( $_POST['pref_layout'] ?? 'box' ) ) );
-			$settings['preferences']['position'] = sanitize_text_field( wp_unslash( (string) ( $_POST['pref_position'] ?? 'right' ) ) );
-
-			// Theme options (robust hex text vs color picker sync).
-			$raw_theme = array(
-				'preset' => sanitize_text_field( wp_unslash( (string) ( $_POST['theme_preset'] ?? 'light' ) ) ),
-			);
-			foreach ( Theme_Manager::COLOR_TOKENS as $token => $default_hex ) {
-				$raw_hex   = isset( $_POST[ $token . '_hex' ] ) ? sanitize_text_field( wp_unslash( $_POST[ $token . '_hex' ] ) ) : '';
-				$raw_col   = isset( $_POST[ $token ] ) ? sanitize_text_field( wp_unslash( $_POST[ $token ] ) ) : '';
-				$hex_val   = trim( $raw_hex );
-				$color_val = trim( $raw_col );
-
-				if ( '' !== $hex_val && '#' !== $hex_val[0] ) {
-					$hex_val = '#' . $hex_val;
-				}
-				if ( '' !== $color_val && '#' !== $color_val[0] ) {
-					$color_val = '#' . $color_val;
-				}
-
-				$valid_hex   = sanitize_hex_color( $hex_val );
-				$valid_color = sanitize_hex_color( $color_val );
-
-				if ( ! empty( $valid_hex ) ) {
-					$chosen = $valid_hex;
-				} elseif ( ! empty( $valid_color ) ) {
-					$chosen = $valid_color;
-				} else {
-					$chosen = $default_hex;
-				}
-				$raw_theme[ $token ] = $chosen;
-			}
-			$settings['theme'] = Theme_Manager::resolve( $raw_theme );
-
-			// Trigger options.
-			$settings['trigger']['enabled']           = ! empty( $_POST['trigger_enabled'] );
-			$settings['trigger']['mode']              = sanitize_text_field( wp_unslash( (string) ( $_POST['trigger_mode'] ?? 'both' ) ) );
-			$settings['trigger']['position']          = sanitize_text_field( wp_unslash( (string) ( $_POST['trigger_position'] ?? 'bottom-left' ) ) );
-			$settings['trigger']['offset_x']          = isset( $_POST['trigger_offset_x'] ) ? max( 0, min( 300, absint( wp_unslash( $_POST['trigger_offset_x'] ) ) ) ) : 20;
-			$settings['trigger']['offset_y']          = isset( $_POST['trigger_offset_y'] ) ? max( 0, min( 300, absint( wp_unslash( $_POST['trigger_offset_y'] ) ) ) ) : 20;
-			$settings['trigger']['mobile_position']   = sanitize_text_field( wp_unslash( (string) ( $_POST['trigger_mobile_position'] ?? 'bottom-left' ) ) );
-			$settings['trigger']['mobile_offset_x']   = isset( $_POST['trigger_mobile_offset_x'] ) ? max( 0, min( 300, absint( wp_unslash( $_POST['trigger_mobile_offset_x'] ) ) ) ) : 16;
-			$settings['trigger']['mobile_offset_y']   = isset( $_POST['trigger_mobile_offset_y'] ) ? max( 0, min( 300, absint( wp_unslash( $_POST['trigger_mobile_offset_y'] ) ) ) ) : 16;
-			$settings['trigger']['visibility_policy'] = sanitize_text_field( wp_unslash( (string) ( $_POST['trigger_visibility_policy'] ?? 'after_choice' ) ) );
-			$settings['trigger']['path_exclusions']   = sanitize_textarea_field( wp_unslash( (string) ( $_POST['trigger_path_exclusions'] ?? '' ) ) );
-			$settings['trigger']['aria_label']        = sanitize_text_field( wp_unslash( (string) ( $_POST['trigger_aria_label'] ?? '' ) ) );
-
-			// Legal Policy options (Tab 5).
-			if ( isset( $_POST['legal_privacy_title'] ) ) {
-				$settings['legal']['privacy_title'] = sanitize_text_field( wp_unslash( $_POST['legal_privacy_title'] ) );
-			}
-			if ( isset( $_POST['legal_privacy_url'] ) ) {
-				$settings['legal']['privacy_url'] = esc_url_raw( wp_unslash( $_POST['legal_privacy_url'] ) );
-			}
-			if ( isset( $_POST['legal_terms_title'] ) ) {
-				$settings['legal']['terms_title'] = sanitize_text_field( wp_unslash( $_POST['legal_terms_title'] ) );
-			}
-			if ( isset( $_POST['legal_terms_url'] ) ) {
-				$settings['legal']['terms_url'] = esc_url_raw( wp_unslash( $_POST['legal_terms_url'] ) );
-			}
-
-			// Validate and Save.
-			$validation = Validator::validate( $settings );
-			if ( $validation['valid'] ) {
-				Repository::update_settings( $validation['sanitized'] );
-				Compiler::clear_cache();
-
-				$notice = $is_publish
-					? esc_html__( 'Configuration published successfully and is now active on frontend.', 'tuedion-cookie' )
-					: esc_html__( 'Draft configuration saved. You can preview changes below.', 'tuedion-cookie' );
-			} else {
-				$notice      = implode( '<br>', $validation['errors'] );
-				$notice_type = 'error';
-			}
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- handle_save() checks the nonce.
+		if ( isset( $_POST['tuedion_experience_save'] ) ) {
+			[ $notice, $notice_type ] = self::handle_save();
 		}
 
 		$settings            = Repository::get_settings();

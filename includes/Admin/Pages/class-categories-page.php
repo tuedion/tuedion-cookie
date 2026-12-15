@@ -10,8 +10,6 @@ declare(strict_types=1);
 namespace Tuedion\CookieConsent\Admin\Pages;
 
 use Tuedion\CookieConsent\Settings\Repository;
-use Tuedion\CookieConsent\Settings\Compiler;
-use Tuedion\CookieConsent\Settings\Validator;
 use Tuedion\CookieConsent\Settings\Defaults;
 use Tuedion\CookieConsent\Diagnostics\Cookie_Scanner;
 use Tuedion\CookieConsent\Integrations\Recipe_Registry;
@@ -50,7 +48,7 @@ final class Categories_Page {
 
 		// Serialize settings writes: a second request at the same time must not remove this change.
 		if ( ! Repository::lock_settings() ) {
-			wp_send_json_error( array( 'message' => __( 'The settings were changed by another request. Reload the page and try again.', 'tuedion-cookie' ) ) );
+			wp_send_json_error( array( 'message' => Repository::get_lock_message() ) );
 		}
 
 		$all_recipes = Recipe_Registry::get_all();
@@ -112,13 +110,10 @@ final class Categories_Page {
 		$existing_services[]  = $new_service;
 		$settings['services'] = $existing_services;
 
-		$val = Validator::validate( $settings );
-		if ( $val['valid'] ) {
-			Repository::update_settings( $val['sanitized'] );
-		} else {
-			Repository::update_settings( $settings );
+		$errors = Repository::save_settings( $settings );
+		if ( $errors ) {
+			wp_send_json_error( array( 'message' => implode( ' ', $errors ) ) );
 		}
-		Compiler::clear_cache();
 
 		// A raw URL: admin.js escapes it when it builds the link. wp_nonce_url() would return it HTML-escaped (&amp;).
 		$delete_url = add_query_arg(
@@ -161,7 +156,7 @@ final class Categories_Page {
 
 		// Serialize settings writes: a second request at the same time must not remove this change.
 		if ( ! Repository::lock_settings() ) {
-			wp_send_json_error( array( 'message' => __( 'The settings were changed by another request. Reload the page and try again.', 'tuedion-cookie' ) ) );
+			wp_send_json_error( array( 'message' => Repository::get_lock_message() ) );
 		}
 
 		$settings          = Repository::get_settings();
@@ -182,9 +177,11 @@ final class Categories_Page {
 		}
 
 		$settings['services'] = array_values( $filtered_services );
-		Repository::update_settings( $settings );
+		$errors               = Repository::save_settings( $settings );
+		if ( $errors ) {
+			wp_send_json_error( array( 'message' => implode( ' ', $errors ) ) );
+		}
 		\Tuedion\CookieConsent\I18n\Translation_Manager::purge_custom_cookie_tables();
-		Compiler::clear_cache();
 		\Tuedion\CookieConsent\Integrations\Cache_Compatibility::purge_all_caches();
 
 		wp_send_json_success(
@@ -198,15 +195,35 @@ final class Categories_Page {
 	}
 
 	/**
-	 * Render the Categories admin page and handle its form submissions.
+	 * Carry out the change that the request asks for.
+	 *
+	 * @return array{string|null, string} Notice for the administrator (null: nothing to say) and its type.
 	 */
-	public static function render(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'tuedion-cookie' ) );
+	private static function handle_request(): array {
+		// Run Site Scan. A scan can take longer than the settings lock lasts and does not need it.
+		if ( isset( $_POST['tuedion_run_scanner'] ) && check_admin_referer( 'tuedion_scanner_action', 'tuedion_scanner_nonce' ) ) {
+			$scan_result  = Cookie_Scanner::scan( true );
+			$svc_count    = (int) ( $scan_result['stats']['detected_services_count'] ?? 0 );
+			$cookie_count = (int) ( $scan_result['stats']['detected_cookies_count'] ?? 0 );
+			return array(
+				sprintf(
+					/* translators: 1: Number of services, 2: Number of cookies */
+					esc_html__( 'Website scan completed! Detected %1$d active services and %2$d cookies on your site.', 'tuedion-cookie' ),
+					$svc_count,
+					$cookie_count
+				),
+				'success',
+			);
 		}
 
-		$notice      = null;
-		$notice_type = 'success';
+		// Every change below reads and saves the settings under one lock. It ends with the request.
+		$is_change = isset( $_GET['action'] ) || ( isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' === $_SERVER['REQUEST_METHOD'] );
+		if ( ! $is_change ) {
+			return array( null, 'success' );
+		}
+		if ( ! Repository::lock_settings() ) {
+			return array( Repository::get_lock_message(), 'error' );
+		}
 
 		// 1. Handle Add / Edit Category
 		if ( isset( $_POST['tuedion_save_category'] ) && check_admin_referer( 'tuedion_category_action', 'tuedion_category_nonce' ) ) {
@@ -245,15 +262,7 @@ final class Categories_Page {
 				}
 
 				$settings['categories'] = $categories;
-				$val                    = Validator::validate( $settings );
-				if ( $val['valid'] ) {
-					Repository::update_settings( $val['sanitized'] );
-					Compiler::clear_cache();
-					$notice = esc_html__( 'Category saved successfully.', 'tuedion-cookie' );
-				} else {
-					$notice      = implode( ' ', $val['errors'] );
-					$notice_type = 'error';
-				}
+				return self::save_with_notice( $settings, esc_html__( 'Category saved successfully.', 'tuedion-cookie' ) );
 			}
 		}
 
@@ -263,21 +272,14 @@ final class Categories_Page {
 			$del_id = sanitize_key( $_GET['cat_id'] );
 
 			if ( 'necessary' === $del_id ) {
-				$notice      = esc_html__( 'The "necessary" category is strictly required by consent regulations and cannot be deleted.', 'tuedion-cookie' );
-				$notice_type = 'error';
-			} else {
-				$settings               = Repository::get_settings();
-				$settings['categories'] = array_values( array_filter( $settings['categories'], fn( $c ) => $c['id'] !== $del_id ) );
-				// Remove orphaned services.
-				$settings['services'] = array_values( array_filter( $settings['services'], fn( $s ) => ( $s['category'] ?? '' ) !== $del_id ) );
-
-				$val = Validator::validate( $settings );
-				if ( $val['valid'] ) {
-					Repository::update_settings( $val['sanitized'] );
-					Compiler::clear_cache();
-					$notice = esc_html__( 'Category and its attached services removed successfully.', 'tuedion-cookie' );
-				}
+				return array( esc_html__( 'The "necessary" category is strictly required by consent regulations and cannot be deleted.', 'tuedion-cookie' ), 'error' );
 			}
+
+			$settings               = Repository::get_settings();
+			$settings['categories'] = array_values( array_filter( $settings['categories'], fn( $c ) => $c['id'] !== $del_id ) );
+			// Remove orphaned services.
+			$settings['services'] = array_values( array_filter( $settings['services'], fn( $s ) => ( $s['category'] ?? '' ) !== $del_id ) );
+			return self::save_with_notice( $settings, esc_html__( 'Category and its attached services removed successfully.', 'tuedion-cookie' ) );
 		}
 
 		// 2b. Handle Reset Categories
@@ -286,13 +288,7 @@ final class Categories_Page {
 			$defaults               = \Tuedion\CookieConsent\Settings\Defaults::get();
 			$settings['categories'] = $defaults['categories'];
 
-			$val = Validator::validate( $settings );
-			if ( $val['valid'] ) {
-				Repository::update_settings( $val['sanitized'] );
-				Compiler::clear_cache();
-				$notice      = esc_html__( 'Categories have been reset to their default values.', 'tuedion-cookie' );
-				$notice_type = 'success';
-			}
+			return self::save_with_notice( $settings, esc_html__( 'Categories have been reset to their default values.', 'tuedion-cookie' ) );
 		}
 
 		// 3. Handle Add / Edit Service
@@ -329,15 +325,7 @@ final class Categories_Page {
 				}
 
 				$settings['services'] = $services;
-				$val                  = Validator::validate( $settings );
-				if ( $val['valid'] ) {
-					Repository::update_settings( $val['sanitized'] );
-					Compiler::clear_cache();
-					$notice = esc_html__( 'Service saved successfully.', 'tuedion-cookie' );
-				} else {
-					$notice      = implode( ' ', $val['errors'] );
-					$notice_type = 'error';
-				}
+				return self::save_with_notice( $settings, esc_html__( 'Service saved successfully.', 'tuedion-cookie' ) );
 			}
 		}
 
@@ -347,39 +335,26 @@ final class Categories_Page {
 			$del_svc_id           = sanitize_key( $_GET['svc_id'] );
 			$settings             = Repository::get_settings();
 			$settings['services'] = array_values( array_filter( $settings['services'], fn( $s ) => $s['id'] !== $del_svc_id ) );
-			Repository::update_settings( $settings );
+			$result               = self::save_with_notice( $settings, esc_html__( 'Service deleted successfully.', 'tuedion-cookie' ) );
 			\Tuedion\CookieConsent\I18n\Translation_Manager::purge_custom_cookie_tables();
-			Compiler::clear_cache();
 			\Tuedion\CookieConsent\Integrations\Cache_Compatibility::purge_all_caches();
-			$notice = esc_html__( 'Service deleted successfully.', 'tuedion-cookie' );
+			return $result;
 		}
 
-		// 5. Handle Run Site Scan
-		if ( isset( $_POST['tuedion_run_scanner'] ) && check_admin_referer( 'tuedion_scanner_action', 'tuedion_scanner_nonce' ) ) {
-			$scan_result  = Cookie_Scanner::scan( true );
-			$svc_count    = (int) ( $scan_result['stats']['detected_services_count'] ?? 0 );
-			$cookie_count = (int) ( $scan_result['stats']['detected_cookies_count'] ?? 0 );
-			$notice       = sprintf(
-				/* translators: 1: Number of services, 2: Number of cookies */
-				esc_html__( 'Website scan completed! Detected %1$d active services and %2$d cookies on your site.', 'tuedion-cookie' ),
-				$svc_count,
-				$cookie_count
-			);
-			$notice_type = 'success';
-		}
-
-		// 6. Handle Auto-Sync Detected Services to Configuration
+		// 5. Handle Auto-Sync Detected Services to Configuration
 		if ( isset( $_POST['tuedion_sync_detected_services'] ) && check_admin_referer( 'tuedion_sync_action', 'tuedion_sync_nonce' ) ) {
 			$synced_count = Cookie_Scanner::sync_detected_services_to_settings();
-			$notice       = sprintf(
-				/* translators: %d: Number of synchronized services */
-				esc_html__( '%d detected services have been synchronized to your active cookie preferences!', 'tuedion-cookie' ),
-				$synced_count
+			return array(
+				sprintf(
+					/* translators: %d: Number of synchronized services */
+					esc_html__( '%d detected services have been synchronized to your active cookie preferences!', 'tuedion-cookie' ),
+					$synced_count
+				),
+				'success',
 			);
-			$notice_type = 'success';
 		}
 
-		// 7. Handle 1-Click Add Preset/Detected Service
+		// 6. Handle 1-Click Add Preset/Detected Service
 		if ( isset( $_POST['tuedion_add_preset_service'] ) && check_admin_referer( 'tuedion_add_preset_action', 'tuedion_add_preset_nonce' ) ) {
 			$preset_key  = sanitize_key( wp_unslash( (string) ( $_POST['preset_key'] ?? '' ) ) );
 			$all_recipes = Recipe_Registry::get_all();
@@ -409,14 +384,36 @@ final class Categories_Page {
 						'cookies'  => $clean_cookies,
 					);
 					$settings['services'] = $existing_services;
-					Repository::update_settings( $settings );
-					Compiler::clear_cache();
 					/* translators: %s: Service name */
-					$notice      = sprintf( esc_html__( 'Service "%s" added to your cookie preferences.', 'tuedion-cookie' ), $recipe['name'] );
-					$notice_type = 'success';
+					return self::save_with_notice( $settings, sprintf( esc_html__( 'Service "%s" added to your cookie preferences.', 'tuedion-cookie' ), $recipe['name'] ) );
 				}
 			}
 		}
+
+		return array( null, 'success' );
+	}
+
+	/**
+	 * Save the settings and report the result.
+	 *
+	 * @param array<string, mixed> $settings Settings to save.
+	 * @param string               $success  Notice for a successful save.
+	 * @return array{string, string} Notice and its type.
+	 */
+	private static function save_with_notice( array $settings, string $success ): array {
+		$errors = Repository::save_settings( $settings );
+		return $errors ? array( implode( ' ', $errors ), 'error' ) : array( $success, 'success' );
+	}
+
+	/**
+	 * Render the Categories admin page and handle its form submissions.
+	 */
+	public static function render(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'tuedion-cookie' ) );
+		}
+
+		[ $notice, $notice_type ] = self::handle_request();
 
 		$settings   = Repository::get_settings();
 		$categories = $settings['categories'] ?? array();
@@ -1164,7 +1161,7 @@ final class Categories_Page {
 													?>
 													<div class="tdcc-source-line">
 														<span class="dashicons dashicons-yes"></span>
-														<span><?php echo wp_kses_post( $src_line ); ?></span>
+														<span><?php echo esc_html( (string) $src_line ); ?></span>
 													</div>
 												<?php endforeach; ?>
 											<?php endif; ?>

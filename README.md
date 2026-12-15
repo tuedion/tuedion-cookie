@@ -305,6 +305,13 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 * **Privacy:** The cookie table lists the cookies of the placeholders: im_youtube, im_vimeo and im_google-maps. Such a cookie alone no longer opens an embed.
 * **Fix:** A playing video no longer loads twice or stops when another embed is added to the page. Private Vimeo videos that a script adds keep their access parameter.
 * **Fix:** Script_Enforcer::wrap_inline_script() also handles "</SCRIPT>" and "<script" in the code.
+* **Security:** Every change of the settings is checked and saved in one place. Two changes at the same time no longer overwrite each other, and settings that are not valid are not saved.
+* **Privacy:** A service whose category does not exist goes to Marketing, or to another optional category. Before this version it could go to "Strictly Necessary", which needs no consent.
+* **Fix:** A service in your own category, for example "performance" or "ads", stays in this category.
+* **Security:** The translation import has limits: 1 MB, 50 languages and 50 sections per language. Entries with an invalid language code or value are skipped.
+* **Security:** The Categories & Services screen shows stored scan lines as plain text.
+* **Fix:** On a multisite network, a new site gets the plugin data only when the plugin is active for the whole network.
+* **Removed:** The export addresses inside the admin screens, which did not give a correct file. The export buttons work as before.
 * **Privacy:** Deactivating the plugin deletes log records that are past their retention time. The uninstall setting now says that the log table stays when the cleanup option is off.
 * **Privacy:** The Google Consent Mode default signals ("denied") now come before the first script of the page. Before this version, a Google tag that the theme printed above wp_head() could run before them. Pages that WordPress sends without its output buffer are not covered; Diagnostics then shows a warning.
 * **New:** Setting "Google Tag Manager Container": block the inline Google Tag Manager snippet until the visitor gives consent. The default is off, as before: the container loads and its tags read the consent signals.

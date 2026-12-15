@@ -985,8 +985,9 @@ final class Cookie_Scanner {
 
 		if ( $added_count > 0 ) {
 			$settings['services'] = $services;
-			Repository::update_settings( $settings );
-			Compiler::clear_cache();
+			if ( ! Repository::update_settings( $settings ) ) {
+				return 0;
+			}
 		}
 
 		return $added_count;
@@ -1652,6 +1653,9 @@ final class Cookie_Scanner {
 				wp_send_json_error( array( 'message' => __( 'Service name cannot be empty.', 'tuedion-cookie' ) ) );
 			}
 
+			if ( ! Repository::lock_settings() ) {
+				wp_send_json_error( array( 'message' => Repository::get_lock_message() ) );
+			}
 			$settings          = Repository::get_settings();
 			$existing_services = $settings['services'] ?? array();
 			$slug              = sanitize_title( $name );
@@ -1666,8 +1670,10 @@ final class Cookie_Scanner {
 			);
 
 			$settings['services'] = $existing_services;
-			Repository::update_settings( $settings );
-			Compiler::clear_cache();
+			$errors               = Repository::save_settings( $settings );
+			if ( $errors ) {
+				wp_send_json_error( array( 'message' => implode( ' ', $errors ) ) );
+			}
 
 			$detector->update_status(
 				$resource_id,
@@ -1726,6 +1732,10 @@ final class Cookie_Scanner {
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error( array( 'message' => __( 'Unauthorized permission.', 'tuedion-cookie' ) ), 403 );
+		}
+
+		if ( ! Repository::lock_settings() ) {
+			wp_send_json_error( array( 'message' => Repository::get_lock_message() ) );
 		}
 
 		// 1. Clear core scanner results and database options
@@ -1802,7 +1812,10 @@ final class Cookie_Scanner {
 		}
 
 		if ( $settings_modified ) {
-			Repository::update_settings( $settings );
+			$errors = Repository::save_settings( $settings );
+			if ( $errors ) {
+				wp_send_json_error( array( 'message' => implode( ' ', $errors ) ) );
+			}
 		}
 
 		// 4. Re-initialize empty clean baseline for scanner results
@@ -1856,7 +1869,7 @@ final class Cookie_Scanner {
 
 		// Serialize settings writes: a second request at the same time must not remove this change.
 		if ( ! Repository::lock_settings() ) {
-			wp_send_json_error( array( 'message' => __( 'The settings were changed by another request. Reload the page and try again.', 'tuedion-cookie' ) ) );
+			wp_send_json_error( array( 'message' => Repository::get_lock_message() ) );
 		}
 
 		$synced_count = self::sync_detected_services_to_settings();

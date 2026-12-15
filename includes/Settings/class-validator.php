@@ -22,6 +22,26 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Validator {
 
 	/**
+	 * Other names for the built-in categories, from old versions and from imported services.
+	 */
+	public const CATEGORY_ALIASES = array(
+		'functional'         => 'functionality',
+		'function'           => 'functionality',
+		'essential'          => 'necessary',
+		'strictly-necessary' => 'necessary',
+		'strictly_necessary' => 'necessary',
+		'statistics'         => 'analytics',
+		'stats'              => 'analytics',
+		'performance'        => 'analytics',
+		'advertising'        => 'marketing',
+		'advertisement'      => 'marketing',
+		'advertisements'     => 'marketing',
+		'ads'                => 'marketing',
+		'ad'                 => 'marketing',
+		'targeting'          => 'marketing',
+	);
+
+	/**
 	 * Validate and sanitize complete settings payload.
 	 *
 	 * @param array<string, mixed> $settings Settings to validate.
@@ -203,23 +223,10 @@ final class Validator {
 			$valid_services = array();
 			$category_ids   = array_column( $sanitized['categories'], 'id' );
 
-			// Category slug alias dictionary to auto-normalize variations.
-			$category_aliases = array(
-				'functional'         => 'functionality',
-				'function'           => 'functionality',
-				'essential'          => 'necessary',
-				'strictly-necessary' => 'necessary',
-				'strictly_necessary' => 'necessary',
-				'statistics'         => 'analytics',
-				'stats'              => 'analytics',
-				'performance'        => 'analytics',
-				'advertising'        => 'marketing',
-				'advertisement'      => 'marketing',
-				'advertisements'     => 'marketing',
-				'ads'                => 'marketing',
-				'ad'                 => 'marketing',
-				'targeting'          => 'marketing',
-			);
+			// Categories for a service whose own category does not exist, the strictest first. Never a
+			// read-only category: its services run without consent.
+			$optional_ids = array_column( array_filter( $sanitized['categories'], static fn( array $cat ): bool => ! $cat['readOnly'] ), 'id' );
+			$fallback_ids = array_values( array_unique( array_merge( array_intersect( array( 'marketing', 'functionality' ), $optional_ids ), $optional_ids ) ) );
 
 			foreach ( $settings['services'] as $svc ) {
 				if ( ! is_array( $svc ) || empty( $svc['id'] ) ) {
@@ -229,16 +236,13 @@ final class Validator {
 				$svc_id = sanitize_key( (string) $svc['id'] );
 				$cat_id = sanitize_key( (string) ( $svc['category'] ?? '' ) );
 
-				if ( isset( $category_aliases[ $cat_id ] ) ) {
-					$cat_id = $category_aliases[ $cat_id ];
+				// A category of the site wins over an alias with the same name.
+				if ( ! in_array( $cat_id, $category_ids, true ) ) {
+					$cat_id = self::CATEGORY_ALIASES[ $cat_id ] ?? $cat_id;
 				}
 
 				if ( ! in_array( $cat_id, $category_ids, true ) ) {
-					if ( in_array( 'functionality', $category_ids, true ) ) {
-						$cat_id = 'functionality';
-					} elseif ( in_array( 'necessary', $category_ids, true ) ) {
-						$cat_id = 'necessary';
-					} else {
+					if ( array() === $fallback_ids ) {
 						$errors[] = sprintf(
 							/* translators: 1: service ID, 2: invalid category ID */
 							esc_html__( 'Service "%1$s" is assigned to an unconfigured category "%2$s".', 'tuedion-cookie' ),
@@ -247,6 +251,7 @@ final class Validator {
 						);
 						continue;
 					}
+					$cat_id = $fallback_ids[0];
 				}
 
 				$valid_services[] = array(

@@ -83,7 +83,7 @@ final class Migration_Runner {
 			$settings = Repository::get_settings();
 			if ( ( $settings['languages']['auto_detect'] ?? '' ) === 'browser' ) {
 				$settings['languages']['auto_detect'] = 'document';
-				Repository::update_settings( $settings );
+				Repository::write_settings( $settings );
 			}
 		}
 
@@ -93,10 +93,10 @@ final class Migration_Runner {
 
 			// Privacy fix: before 1.6.0, a click on a video or map placeholder stored consent for the whole
 			// marketing category. A new consent revision makes CookieConsent ask every visitor once again.
-			// update_settings() also clears the compiled configuration and the page caches.
+			// write_settings() also clears the compiled configuration and the page caches.
 			$settings             = Repository::get_settings();
 			$settings['revision'] = max( 1, (int) ( $settings['revision'] ?? 1 ) ) + 1;
-			Repository::update_settings( $settings );
+			Repository::write_settings( $settings );
 		}
 
 		// 1.0.3 (plugin 1.6.1): the consent log table gets the "verified" column. dbDelta() keeps the records.

@@ -11,7 +11,6 @@ namespace Tuedion\CookieConsent\Admin\Pages;
 
 use Tuedion\CookieConsent\Settings\Repository;
 use Tuedion\CookieConsent\Settings\Schema;
-use Tuedion\CookieConsent\Settings\Compiler;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -36,13 +35,15 @@ final class Wizard_Page {
 
 		check_admin_referer( 'tuedion_wizard_action', 'tuedion_wizard_nonce' );
 
+		if ( ! Repository::lock_settings() ) {
+			wp_die( esc_html( Repository::get_lock_message() ), '', array( 'back_link' => true ) );
+		}
 		$settings = Repository::get_settings();
 
 		if ( isset( $_POST['tuedion_reset_categories_wizard'] ) ) {
 			$defaults               = \Tuedion\CookieConsent\Settings\Defaults::get();
 			$settings['categories'] = $defaults['categories'];
-			Repository::update_settings( $settings );
-			Compiler::clear_cache();
+			self::save_or_stop( $settings );
 			// Refresh to same page to show reset.
 			if ( ! headers_sent() ) {
 				wp_safe_redirect( admin_url( 'admin.php?page=tuedion-cookie-wizard' ) );
@@ -57,14 +58,25 @@ final class Wizard_Page {
 		$action             = sanitize_text_field( wp_unslash( (string) ( $_POST['wizard_action'] ?? 'draft' ) ) );
 		$settings['status'] = ( 'publish' === $action ) ? Schema::STATUS_ENABLED : Schema::STATUS_DRAFT;
 
-		Repository::update_settings( $settings );
-		Compiler::clear_cache();
+		self::save_or_stop( $settings );
 
 		$redirect_url = admin_url( 'admin.php?page=tuedion-cookie&wizard_completed=1' );
 
 		if ( ! headers_sent() ) {
 			wp_safe_redirect( $redirect_url );
 			exit;
+		}
+	}
+
+	/**
+	 * Save the settings. Stop with a message and a back link when they are not valid.
+	 *
+	 * @param array<string, mixed> $settings Settings to save.
+	 */
+	private static function save_or_stop( array $settings ): void {
+		$errors = Repository::save_settings( $settings );
+		if ( $errors ) {
+			wp_die( esc_html( implode( ' ', $errors ) ), '', array( 'back_link' => true ) );
 		}
 	}
 

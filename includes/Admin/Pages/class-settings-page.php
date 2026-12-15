@@ -70,19 +70,147 @@ final class Settings_Page {
 	}
 
 	/**
+	 * Save the submitted settings form.
+	 *
+	 * @return array{string, string} Notice for the administrator and its type.
+	 */
+	private static function handle_save(): array {
+		check_admin_referer( 'tuedion_cookie_save_settings', 'tuedion_cookie_nonce' );
+		if ( ! Repository::lock_settings() ) {
+			return array( Repository::get_lock_message(), 'error' );
+		}
+		$settings = Repository::get_settings();
+
+		$new_status = sanitize_text_field( wp_unslash( (string) ( $_POST['status'] ?? '' ) ) );
+		if ( in_array( $new_status, Schema::ALLOWED_STATUSES, true ) ) {
+			$settings['status'] = $new_status;
+		}
+
+		// Advanced options save.
+		$settings['advanced']['script_blocking']    = ! empty( $_POST['script_blocking'] );
+		$settings['advanced']['iframe_blocking']    = ! empty( $_POST['iframe_blocking'] );
+		$settings['advanced']['reload_on_revoke']   = ! empty( $_POST['reload_on_revoke'] );
+		$settings['advanced']['video_thumbnails']   = ! empty( $_POST['video_thumbnails'] );
+		$settings['advanced']['clean_on_uninstall'] = ! empty( $_POST['clean_on_uninstall'] );
+		$settings['advanced']['debug_mode']         = ! empty( $_POST['debug_mode'] );
+
+		// Legal URLs & Titles save.
+		$settings['legal']['privacy_title'] = sanitize_text_field( wp_unslash( $_POST['legal_privacy_title'] ?? '' ) );
+		$settings['legal']['terms_title']   = sanitize_text_field( wp_unslash( $_POST['legal_terms_title'] ?? '' ) );
+		$settings['legal']['privacy_url']   = esc_url_raw( wp_unslash( $_POST['legal_privacy_url'] ?? '' ) );
+		$settings['legal']['terms_url']     = esc_url_raw( wp_unslash( $_POST['legal_terms_url'] ?? '' ) );
+
+		$submitted_privacy_titles = array();
+		if ( isset( $_POST['legal_privacy_titles'] ) && is_array( $_POST['legal_privacy_titles'] ) ) {
+			$clean_privacy_titles = (array) map_deep( wp_unslash( $_POST['legal_privacy_titles'] ), 'sanitize_text_field' );
+			foreach ( $clean_privacy_titles as $l => $t ) {
+				$clean = trim( (string) $t );
+				if ( '' !== $clean ) {
+					$submitted_privacy_titles[ sanitize_key( (string) $l ) ] = $clean;
+				}
+			}
+		}
+		$settings['legal']['privacy_titles'] = $submitted_privacy_titles;
+
+		$submitted_privacy_urls = array();
+		if ( isset( $_POST['legal_privacy_urls'] ) && is_array( $_POST['legal_privacy_urls'] ) ) {
+			$clean_privacy_urls = (array) map_deep( wp_unslash( $_POST['legal_privacy_urls'] ), 'esc_url_raw' );
+			foreach ( $clean_privacy_urls as $l => $u ) {
+				$clean = trim( (string) $u );
+				if ( '' !== $clean ) {
+					$submitted_privacy_urls[ sanitize_key( (string) $l ) ] = $clean;
+				}
+			}
+		}
+		$settings['legal']['privacy_urls'] = $submitted_privacy_urls;
+
+		$submitted_terms_titles = array();
+		if ( isset( $_POST['legal_terms_titles'] ) && is_array( $_POST['legal_terms_titles'] ) ) {
+			$clean_terms_titles = (array) map_deep( wp_unslash( $_POST['legal_terms_titles'] ), 'sanitize_text_field' );
+			foreach ( $clean_terms_titles as $l => $t ) {
+				$clean = trim( (string) $t );
+				if ( '' !== $clean ) {
+					$submitted_terms_titles[ sanitize_key( (string) $l ) ] = $clean;
+				}
+			}
+		}
+		$settings['legal']['terms_titles'] = $submitted_terms_titles;
+
+		$submitted_terms_urls = array();
+		if ( isset( $_POST['legal_terms_urls'] ) && is_array( $_POST['legal_terms_urls'] ) ) {
+			$clean_terms_urls = (array) map_deep( wp_unslash( $_POST['legal_terms_urls'] ), 'esc_url_raw' );
+			foreach ( $clean_terms_urls as $l => $u ) {
+				$clean = trim( (string) $u );
+				if ( '' !== $clean ) {
+					$submitted_terms_urls[ sanitize_key( (string) $l ) ] = $clean;
+				}
+			}
+		}
+		$settings['legal']['terms_urls'] = $submitted_terms_urls;
+
+		// Google Consent Mode v2 save.
+		$settings['gcm']['enabled']            = ! empty( $_POST['gcm_enabled'] );
+		$settings['gcm']['wait_for_update']    = isset( $_POST['gcm_wait_for_update'] ) ? max( 100, min( 5000, absint( wp_unslash( $_POST['gcm_wait_for_update'] ) ) ) ) : 500;
+		$settings['gcm']['ads_data_redaction'] = ! empty( $_POST['gcm_ads_data_redaction'] );
+		$settings['gcm']['url_passthrough']    = ! empty( $_POST['gcm_url_passthrough'] );
+		$settings['gcm']['block_gtm']          = ! empty( $_POST['gcm_block_gtm'] );
+
+		if ( isset( $_POST['gcm_mapping'] ) && is_array( $_POST['gcm_mapping'] ) ) {
+			$submitted_mapping = array();
+			$clean_mapping     = (array) map_deep( wp_unslash( $_POST['gcm_mapping'] ), 'sanitize_key' );
+			foreach ( $clean_mapping as $sig => $cat ) {
+				$submitted_mapping[ sanitize_key( (string) $sig ) ] = sanitize_key( (string) $cat );
+			}
+			$settings['gcm']['mapping'] = $submitted_mapping;
+		}
+
+		if ( isset( $_POST['gcm_ad_services'] ) ) {
+			$raw_ad_services                = explode( ',', sanitize_text_field( wp_unslash( (string) $_POST['gcm_ad_services'] ) ) );
+			$settings['gcm']['ad_services'] = Gcm_Mapping::sanitize_service_ids( array_map( 'trim', $raw_ad_services ) );
+		}
+
+		if ( isset( $_POST['gcm_analytics_services'] ) ) {
+			$raw_analytics_services                = explode( ',', sanitize_text_field( wp_unslash( (string) $_POST['gcm_analytics_services'] ) ) );
+			$settings['gcm']['analytics_services'] = Gcm_Mapping::sanitize_service_ids( array_map( 'trim', $raw_analytics_services ) );
+		}
+
+		// Consent Logging save.
+		$settings['logging']['enabled']        = ! empty( $_POST['logging_enabled'] );
+		$settings['logging']['retention_days'] = isset( $_POST['logging_retention_days'] ) ? max( 7, min( 730, absint( wp_unslash( $_POST['logging_retention_days'] ) ) ) ) : 90;
+
+		$client_ip_header                        = sanitize_key( wp_unslash( (string) ( $_POST['logging_client_ip_header'] ?? '' ) ) );
+		$settings['logging']['client_ip_header'] = isset( Client_Ip::HEADERS[ $client_ip_header ] ) ? $client_ip_header : '';
+		$raw_proxies                             = sanitize_textarea_field( wp_unslash( (string) ( $_POST['logging_trusted_proxies'] ?? '' ) ) );
+		$settings['logging']['trusted_proxies']  = Client_Ip::sanitize_proxies( (array) preg_split( '/[\s,;]+/', $raw_proxies, -1, PREG_SPLIT_NO_EMPTY ) );
+
+		// Scheduled Scanner save.
+		$settings['scanner']['cron_enabled'] = ! empty( $_POST['scanner_cron_enabled'] );
+		$scanner_schedule                    = sanitize_key( wp_unslash( (string) ( $_POST['scanner_schedule'] ?? 'weekly' ) ) );
+		if ( in_array( $scanner_schedule, array( 'daily', 'weekly', 'monthly' ), true ) ) {
+			$settings['scanner']['schedule'] = $scanner_schedule;
+		}
+		$settings['scanner']['alert_email'] = sanitize_email( wp_unslash( (string) ( $_POST['scanner_alert_email'] ?? '' ) ) );
+
+		$submitted_scan_targets = isset( $_POST['scanner_scan_targets'] ) && is_array( $_POST['scanner_scan_targets'] )
+			? array_map( 'sanitize_key', (array) wp_unslash( $_POST['scanner_scan_targets'] ) )
+			: array( 'home', 'page', 'post' );
+		if ( ! in_array( 'home', $submitted_scan_targets, true ) ) {
+			array_unshift( $submitted_scan_targets, 'home' );
+		}
+		$settings['scanner']['scan_targets'] = array_values( array_unique( $submitted_scan_targets ) );
+
+		$errors = Repository::save_settings( $settings );
+		return $errors
+			? array( implode( ' ', $errors ), 'error' )
+			: array( esc_html__( 'Settings updated successfully.', 'tuedion-cookie' ), 'success' );
+	}
+
+	/**
 	 * Render the Settings admin page and handle its form submissions.
 	 */
 	public static function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'tuedion-cookie' ) );
-		}
-
-		// Backward-compatible direct fallback.
-		if ( isset( $_GET['action'] ) && 'tdcc_export_translations' === $_GET['action'] ) {
-			$nonce = isset( $_GET['_wpnonce'] ) ? sanitize_key( wp_unslash( $_GET['_wpnonce'] ) ) : ( isset( $_POST['_wpnonce'] ) ? sanitize_key( wp_unslash( $_POST['_wpnonce'] ) ) : '' );
-			if ( wp_verify_nonce( (string) $nonce, 'tdcc_export_translations_nonce' ) ) {
-				self::export_translations();
-			}
 		}
 
 		$notice      = null;
@@ -91,7 +219,7 @@ final class Settings_Page {
 		// Handle JSON Import.
 		if ( isset( $_POST['tuedion_cookie_import_translations'] ) && check_admin_referer( 'tuedion_cookie_import_nonce', 'tuedion_cookie_nonce' ) ) {
 			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated via JSON importer below.
-			$raw_json      = isset( $_POST['translation_json'] ) ? wp_unslash( $_POST['translation_json'] ) : '';
+			$raw_json      = isset( $_POST['translation_json'] ) && is_string( $_POST['translation_json'] ) ? wp_unslash( $_POST['translation_json'] ) : '';
 			$import_result = Translation_Manager::import_from_json( $raw_json );
 			$notice        = $import_result['message'];
 			$notice_type   = $import_result['success'] ? 'success' : 'error';
@@ -107,130 +235,8 @@ final class Settings_Page {
 		}
 
 		// Handle Settings Save.
-		if ( isset( $_POST['tuedion_cookie_save'] ) && check_admin_referer( 'tuedion_cookie_save_settings', 'tuedion_cookie_nonce' ) ) {
-			$settings = Repository::get_settings();
-
-			$new_status = sanitize_text_field( wp_unslash( (string) ( $_POST['status'] ?? '' ) ) );
-			if ( in_array( $new_status, Schema::ALLOWED_STATUSES, true ) ) {
-				$settings['status'] = $new_status;
-			}
-
-			// Advanced options save.
-			$settings['advanced']['script_blocking']    = ! empty( $_POST['script_blocking'] );
-			$settings['advanced']['iframe_blocking']    = ! empty( $_POST['iframe_blocking'] );
-			$settings['advanced']['reload_on_revoke']   = ! empty( $_POST['reload_on_revoke'] );
-			$settings['advanced']['video_thumbnails']   = ! empty( $_POST['video_thumbnails'] );
-			$settings['advanced']['clean_on_uninstall'] = ! empty( $_POST['clean_on_uninstall'] );
-			$settings['advanced']['debug_mode']         = ! empty( $_POST['debug_mode'] );
-
-			// Legal URLs & Titles save.
-			$settings['legal']['privacy_title'] = sanitize_text_field( wp_unslash( $_POST['legal_privacy_title'] ?? '' ) );
-			$settings['legal']['terms_title']   = sanitize_text_field( wp_unslash( $_POST['legal_terms_title'] ?? '' ) );
-			$settings['legal']['privacy_url']   = esc_url_raw( wp_unslash( $_POST['legal_privacy_url'] ?? '' ) );
-			$settings['legal']['terms_url']     = esc_url_raw( wp_unslash( $_POST['legal_terms_url'] ?? '' ) );
-
-			$submitted_privacy_titles = array();
-			if ( isset( $_POST['legal_privacy_titles'] ) && is_array( $_POST['legal_privacy_titles'] ) ) {
-				$clean_privacy_titles = (array) map_deep( wp_unslash( $_POST['legal_privacy_titles'] ), 'sanitize_text_field' );
-				foreach ( $clean_privacy_titles as $l => $t ) {
-					$clean = trim( (string) $t );
-					if ( '' !== $clean ) {
-						$submitted_privacy_titles[ sanitize_key( (string) $l ) ] = $clean;
-					}
-				}
-			}
-			$settings['legal']['privacy_titles'] = $submitted_privacy_titles;
-
-			$submitted_privacy_urls = array();
-			if ( isset( $_POST['legal_privacy_urls'] ) && is_array( $_POST['legal_privacy_urls'] ) ) {
-				$clean_privacy_urls = (array) map_deep( wp_unslash( $_POST['legal_privacy_urls'] ), 'esc_url_raw' );
-				foreach ( $clean_privacy_urls as $l => $u ) {
-					$clean = trim( (string) $u );
-					if ( '' !== $clean ) {
-						$submitted_privacy_urls[ sanitize_key( (string) $l ) ] = $clean;
-					}
-				}
-			}
-			$settings['legal']['privacy_urls'] = $submitted_privacy_urls;
-
-			$submitted_terms_titles = array();
-			if ( isset( $_POST['legal_terms_titles'] ) && is_array( $_POST['legal_terms_titles'] ) ) {
-				$clean_terms_titles = (array) map_deep( wp_unslash( $_POST['legal_terms_titles'] ), 'sanitize_text_field' );
-				foreach ( $clean_terms_titles as $l => $t ) {
-					$clean = trim( (string) $t );
-					if ( '' !== $clean ) {
-						$submitted_terms_titles[ sanitize_key( (string) $l ) ] = $clean;
-					}
-				}
-			}
-			$settings['legal']['terms_titles'] = $submitted_terms_titles;
-
-			$submitted_terms_urls = array();
-			if ( isset( $_POST['legal_terms_urls'] ) && is_array( $_POST['legal_terms_urls'] ) ) {
-				$clean_terms_urls = (array) map_deep( wp_unslash( $_POST['legal_terms_urls'] ), 'esc_url_raw' );
-				foreach ( $clean_terms_urls as $l => $u ) {
-					$clean = trim( (string) $u );
-					if ( '' !== $clean ) {
-						$submitted_terms_urls[ sanitize_key( (string) $l ) ] = $clean;
-					}
-				}
-			}
-			$settings['legal']['terms_urls'] = $submitted_terms_urls;
-
-			// Google Consent Mode v2 save.
-			$settings['gcm']['enabled']            = ! empty( $_POST['gcm_enabled'] );
-			$settings['gcm']['wait_for_update']    = isset( $_POST['gcm_wait_for_update'] ) ? max( 100, min( 5000, absint( wp_unslash( $_POST['gcm_wait_for_update'] ) ) ) ) : 500;
-			$settings['gcm']['ads_data_redaction'] = ! empty( $_POST['gcm_ads_data_redaction'] );
-			$settings['gcm']['url_passthrough']    = ! empty( $_POST['gcm_url_passthrough'] );
-			$settings['gcm']['block_gtm']          = ! empty( $_POST['gcm_block_gtm'] );
-
-			if ( isset( $_POST['gcm_mapping'] ) && is_array( $_POST['gcm_mapping'] ) ) {
-				$submitted_mapping = array();
-				$clean_mapping     = (array) map_deep( wp_unslash( $_POST['gcm_mapping'] ), 'sanitize_key' );
-				foreach ( $clean_mapping as $sig => $cat ) {
-					$submitted_mapping[ sanitize_key( (string) $sig ) ] = sanitize_key( (string) $cat );
-				}
-				$settings['gcm']['mapping'] = $submitted_mapping;
-			}
-
-			if ( isset( $_POST['gcm_ad_services'] ) ) {
-				$raw_ad_services                = explode( ',', sanitize_text_field( wp_unslash( (string) $_POST['gcm_ad_services'] ) ) );
-				$settings['gcm']['ad_services'] = Gcm_Mapping::sanitize_service_ids( array_map( 'trim', $raw_ad_services ) );
-			}
-
-			if ( isset( $_POST['gcm_analytics_services'] ) ) {
-				$raw_analytics_services                = explode( ',', sanitize_text_field( wp_unslash( (string) $_POST['gcm_analytics_services'] ) ) );
-				$settings['gcm']['analytics_services'] = Gcm_Mapping::sanitize_service_ids( array_map( 'trim', $raw_analytics_services ) );
-			}
-
-			// Consent Logging save.
-			$settings['logging']['enabled']        = ! empty( $_POST['logging_enabled'] );
-			$settings['logging']['retention_days'] = isset( $_POST['logging_retention_days'] ) ? max( 7, min( 730, absint( wp_unslash( $_POST['logging_retention_days'] ) ) ) ) : 90;
-
-			$client_ip_header                        = sanitize_key( wp_unslash( (string) ( $_POST['logging_client_ip_header'] ?? '' ) ) );
-			$settings['logging']['client_ip_header'] = isset( Client_Ip::HEADERS[ $client_ip_header ] ) ? $client_ip_header : '';
-			$raw_proxies                             = sanitize_textarea_field( wp_unslash( (string) ( $_POST['logging_trusted_proxies'] ?? '' ) ) );
-			$settings['logging']['trusted_proxies']  = Client_Ip::sanitize_proxies( (array) preg_split( '/[\s,;]+/', $raw_proxies, -1, PREG_SPLIT_NO_EMPTY ) );
-
-			// Scheduled Scanner save.
-			$settings['scanner']['cron_enabled'] = ! empty( $_POST['scanner_cron_enabled'] );
-			$scanner_schedule                    = sanitize_key( wp_unslash( (string) ( $_POST['scanner_schedule'] ?? 'weekly' ) ) );
-			if ( in_array( $scanner_schedule, array( 'daily', 'weekly', 'monthly' ), true ) ) {
-				$settings['scanner']['schedule'] = $scanner_schedule;
-			}
-			$settings['scanner']['alert_email'] = sanitize_email( wp_unslash( (string) ( $_POST['scanner_alert_email'] ?? '' ) ) );
-
-			$submitted_scan_targets = isset( $_POST['scanner_scan_targets'] ) && is_array( $_POST['scanner_scan_targets'] )
-				? array_map( 'sanitize_key', (array) wp_unslash( $_POST['scanner_scan_targets'] ) )
-				: array( 'home', 'page', 'post' );
-			if ( ! in_array( 'home', $submitted_scan_targets, true ) ) {
-				array_unshift( $submitted_scan_targets, 'home' );
-			}
-			$settings['scanner']['scan_targets'] = array_values( array_unique( $submitted_scan_targets ) );
-
-			Repository::update_settings( $settings );
-			\Tuedion\CookieConsent\Settings\Compiler::clear_cache();
-			$notice = esc_html__( 'Settings updated successfully.', 'tuedion-cookie' );
+		if ( isset( $_POST['tuedion_cookie_save'] ) ) {
+			[ $notice, $notice_type ] = self::handle_save();
 		}
 
 		$settings = Repository::get_settings();

@@ -52,12 +52,19 @@ final class Activator {
 	}
 
 	/**
-	 * Handle site initialization on Multisite network when a new subsite is created.
+	 * Install the plugin data on a new site of the network, when the plugin is active for the whole network.
+	 * A plugin that is active on single sites installs its data when the new site activates it.
 	 *
 	 * @param mixed $new_site The new site (WP_Site). Other values are ignored.
 	 */
 	public static function on_new_site_created( mixed $new_site ): void {
 		if ( ! is_object( $new_site ) || ! isset( $new_site->blog_id ) ) {
+			return;
+		}
+		if ( ! function_exists( 'is_plugin_active_for_network' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+		if ( ! is_plugin_active_for_network( plugin_basename( TUEDION_COOKIE_FILE ) ) ) {
 			return;
 		}
 
