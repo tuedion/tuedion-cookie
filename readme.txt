@@ -44,7 +44,7 @@ Tuedion Cookie gives site owners and enterprise administrators complete control 
 No plugin can guarantee 100% legal compliance automatically. Tuedion Cookie provides the technical tools to implement granular consent, Google Consent Mode v2, and script blocking. Legal compliance depends on your site's specific cookies, accurate disclosures, privacy policy, and applicable laws in your jurisdiction.
 
 = Does Tuedion Cookie slow down my website? =
-No. The core frontend payload is ultra-lightweight (under 25KB gzipped combined), executes synchronously in native vanilla JavaScript, and avoids heavy frontend frameworks.
+The plugin adds about 35 KB to a page (gzip: 25 KB of JavaScript and 10 KB of CSS). The script is plain JavaScript without a framework and loads with "defer", so it does not stop the page from rendering.
 
 = How do I reopen cookie preferences from a link in my Privacy Policy? =
 You can use the shortcode `[tuedion_cookie_policy_link]` or add the attribute `data-cc="show-preferencesModal"` to any button or link on your site.

@@ -9,7 +9,7 @@
 
 **Tuedion Cookie** is an enterprise-grade, privacy-first WordPress plugin that gives site owners, agencies, and developers complete control over visitor consent management and tracker blocking. It gives you tools for GDPR, ePrivacy and CCPA consent requirements; it does not by itself make a site legally compliant.
 
-Built natively on top of Orest Bida’s high-performance [vanilla-cookieconsent](https://github.com/orestbida/cookieconsent) (v3.3.1) and [iframemanager](https://github.com/orestbida/iframemanager) (v1.3.0), Tuedion Cookie delivers a lightweight, lightning-fast frontend footprint (**< 25KB gzipped combined**) with zero external cloud subscriptions or vendor lock-in.
+Built natively on top of Orest Bida’s high-performance [vanilla-cookieconsent](https://github.com/orestbida/cookieconsent) (v3.3.1) and [iframemanager](https://github.com/orestbida/iframemanager) (v1.3.0), Tuedion Cookie adds about **35 KB** to a page (gzip: 25 KB of JavaScript and 10 KB of CSS), with zero external cloud subscriptions or vendor lock-in.
 
 ---
 
@@ -81,8 +81,8 @@ Built natively on top of Orest Bida’s high-performance [vanilla-cookieconsent]
 |---|---|---|
 | **Data Privacy** | Self-hosted: settings, consent logs and scan data stay in your WordPress database | Visitor IPs routed through US/EU SaaS servers |
 | **Pricing** | Free & Open Source (GPLv2+) | Recurring monthly subscription per domain/pageviews |
-| **Frontend Weight** | About 20 KB JS + 10 KB CSS gzipped (vanilla JS, no framework) | 80KB – 250KB heavy bundled frameworks |
-| **PageSpeed Impact** | Negligible (0ms render block) | High (delaying LCP, CLS shifts) |
+| **Frontend Weight** | About 25 KB JS + 10 KB CSS gzipped (vanilla JS, no framework) | 80KB – 250KB heavy bundled frameworks |
+| **PageSpeed Impact** | Low: the script loads with `defer` | High (delaying LCP, CLS shifts) |
 | **Iframe Handling** | Local placeholders; optional YouTube cover image | Empty white boxes or broken layouts |
 | **Cache Compatibility** | Native bypass rules for 12+ caching engines | Prone to serving stale cached consent state |
 
@@ -97,7 +97,7 @@ Built natively on top of Orest Bida’s high-performance [vanilla-cookieconsent]
 
 ### Caching & Speed Engines
 - **WP Rocket:** Automatically excludes iframes from `rocket_lazyload_iframe`, bypasses Delay JS for consent controllers, and flushes cache on version update.
-- **LiteSpeed Cache:** ESI and cookie bypass integration.
+- **LiteSpeed Cache:** Excludes the consent script from JS optimization and delay, and flushes the cache when the settings change.
 - **Autoptimize, SiteGround Optimizer, Perfmatters, FlyingPress, WP-Optimize, W3 Total Cache, WP Super Cache, Cache Enabler, Cloudflare Rocket Loader.**
 
 ### Form & Anti-Spam Plugins
@@ -110,7 +110,7 @@ Built natively on top of Orest Bida’s high-performance [vanilla-cookieconsent]
 ```text
 tuedion-cookie/
 ├── assets/
-│   ├── admin/             # React/Vanilla Admin UI scripts and styles
+│   ├── admin/             # Scripts and styles of the admin screens
 │   ├── public/
 │   │   ├── css/           # tuedion-cookie.css (theme overrides & Elementor rules) + built bundle
 │   │   └── js/            # bootstrap.js, event-bridge.js, google-consent-mode.js, persistent-trigger.js + built bundle
@@ -270,6 +270,20 @@ add_filter('tuedion_cookie_public_config', function(array $config): array {
     return $config;
 });
 ```
+
+More filters:
+
+| Filter | Value |
+|---|---|
+| `tuedion_cookie_should_load` | Whether the banner and its scripts load on this page. Arguments: bool, plugin status |
+| `tuedion_cookie_current_language` | Language code of the current page |
+| `tuedion_cookie_active_languages` | List of the site languages |
+| `tuedion_cookie_translations` | Texts of the banner per language |
+| `tuedion_cookie_table_body` | Rows of a cookie table. Arguments: rows, category ID, language code |
+| `tuedion_cookie_gcm_mapping` | Google Consent Mode signal => category ID |
+| `tuedion_cookie_scanner_target_urls` | Pages that the cookie scanner opens |
+
+The action `tuedion_cookie_settings_saved` runs after the settings are saved.
 
 ### Policy Page Shortcodes
 Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Privacy Policy pages:
