@@ -65,6 +65,13 @@ final class WooCommerce_Adapter {
 	}
 
 	/**
+	 * Check if WooCommerce records the source of orders. The feature is on by default.
+	 */
+	public static function has_order_attribution(): bool {
+		return self::is_active() && 'no' !== get_option( 'woocommerce_feature_order_attribution_enabled', 'yes' );
+	}
+
+	/**
 	 * Get list of essential WooCommerce cookies.
 	 *
 	 * @return list<array{name: string, description: string}>

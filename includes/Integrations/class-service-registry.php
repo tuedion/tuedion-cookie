@@ -515,6 +515,28 @@ final class Service_Registry {
 				),
 				description: 'Criteo dynamic retargeting and display ads.'
 			),
+			new Service_Definition(
+				id: 'woocommerce-attribution',
+				name: 'WooCommerce Order Attribution',
+				category: 'marketing',
+				provider: 'Automattic Inc.',
+				// WooCommerce puts these scripts behind the marketing consent too, but only with the WP Consent API plugin.
+				wp_handles: array(
+					'sourcebuster-js',
+					'wc-order-attribution',
+					'wp-consent-api-integration',
+				),
+				auto_clear: array(
+					'/^sbjs_/',
+				),
+				description: 'Records the campaign or website that brought a customer to the shop.',
+				own_host_files: array(
+					'/sourcebuster.min.js',
+					'/sourcebuster.js',
+					'/frontend/order-attribution.min.js',
+					'/frontend/order-attribution.js',
+				)
+			),
 
 			// ==========================================
 			// MEDIA EMBEDS & IFRAMES

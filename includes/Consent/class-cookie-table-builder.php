@@ -354,6 +354,21 @@ final class Cookie_Table_Builder {
 				'ru' => 'Хеш корзины для предотвращения конфликтов кеширования.',
 			),
 		),
+		'sbjs_'                     => array(
+			'domain_type' => 'current',
+			'duration'    => 'session',
+			'desc'        => array(
+				'en' => 'WooCommerce order attribution: the campaign or website that brought the visitor to the shop.',
+				'tr' => 'WooCommerce sipariş kaynağı: ziyaretçiyi mağazaya getiren kampanya veya site.',
+				'de' => 'WooCommerce-Bestellzuordnung: die Kampagne oder Website, über die der Besucher in den Shop kam.',
+				'fr' => 'Attribution des commandes WooCommerce : la campagne ou le site qui a amené le visiteur à la boutique.',
+				'es' => 'Atribución de pedidos de WooCommerce: la campaña o el sitio web que llevó al visitante a la tienda.',
+				'it' => 'Attribuzione degli ordini WooCommerce: la campagna o il sito che ha portato il visitatore al negozio.',
+				'nl' => 'WooCommerce-bestelherkomst: de campagne of website die de bezoeker naar de winkel bracht.',
+				'ar' => 'مصدر الطلب في ووكومرس: الحملة أو الموقع الذي أوصل الزائر إلى المتجر.',
+				'ru' => 'Источник заказа WooCommerce: кампания или сайт, с которого посетитель пришёл в магазин.',
+			),
+		),
 
 		// 2. Language & Functionality
 		'pll_language'              => array(
@@ -670,6 +685,19 @@ final class Cookie_Table_Builder {
 			}
 		}
 
+		// The WooCommerce scripts that record the source of an order wait for consent (see Service_Registry).
+		$attribution = Recipe_Registry::resolve_service_category( 'woocommerce-attribution', 'marketing' );
+		if ( WooCommerce_Adapter::has_order_attribution() && ( 'functional' === $attribution ? 'functionality' : $attribution ) === $category_id ) {
+			$seen['sbjs_'] = true;
+			$dict          = self::COOKIE_DICTIONARY['sbjs_'];
+			$body[]        = array(
+				'name'     => 'sbjs_*',
+				'domain'   => $current_domain,
+				'duration' => self::resolve_duration( $dict['duration'], $lang ),
+				'desc'     => $dict['desc'][ $lang ] ?? $dict['desc']['en'],
+			);
+		}
+
 		// ---------------------------------------------------------------------
 		// 2. CONFIGURED TRACKING SERVICES ($settings['services'])
 		// ---------------------------------------------------------------------
@@ -758,6 +786,10 @@ final class Cookie_Table_Builder {
 
 			$name = (string) ( $dc['name'] ?? '' );
 			if ( '' === $name || isset( $seen[ $name ] ) ) {
+				continue;
+			}
+			// One row stands for all cookies of the WooCommerce order attribution.
+			if ( str_starts_with( $name, 'sbjs_' ) && WooCommerce_Adapter::has_order_attribution() ) {
 				continue;
 			}
 
