@@ -173,12 +173,7 @@ final class Consent_Logger {
 		$ua_hash = hash( 'sha256', $raw_ua . ( defined( 'AUTH_SALT' ) ? AUTH_SALT : 'tdcc_salt' ) );
 
 		// 5. Insert record into custom table
-		global $wpdb;
-		$table_name = Consent_Log_Table::get_table_name();
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom consent log table; no WordPress API exists for it. Values are passed as $wpdb->insert() data.
-		$inserted = $wpdb->insert(
-			$table_name,
+		$is_stored = self::insert_record(
 			array(
 				'consent_uuid'    => $consent_uuid,
 				'action'          => $action_type,
@@ -187,23 +182,12 @@ final class Consent_Logger {
 				'revision'        => $revision,
 				'anonymized_ip'   => $anonymized_ip,
 				'user_agent_hash' => $ua_hash,
-				'verified'        => $is_verified ? 1 : 0,
 				'created_at'      => current_time( 'mysql', true ),
 			),
-			array(
-				'%s', // consent_uuid.
-				'%s', // action.
-				'%s', // categories.
-				'%s', // services.
-				'%d', // revision.
-				'%s', // anonymized_ip.
-				'%s', // user_agent_hash.
-				'%d', // verified.
-				'%s', // created_at.
-			)
+			$is_verified
 		);
 
-		if ( false === $inserted ) {
+		if ( ! $is_stored ) {
 			delete_transient( $dup_key );
 			wp_send_json_error( array( 'message' => 'Failed to log consent record' ), 500 );
 			return;
@@ -216,6 +200,34 @@ final class Consent_Logger {
 				'receipt'      => $is_verified ? Consent_Receipt::create( $consent_uuid ) : '',
 			)
 		);
+	}
+
+	/**
+	 * Store one record.
+	 *
+	 * The column "verified" is missing while the update to version 1.6.1 runs, or when the database user
+	 * may not change tables. A consent record must not be lost then, so it is stored without the column.
+	 *
+	 * @param array<string, int|string> $record      Column values without "verified".
+	 * @param bool                      $is_verified Value for the column "verified".
+	 */
+	private static function insert_record( array $record, bool $is_verified ): bool {
+		global $wpdb;
+		$table_name = Consent_Log_Table::get_table_name();
+		$formats    = array_map( static fn( int|string $value ): string => is_int( $value ) ? '%d' : '%s', $record );
+
+		// Only the second attempt may report a database error.
+		$was_suppressed = $wpdb->suppress_errors();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom consent log table; no WordPress API exists for it. Values are passed as $wpdb->insert() data.
+		$inserted = $wpdb->insert( $table_name, $record + array( 'verified' => $is_verified ? 1 : 0 ), array_merge( array_values( $formats ), array( '%d' ) ) );
+		$wpdb->suppress_errors( $was_suppressed );
+
+		if ( false === $inserted ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- See above.
+			$inserted = $wpdb->insert( $table_name, $record, array_values( $formats ) );
+		}
+
+		return false !== $inserted;
 	}
 
 	/**
@@ -270,14 +282,16 @@ final class Consent_Logger {
 	 * Check whether the log holds a confirmed record of a consent ID.
 	 *
 	 * Records from before version 1.6.1 are not confirmed. The next record of such an ID is treated as
-	 * its first one and gets a receipt.
+	 * its first one and gets a receipt. The same applies while the column is missing (see insert_record()).
 	 *
 	 * @param string $consent_uuid Consent ID from sanitize_uuid().
 	 */
 	private static function has_confirmed_record( string $consent_uuid ): bool {
 		global $wpdb;
+		$was_suppressed = $wpdb->suppress_errors();
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom log table; the answer must be current.
 		$found = $wpdb->get_var( $wpdb->prepare( 'SELECT 1 FROM %i WHERE consent_uuid = %s AND verified = 1 LIMIT 1', Consent_Log_Table::get_table_name(), $consent_uuid ) );
+		$wpdb->suppress_errors( $was_suppressed );
 		return null !== $found;
 	}
 

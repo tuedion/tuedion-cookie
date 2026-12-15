@@ -49,7 +49,7 @@ final class Repository {
 	 * for a lock that another request holds. The lock is released at shutdown at the latest.
 	 * After the lock is taken, the next get_settings() reads the option from the database again.
 	 *
-	 * @param int $wait_seconds Longest wait for the lock, in seconds.
+	 * @param int $wait_seconds Longest wait for the lock, in seconds. 0 tries once and does not wait.
 	 * @return bool False when another request still holds the lock.
 	 */
 	public static function lock_settings( int $wait_seconds = 5 ): bool {
@@ -61,7 +61,7 @@ final class Repository {
 		}
 
 		$deadline = microtime( true ) + max( 0, $wait_seconds );
-		do {
+		while ( true ) {
 			if ( \WP_Upgrader::create_lock( self::LOCK_NAME, self::LOCK_TIMEOUT ) ) {
 				self::$holds_lock = true;
 				add_action( 'shutdown', array( self::class, 'unlock_settings' ) );
@@ -75,10 +75,11 @@ final class Repository {
 				}
 				return true;
 			}
+			if ( microtime( true ) >= $deadline ) {
+				return false;
+			}
 			usleep( 200000 );
-		} while ( microtime( true ) < $deadline );
-
-		return false;
+		}
 	}
 
 	/**

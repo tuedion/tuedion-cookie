@@ -46,10 +46,12 @@ final class Migration_Runner {
 	 * Check current installed version against code schema version and migrate if needed.
 	 *
 	 * After an update, the first requests of a busy site arrive at the same time. The settings lock lets
-	 * one of them migrate. The others wait for it and then find the new version.
+	 * one of them migrate. The others do not wait, so a slow or broken migration does not slow the site
+	 * down. Code that needs a new table column must therefore also work without it. When the migrating
+	 * request dies, the lock ends after 30 seconds and the next request migrates.
 	 */
 	public static function check_and_migrate(): void {
-		if ( ! self::needs_migration() || ! Repository::lock_settings() ) {
+		if ( ! self::needs_migration() || ! Repository::lock_settings( 0 ) ) {
 			return;
 		}
 

@@ -793,7 +793,7 @@ final class Settings_Page {
 										<?php endforeach; ?>
 									</select>
 									<p class="description">
-										<?php echo esc_html__( 'Select a header only when a proxy or CDN (for example Cloudflare) is in front of this site. Without it, all visitors share the address of the proxy and the request limit of the log.', 'tuedion-cookie' ); ?>
+										<?php echo esc_html__( 'Select a header only when a proxy or CDN (for example Cloudflare) is in front of this site. Without it, all visitors share the address of the proxy and the request limit of the log. Keep this off when the web server already corrects the visitor address, for example with Apache mod_remoteip or the nginx real_ip module.', 'tuedion-cookie' ); ?>
 									</p>
 								</td>
 							</tr>
