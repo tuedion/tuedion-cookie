@@ -241,26 +241,23 @@ final class Validator {
 					$cat_id = self::CATEGORY_ALIASES[ $cat_id ] ?? $cat_id;
 				}
 
-				if ( ! in_array( $cat_id, $category_ids, true ) ) {
-					if ( array() === $fallback_ids ) {
-						$errors[] = sprintf(
-							/* translators: 1: service ID, 2: invalid category ID */
-							esc_html__( 'Service "%1$s" is assigned to an unconfigured category "%2$s".', 'tuedion-cookie' ),
-							esc_html( $svc_id ),
-							esc_html( $cat_id )
-						);
-						continue;
-					}
+				// Without an optional category the service keeps the missing one. Its scripts then stay blocked.
+				if ( ! in_array( $cat_id, $category_ids, true ) && array() !== $fallback_ids ) {
 					$cat_id = $fallback_ids[0];
 				}
 
-				$valid_services[] = array(
+				$valid_service = array(
 					'id'          => $svc_id,
 					'label'       => sanitize_text_field( (string) ( $svc['label'] ?? $svc_id ) ),
 					'category'    => $cat_id,
 					'description' => self::sanitize_html( (string) ( $svc['description'] ?? '' ) ),
 					'cookies'     => is_array( $svc['cookies'] ?? null ) ? array_map( 'sanitize_text_field', $svc['cookies'] ) : array(),
 				);
+				$domains       = self::sanitize_domains( $svc['domains'] ?? array() );
+				if ( $domains ) {
+					$valid_service['domains'] = $domains;
+				}
+				$valid_services[] = $valid_service;
 			}
 
 			$sanitized['services'] = $valid_services;
@@ -454,5 +451,28 @@ final class Validator {
 		);
 
 		return wp_kses( $html, $allowed_tags );
+	}
+
+	/**
+	 * The valid host names of a list. The scripts and iframes from these hosts are blocked, so the host of
+	 * this site and the domains above it do not pass.
+	 *
+	 * @param mixed $domains Host names or addresses.
+	 * @return list<string> Host names in lower case, without "www.".
+	 */
+	public static function sanitize_domains( mixed $domains ): array {
+		$own_host = '.' . strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		$valid    = array();
+		foreach ( is_array( $domains ) ? $domains : array() as $domain ) {
+			$domain = strtolower( trim( is_string( $domain ) ? $domain : '' ) );
+			$domain = (string) preg_replace( array( '~^(?:https?:)?//~', '~[/?#:].*$~', '~^www\.~' ), '', $domain );
+			if ( strlen( $domain ) <= 253
+				&& 1 === preg_match( '/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/', $domain )
+				&& ! str_ends_with( $own_host, '.' . $domain )
+			) {
+				$valid[] = $domain;
+			}
+		}
+		return array_slice( array_values( array_unique( $valid ) ), 0, 20 );
 	}
 }

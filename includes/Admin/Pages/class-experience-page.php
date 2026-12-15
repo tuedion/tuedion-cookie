@@ -183,7 +183,10 @@ final class Experience_Page {
 				</div>
 			<?php endif; ?>
 
-			<form method="post" action="" id="tdcc-experience-form" class="tdcc-split-layout">
+			<?php $is_live = Schema::STATUS_ENABLED === Repository::get_status(); ?>
+			<form method="post" action="" id="tdcc-experience-form" class="tdcc-split-layout"<?php echo $is_live ? ' data-draft-warning="' . esc_attr( Repository::get_draft_warning() ) . '"' : ''; ?>>
+				<?php // The browser uses the first submit button for the Enter key. It must not take a live site offline. ?>
+				<button type="submit" name="action_type_btn" value="<?php echo $is_live ? 'publish' : 'draft'; ?>" class="screen-reader-text tdcc-submit-btn" tabindex="-1" aria-hidden="true"><?php echo esc_html__( 'Save', 'tuedion-cookie' ); ?></button>
 				<?php wp_nonce_field( 'tuedion_experience_action', 'tuedion_experience_nonce' ); ?>
 				<input type="hidden" name="active_tab" id="tdcc-active-tab" value="<?php echo esc_attr( $active_tab ); ?>">
 				<input type="hidden" name="action_type" id="tdcc-action-type" value="draft">

@@ -318,7 +318,7 @@ final class Translation_Manager {
 							}
 						}
 						$clean_pack['preferencesModal']['sections'] = $clean_sections;
-					} elseif ( is_string( $v ) ) {
+					} elseif ( 'sections' !== $key_str && is_string( $v ) ) {
 						$clean_pack['preferencesModal'][ $key_str ] = wp_kses_post( $v );
 					}
 				}

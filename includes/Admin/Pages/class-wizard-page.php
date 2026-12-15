@@ -198,7 +198,7 @@ final class Wizard_Page {
 						<p><?php echo esc_html__( 'Your initial consent management configuration is complete. You can either publish it to visitors right now, or save it as a Draft to inspect it first in the Live Preview editor.', 'tuedion-cookie' ); ?></p>
 						<div class="tdcc-wizard-actions">
 							<button type="button" class="button button-secondary tdcc-wizard-prev">&larr; <?php echo esc_html__( 'Back', 'tuedion-cookie' ); ?></button>
-							<button type="submit" name="wizard_action" value="draft" class="button button-secondary"><?php echo esc_html__( 'Save as Draft (Inspect First)', 'tuedion-cookie' ); ?></button>
+							<button type="submit" name="wizard_action" value="draft" class="button button-secondary"<?php echo Schema::STATUS_ENABLED === Repository::get_status() ? ' onclick="return confirm(\'' . esc_attr( esc_js( Repository::get_draft_warning() ) ) . '\');"' : ''; ?>><?php echo esc_html__( 'Save as Draft (Inspect First)', 'tuedion-cookie' ); ?></button>
 							<button type="submit" name="wizard_action" value="publish" class="button button-primary"><?php echo esc_html__( 'Publish to Public Site &check;', 'tuedion-cookie' ); ?></button>
 						</div>
 					</div>

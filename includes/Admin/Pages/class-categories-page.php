@@ -13,6 +13,8 @@ use Tuedion\CookieConsent\Settings\Repository;
 use Tuedion\CookieConsent\Settings\Defaults;
 use Tuedion\CookieConsent\Diagnostics\Cookie_Scanner;
 use Tuedion\CookieConsent\Integrations\Recipe_Registry;
+use Tuedion\CookieConsent\Integrations\Service_Registry;
+use Tuedion\CookieConsent\Settings\Validator;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -114,6 +116,14 @@ final class Categories_Page {
 		if ( $errors ) {
 			wp_send_json_error( array( 'message' => implode( ' ', $errors ) ) );
 		}
+
+		// The validator can give the service another category.
+		foreach ( Repository::get_settings()['services'] as $stored_service ) {
+			if ( $stored_service['id'] === $preset_key ) {
+				$new_service = $stored_service;
+			}
+		}
+		$new_service['blocking'] = self::describe_blocking( $new_service );
 
 		// A raw URL: admin.js escapes it when it builds the link. wp_nonce_url() would return it HTML-escaped (&amp;).
 		$delete_url = add_query_arg(
@@ -266,8 +276,11 @@ final class Categories_Page {
 			}
 		}
 
+		// The address keeps "action=delete_..." after a deletion. A form that is sent from that page must not delete again.
+		$is_get = isset( $_SERVER['REQUEST_METHOD'] ) && 'GET' === $_SERVER['REQUEST_METHOD'];
+
 		// 2. Handle Delete Category
-		if ( isset( $_GET['action'], $_GET['cat_id'] ) && 'delete_cat' === $_GET['action'] ) {
+		if ( $is_get && isset( $_GET['action'], $_GET['cat_id'] ) && 'delete_cat' === $_GET['action'] ) {
 			check_admin_referer( 'tuedion_delete_category' );
 			$del_id = sanitize_key( $_GET['cat_id'] );
 
@@ -299,6 +312,12 @@ final class Categories_Page {
 			$raw_cookies  = sanitize_text_field( wp_unslash( (string) ( $_POST['svc_cookies'] ?? '' ) ) );
 			$cookies_list = array_values( array_filter( array_map( 'trim', explode( ',', $raw_cookies ) ) ) );
 
+			$raw_domains = array_values( array_filter( array_map( 'trim', explode( ',', sanitize_text_field( wp_unslash( (string) ( $_POST['svc_domains'] ?? '' ) ) ) ) ) ) );
+			$domains     = Validator::sanitize_domains( $raw_domains );
+			if ( count( $domains ) < count( array_unique( $raw_domains ) ) ) {
+				return array( esc_html__( 'A domain is not valid. Enter host names such as tracker.example.com. The domain of this site cannot be blocked.', 'tuedion-cookie' ), 'error' );
+			}
+
 			if ( ! empty( $svc_id ) && ! empty( $svc_label ) && ! empty( $svc_category ) ) {
 				$settings = Repository::get_settings();
 				$services = $settings['services'] ?? array();
@@ -309,6 +328,7 @@ final class Categories_Page {
 						$svc['label']    = $svc_label;
 						$svc['category'] = $svc_category;
 						$svc['cookies']  = $cookies_list;
+						$svc['domains']  = $domains;
 						$found           = true;
 						break;
 					}
@@ -321,6 +341,7 @@ final class Categories_Page {
 						'label'    => $svc_label,
 						'category' => $svc_category,
 						'cookies'  => $cookies_list,
+						'domains'  => $domains,
 					);
 				}
 
@@ -330,20 +351,25 @@ final class Categories_Page {
 		}
 
 		// 4. Handle Delete Service
-		if ( isset( $_GET['action'], $_GET['svc_id'] ) && 'delete_svc' === $_GET['action'] ) {
+		if ( $is_get && isset( $_GET['action'], $_GET['svc_id'] ) && 'delete_svc' === $_GET['action'] ) {
 			check_admin_referer( 'tuedion_delete_service' );
 			$del_svc_id           = sanitize_key( $_GET['svc_id'] );
 			$settings             = Repository::get_settings();
 			$settings['services'] = array_values( array_filter( $settings['services'], fn( $s ) => $s['id'] !== $del_svc_id ) );
 			$result               = self::save_with_notice( $settings, esc_html__( 'Service deleted successfully.', 'tuedion-cookie' ) );
-			\Tuedion\CookieConsent\I18n\Translation_Manager::purge_custom_cookie_tables();
-			\Tuedion\CookieConsent\Integrations\Cache_Compatibility::purge_all_caches();
+			if ( 'success' === $result[1] ) {
+				\Tuedion\CookieConsent\I18n\Translation_Manager::purge_custom_cookie_tables();
+				\Tuedion\CookieConsent\Integrations\Cache_Compatibility::purge_all_caches();
+			}
 			return $result;
 		}
 
 		// 5. Handle Auto-Sync Detected Services to Configuration
 		if ( isset( $_POST['tuedion_sync_detected_services'] ) && check_admin_referer( 'tuedion_sync_action', 'tuedion_sync_nonce' ) ) {
 			$synced_count = Cookie_Scanner::sync_detected_services_to_settings();
+			if ( null === $synced_count ) {
+				return array( Repository::get_lock_message(), 'error' );
+			}
 			return array(
 				sprintf(
 					/* translators: %d: Number of synchronized services */
@@ -391,6 +417,23 @@ final class Categories_Page {
 		}
 
 		return array( null, 'success' );
+	}
+
+	/**
+	 * Tell the administrator what the plugin blocks for a service.
+	 *
+	 * @param array<string, mixed> $service Service settings.
+	 */
+	private static function describe_blocking( array $service ): string {
+		foreach ( Repository::get_settings()['categories'] as $category ) {
+			if ( $category['id'] === $service['category'] && ! empty( $category['readOnly'] ) ) {
+				return __( 'Not blocked: the category needs no consent', 'tuedion-cookie' );
+			}
+		}
+		if ( isset( Service_Registry::get_catalogue()[ $service['id'] ] ) ) {
+			return __( 'Built-in rules', 'tuedion-cookie' );
+		}
+		return empty( $service['domains'] ) ? __( 'Only listed, not blocked', 'tuedion-cookie' ) : implode( ', ', $service['domains'] );
 	}
 
 	/**
@@ -535,13 +578,14 @@ final class Categories_Page {
 							<th scope="col"><?php echo esc_html__( 'Label', 'tuedion-cookie' ); ?></th>
 							<th scope="col"><?php echo esc_html__( 'Parent Category', 'tuedion-cookie' ); ?></th>
 							<th scope="col"><?php echo esc_html__( 'Associated Cookies', 'tuedion-cookie' ); ?></th>
+							<th scope="col"><?php echo esc_html__( 'Blocking', 'tuedion-cookie' ); ?></th>
 							<th scope="col"><?php echo esc_html__( 'Actions', 'tuedion-cookie' ); ?></th>
 						</tr>
 					</thead>
 					<tbody id="tdcc-configured-services-tbody">
 						<?php if ( empty( $services ) ) : ?>
 							<tr class="tdcc-no-services-row">
-								<td colspan="5"><em><?php echo esc_html__( 'No granular services defined yet. Trackers will be governed at category level.', 'tuedion-cookie' ); ?></em></td>
+								<td colspan="6"><em><?php echo esc_html__( 'No granular services defined yet. Trackers will be governed at category level.', 'tuedion-cookie' ); ?></em></td>
 							</tr>
 						<?php else : ?>
 							<?php
@@ -561,6 +605,7 @@ final class Categories_Page {
 									<td><strong><?php echo esc_html( $svc['label'] ); ?></strong></td>
 									<td><code><?php echo esc_html( $svc['category'] ); ?></code></td>
 									<td><code><?php echo esc_html( implode( ', ', (array) ( $svc['cookies'] ?? array() ) ) ); ?></code></td>
+									<td><?php echo esc_html( self::describe_blocking( $svc ) ); ?></td>
 									<td>
 										<a href="<?php echo esc_url( $delete_svc_url ); ?>" class="button button-link-delete tdcc-delete-svc-btn" data-service-id="<?php echo esc_attr( $svc['id'] ); ?>" data-confirm="<?php echo esc_attr__( 'Delete this service?', 'tuedion-cookie' ); ?>">
 											<?php echo esc_html__( 'Delete', 'tuedion-cookie' ); ?>
@@ -598,6 +643,14 @@ final class Categories_Page {
 						<label for="svc_cookies"><?php echo esc_html__( 'Associated Cookie Names (comma-separated):', 'tuedion-cookie' ); ?></label>
 						<input type="text" name="svc_cookies" id="svc_cookies" placeholder="_ga, _gid, _gat" class="large-text">
 					</div>
+
+					<div class="tdcc-form-row">
+						<label for="svc_domains"><?php echo esc_html__( 'Domains to Block (comma-separated):', 'tuedion-cookie' ); ?></label>
+						<input type="text" name="svc_domains" id="svc_domains" placeholder="tracker.example.com" class="large-text" aria-describedby="svc_domains_help">
+					</div>
+					<p class="description" id="svc_domains_help">
+						<?php echo esc_html__( 'Scripts and iframes from these domains load only after consent. The plugin already knows the domains of the services in the catalogue. Another service without a domain is only listed in the preferences: the plugin does not block it.', 'tuedion-cookie' ); ?>
+					</p>
 
 					<p class="submit">
 						<input type="submit" class="button button-secondary" value="<?php echo esc_attr__( 'Add Service', 'tuedion-cookie' ); ?>">

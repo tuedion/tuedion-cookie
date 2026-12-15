@@ -31,16 +31,27 @@ final class Repository {
 	public const LOCK_NAME = 'tuedion_cookie_settings';
 
 	/**
+	 * Settings with a list as value: group and key. The stored list replaces the default list as a whole.
+	 * Otherwise a removed entry would come back from the defaults.
+	 */
+	private const LISTS = array(
+		array( 'gcm', 'ad_services' ),
+		array( 'gcm', 'analytics_services' ),
+		array( 'scanner', 'scan_targets' ),
+		array( 'languages', 'supported_locales' ),
+	);
+
+	/**
 	 * A lock older than this many seconds is stale (its request ended without a release).
 	 */
 	private const LOCK_TIMEOUT = 30;
 
 	/**
-	 * True while this request holds the settings lock.
+	 * The ID of the site whose settings lock this request holds, or null.
 	 *
-	 * @var bool
+	 * @var int|null
 	 */
-	private static bool $holds_lock = false;
+	private static ?int $locked_site = null;
 
 	/**
 	 * Take the settings lock before a request reads, changes and saves the settings.
@@ -53,9 +64,10 @@ final class Repository {
 	 * @return bool False when another request still holds the lock.
 	 */
 	public static function lock_settings( int $wait_seconds = 5 ): bool {
-		if ( self::$holds_lock ) {
+		if ( get_current_blog_id() === self::$locked_site ) {
 			return true;
 		}
+		self::unlock_settings();
 		if ( ! class_exists( 'WP_Upgrader' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
 		}
@@ -63,7 +75,7 @@ final class Repository {
 		$deadline = microtime( true ) + max( 0, $wait_seconds );
 		while ( true ) {
 			if ( \WP_Upgrader::create_lock( self::LOCK_NAME, self::LOCK_TIMEOUT ) ) {
-				self::$holds_lock = true;
+				self::$locked_site = get_current_blog_id();
 				add_action( 'shutdown', array( self::class, 'unlock_settings' ) );
 
 				// Another request may have saved the settings while this one waited.
@@ -86,10 +98,16 @@ final class Repository {
 	 * Release the settings lock if this request holds it.
 	 */
 	public static function unlock_settings(): void {
-		if ( self::$holds_lock ) {
-			\WP_Upgrader::release_lock( self::LOCK_NAME );
-			self::$holds_lock = false;
+		if ( null === self::$locked_site ) {
+			return;
 		}
+		// Another site of the network can be the current one now.
+		$switched = is_multisite() && get_current_blog_id() !== self::$locked_site && switch_to_blog( self::$locked_site );
+		\WP_Upgrader::release_lock( self::LOCK_NAME );
+		if ( $switched ) {
+			restore_current_blog();
+		}
+		self::$locked_site = null;
 	}
 
 	/**
@@ -97,6 +115,13 @@ final class Repository {
 	 */
 	public static function get_lock_message(): string {
 		return __( 'The settings were changed by another request. Reload the page and try again.', 'tuedion-cookie' );
+	}
+
+	/**
+	 * The question for the administrator before a live site goes back to draft.
+	 */
+	public static function get_draft_warning(): string {
+		return __( 'Consent is live on your site. As a draft, the banner disappears and scripts and embeds are no longer blocked for visitors. Save as draft?', 'tuedion-cookie' );
 	}
 
 	/**
@@ -134,6 +159,11 @@ final class Repository {
 		if ( null !== $stored_services ) {
 			$merged['services'] = $stored_services;
 		}
+		foreach ( self::LISTS as [ $group, $key ] ) {
+			if ( is_array( $stored[ $group ][ $key ] ?? null ) ) {
+				$merged[ $group ][ $key ] = $stored[ $group ][ $key ];
+			}
+		}
 
 		// Old versions stored other category names. The next save stores the current ones.
 		$category_ids = array_column( $merged['categories'], 'id' );
@@ -161,8 +191,8 @@ final class Repository {
 			return array( self::get_lock_message() );
 		}
 		$validation = Validator::validate( $settings );
-		if ( $validation['valid'] ) {
-			self::write_settings( $validation['sanitized'] );
+		if ( $validation['valid'] && ! self::write_settings( $validation['sanitized'] ) ) {
+			return array( __( 'The database did not save the settings. Try again.', 'tuedion-cookie' ) );
 		}
 		return $validation['errors'];
 	}
@@ -182,14 +212,20 @@ final class Repository {
 	 * directly: it changes one value and must also work when an older value is not valid.
 	 *
 	 * @param array<string, mixed> $settings Settings to write.
+	 * @return bool False when the database did not store the settings.
 	 */
-	public static function write_settings( array $settings ): void {
-		update_option( Schema::OPTION_NAME, $settings );
+	public static function write_settings( array $settings ): bool {
+		// update_option() also returns false when nothing changed.
+		$saved                 = update_option( Schema::OPTION_NAME, $settings ) || maybe_serialize( get_option( Schema::OPTION_NAME ) ) === maybe_serialize( $settings );
 		self::$cached_settings = array();
+		if ( ! $saved ) {
+			return false;
+		}
 		Compiler::clear_cache();
 
 		// Trigger central action on successful settings save to flush page caches.
 		do_action( 'tuedion_cookie_settings_saved', $settings );
+		return true;
 	}
 
 	/**

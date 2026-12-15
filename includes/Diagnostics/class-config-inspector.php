@@ -11,6 +11,7 @@ namespace Tuedion\CookieConsent\Diagnostics;
 
 use Tuedion\CookieConsent\Integrations\Google\Consent_Mode_V2;
 use Tuedion\CookieConsent\Integrations\Google\Gcm_Mapping;
+use Tuedion\CookieConsent\Integrations\Service_Registry;
 use Tuedion\CookieConsent\Logs\Client_Ip;
 use Tuedion\CookieConsent\Logs\Consent_Logger;
 use Tuedion\CookieConsent\Settings\Compiler;
@@ -83,6 +84,24 @@ final class Config_Inspector {
 		// 5. Consent log behind a proxy: every visitor would count as the same address.
 		if ( Consent_Logger::is_logging_enabled() && Client_Ip::is_behind_unknown_proxy() ) {
 			$issues[] = __( 'This site is behind a proxy or CDN, and the consent log sees the address of the proxy for every visitor. All visitors then share one request limit, and records can be missing. Select the header with the visitor IP address in the settings.', 'tuedion-cookie' );
+		}
+
+		// 6. Tracking services in a category that needs no consent. Old versions could move them there.
+		$settings       = Repository::get_settings();
+		$no_consent_ids = array_column( array_filter( $settings['categories'], static fn( array $category ): bool => ! empty( $category['readOnly'] ) ), 'id' );
+		$ungated        = array();
+		foreach ( $settings['services'] as $service ) {
+			$known = Service_Registry::get_catalogue()[ $service['id'] ?? '' ] ?? null;
+			if ( null !== $known && 'necessary' !== $known->category && in_array( $service['category'] ?? '', $no_consent_ids, true ) ) {
+				$ungated[] = $known->name;
+			}
+		}
+		if ( $ungated ) {
+			$issues[] = sprintf(
+				/* translators: %s: Comma-separated list of service names */
+				__( 'These services are in a category that needs no consent, so they load for every visitor: %s. Move them to another category on the Categories screen.', 'tuedion-cookie' ),
+				implode( ', ', $ungated )
+			);
 		}
 
 		$formatted_json = (string) wp_json_encode( $config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );

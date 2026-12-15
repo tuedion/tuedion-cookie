@@ -696,9 +696,19 @@
 			const action = $(this).data('action') || $(this).val() || 'draft';
 			$('#tdcc-action-type').val(action);
 
-			const bumpChecked = $('#bump_revision').is(':checked');
+			const draftWarning = $(this).closest('form').data('draft-warning');
+
+			if (
+				action === 'draft' &&
+				draftWarning &&
+				!window.confirm(draftWarning)
+			) {
+				e.preventDefault();
+				return false;
+			}
 
 			if (action === 'publish') {
+				const bumpChecked = $('#bump_revision').is(':checked');
 				const confirmMsg = bumpChecked
 					? 'You are publishing changes with an incremented revision. Returning visitors will be asked to renew their consent. Proceed?'
 					: 'Publish these settings to your public website?';
@@ -921,6 +931,9 @@
 				'<td><code>' +
 				escapeHtml(cookiesStr) +
 				'</code></td>' +
+				'<td>' +
+				escapeHtml(svc.blocking || '') +
+				'</td>' +
 				'<td>' +
 				'<a href="' +
 				escapeHtml(delUrl) +
@@ -1158,7 +1171,7 @@
 							const $tbody = $('#tdcc-configured-services-tbody');
 							if ($tbody.find('tr').length === 0) {
 								$tbody.html(
-									'<tr class="tdcc-no-services-row"><td colspan="5"><em>' +
+									'<tr class="tdcc-no-services-row"><td colspan="6"><em>' +
 										(strings.noServices ||
 											'No granular services defined yet. Trackers will be governed at category level.') +
 										'</em></td></tr>'
