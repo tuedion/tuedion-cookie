@@ -1111,14 +1111,61 @@
 	}
 
 	/**
+	 * Show the consent ID on pages with the cookie declaration shortcode. The
+	 * visitor needs it for an access or erasure request.
+	 */
+	function showConsentId() {
+		const lines = document.querySelectorAll('[data-tdcc-consent-id]');
+		if (!lines.length || !window.CookieConsent) {
+			return;
+		}
+		const consentId = window.CookieConsent.getCookie('consentId') || '';
+		for (let i = 0; i < lines.length; i++) {
+			const value = lines[i].querySelector('code');
+			if (value) {
+				value.textContent = consentId;
+				lines[i].hidden = !consentId;
+			}
+		}
+	}
+
+	/**
+	 * Keep the receipt of the first log record in the consent cookie. The next
+	 * record sends it back and proves that it comes from the same browser.
+	 *
+	 * @param {Object} data Data of the log answer.
+	 */
+	function storeReceipt(data) {
+		const cc = window.CookieConsent;
+		if (
+			data &&
+			typeof data.receipt === 'string' &&
+			/^[0-9a-f]{32}$/.test(data.receipt) &&
+			cc &&
+			cc.getCookie('consentId') === data.consent_uuid
+		) {
+			cc.setCookieData({
+				value: { tdccReceipt: data.receipt },
+				mode: 'update',
+			});
+		}
+	}
+
+	/**
 	 * Transmit anonymized consent audit log to server if logging is enabled.
 	 *
 	 * @param {string} actionType Log action, for example 'first_consent' or 'change'.
 	 * @param {Object} detail     Consent event detail.
+	 * @return {Promise<void>} Resolves when the server has answered or the request failed.
 	 */
 	function logConsent(actionType, detail) {
-		if (!config.loggingEnabled || !config.ajaxUrl || !config.logNonce) {
-			return;
+		if (
+			!config.loggingEnabled ||
+			!config.ajaxUrl ||
+			!config.logNonce ||
+			typeof fetch !== 'function'
+		) {
+			return Promise.resolve();
 		}
 
 		const cookie = (detail && detail.cookie) || {};
@@ -1156,6 +1203,9 @@
 		formData.append('nonce', config.logNonce);
 		formData.append('action_type', computedAction);
 		formData.append('consent_uuid', cookie.consentId || '');
+		if (cookie.data && typeof cookie.data.tdccReceipt === 'string') {
+			formData.append('receipt', cookie.data.tdccReceipt);
+		}
 
 		for (let i = 0; i < categories.length; i++) {
 			formData.append('categories[]', categories[i]);
@@ -1179,48 +1229,66 @@
 			}
 		}
 
-		function sendLog(nonceToUse, isRetry) {
-			if (nonceToUse) {
-				formData.set('nonce', nonceToUse);
-			}
-			if (typeof fetch === 'function') {
-				fetch(config.ajaxUrl, {
-					method: 'POST',
-					body: formData,
-					credentials: 'same-origin',
+		function refreshNonce() {
+			return fetch(config.ajaxUrl + '?action=tdcc_refresh_nonce', {
+				method: 'GET',
+				credentials: 'same-origin',
+			})
+				.then(function (res) {
+					return res.json();
 				})
-					.then(function (res) {
-						// Check for 403 (expired nonce from static cache) and retry once with fresh nonce
-						if (res.status === 403 && !isRetry) {
-							fetch(
-								config.ajaxUrl + '?action=tdcc_refresh_nonce',
-								{
-									method: 'GET',
-									credentials: 'same-origin',
-								}
-							)
-								.then(function (nRes) {
-									return nRes.json();
-								})
-								.then(function (nData) {
-									if (
-										nData &&
-										nData.success &&
-										nData.data &&
-										nData.data.nonce
-									) {
-										config.logNonce = nData.data.nonce;
-										sendLog(nData.data.nonce, true);
-									}
-								})
-								.catch(function () {});
-						}
-					})
-					.catch(function () {});
-			}
+				.then(function (answer) {
+					return (answer && answer.data && answer.data.nonce) || '';
+				});
 		}
 
-		sendLog(config.logNonce, false);
+		function sendLog(nonceToUse, isRetry) {
+			formData.set('nonce', nonceToUse);
+			return fetch(config.ajaxUrl, {
+				method: 'POST',
+				body: formData,
+				credentials: 'same-origin',
+				// The browser finishes the request when the visitor leaves the page.
+				keepalive: true,
+			}).then(function (res) {
+				// 403: the nonce in a cached page has expired. Try once with a new one.
+				if (res.status === 403 && !isRetry) {
+					return refreshNonce().then(function (nonce) {
+						if (nonce) {
+							config.logNonce = nonce;
+							return sendLog(nonce, true);
+						}
+					});
+				}
+				if (res.ok) {
+					return res.json().then(function (answer) {
+						storeReceipt(answer && answer.data);
+					});
+				}
+			});
+		}
+
+		return sendLog(config.logNonce, false).catch(function () {});
+	}
+
+	/**
+	 * Reload the page after a withdrawal. Wait for the log record first, but for
+	 * one second at most: scripts of the withdrawn services still run until then.
+	 *
+	 * @param {Promise<void>} logged Promise from logConsent().
+	 */
+	function reloadAfterLog(logged) {
+		const minimumDelay = new Promise(function (resolve) {
+			setTimeout(resolve, 200);
+		});
+		const maximumDelay = new Promise(function (resolve) {
+			setTimeout(resolve, 1000);
+		});
+		Promise.race([Promise.all([logged, minimumDelay]), maximumDelay]).then(
+			function () {
+				window.location.reload();
+			}
+		);
 	}
 
 	// Preserve and wire upstream callbacks to Tuedion Event Bridge
@@ -1241,6 +1309,7 @@
 		}
 
 		logConsent('first_consent', detail);
+		showConsentId();
 		syncIframes();
 		runHeldScripts();
 	};
@@ -1257,6 +1326,7 @@
 			window.TuedionCookieEventBridge.dispatch('tuedion:consent', detail);
 		}
 
+		showConsentId();
 		syncIframes();
 		runHeldScripts();
 	};
@@ -1314,12 +1384,10 @@
 			window.TuedionCookieEventBridge.dispatch('tuedion:change', detail);
 		}
 
-		logConsent('change', detail);
+		const logged = logConsent('change', detail);
 
 		if (hasRevocation && config.reloadOnRevoke) {
-			setTimeout(function () {
-				window.location.reload();
-			}, 200);
+			reloadAfterLog(logged);
 			return;
 		}
 

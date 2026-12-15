@@ -104,7 +104,7 @@ final class Privacy_Tools {
 				'data'        => array(
 					array(
 						'name'  => __( 'Data Architecture', 'tuedion-cookie' ),
-						'value' => __( 'Tuedion Cookie stores visitor consent choices locally in the browser ("cc_cookie") and records pseudonymized audit logs with masked IP addresses and UUIDs without linking records to personal email addresses.', 'tuedion-cookie' ),
+						'value' => __( 'The cookie choices of a visitor are stored in the browser of the visitor. When consent logging is on, the site also keeps records with a random consent ID and a masked IP address. These records hold no e-mail address, so they are not part of this export. With the consent ID, the site administrator can export the records on the Consent Logs screen of Tuedion Cookie.', 'tuedion-cookie' ),
 					),
 				),
 			),
@@ -143,7 +143,7 @@ final class Privacy_Tools {
 		return array(
 			'items_removed'  => false,
 			'items_retained' => false,
-			'messages'       => array( __( 'Tuedion Cookie stores consent logs pseudonymously without collecting personal email addresses; no database records are linked to this email address.', 'tuedion-cookie' ) ),
+			'messages'       => array( __( 'Tuedion Cookie holds no records for an e-mail address. To delete the consent records of a visitor, ask for the consent ID and use "Records of One Visitor" on the Consent Logs screen.', 'tuedion-cookie' ) ),
 			'done'           => true,
 		);
 	}
@@ -251,6 +251,14 @@ final class Privacy_Tools {
 						</div>
 					</div>
 				<?php endforeach; ?>
+			<?php endif; ?>
+
+			<?php if ( ! empty( $settings['logging']['enabled'] ) ) : ?>
+				<?php // bootstrap.js fills in the ID and shows the line after the visitor made a choice. The HTML stays the same for all visitors, so page caches are safe. ?>
+				<p class="tdcc-declaration-consent-id" data-tdcc-consent-id hidden>
+					<?php echo esc_html__( 'Your consent ID:', 'tuedion-cookie' ); ?>
+					<code></code>
+				</p>
 			<?php endif; ?>
 
 			<?php if ( 'true' === $atts['show_button'] ) : ?>

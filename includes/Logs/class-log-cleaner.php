@@ -66,6 +66,10 @@ final class Log_Cleaner {
 		);
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
+		if ( $deleted > 0 ) {
+			Consent_Log_Table::forget_row_count();
+		}
+
 		return (int) $deleted;
 	}
 
@@ -80,6 +84,8 @@ final class Log_Cleaner {
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name escaped and cannot be parameterized in SQL.
 		$result = $wpdb->query( "TRUNCATE TABLE {$table_name}" );
+
+		Consent_Log_Table::forget_row_count();
 
 		return false !== $result;
 	}

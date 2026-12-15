@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Tuedion\CookieConsent\Core;
 
 use Tuedion\CookieConsent\Integrations\Cache_Compatibility;
+use Tuedion\CookieConsent\Logs\Consent_Log_Table;
 use Tuedion\CookieConsent\Settings\Schema;
 use Tuedion\CookieConsent\Settings\Repository;
 
@@ -28,7 +29,7 @@ final class Migration_Runner {
 	public static function install(): void {
 		$current_version = get_option( Schema::SCHEMA_VERSION_OPTION );
 
-		\Tuedion\CookieConsent\Logs\Consent_Log_Table::install();
+		Consent_Log_Table::install();
 
 		if ( false === $current_version ) {
 			Repository::initialize_defaults();
@@ -77,6 +78,11 @@ final class Migration_Runner {
 			$settings             = Repository::get_settings();
 			$settings['revision'] = max( 1, (int) ( $settings['revision'] ?? 1 ) ) + 1;
 			Repository::update_settings( $settings );
+		}
+
+		// 1.0.3 (plugin 1.6.1): the consent log table gets the "verified" column. dbDelta() keeps the records.
+		if ( version_compare( $from_version, '1.0.3', '<' ) ) {
+			Consent_Log_Table::install();
 		}
 	}
 }

@@ -47,6 +47,11 @@ final class Support_Report_Exporter {
 		$settings        = Repository::get_settings();
 		$masked_settings = self::mask_sensitive_values( $settings );
 
+		// The report goes to other people. Proxy addresses can show the internal network, so it holds only their number.
+		if ( is_array( $masked_settings['logging']['trusted_proxies'] ?? null ) ) {
+			$masked_settings['logging']['trusted_proxies'] = count( $masked_settings['logging']['trusted_proxies'] );
+		}
+
 		$active_plugins = array();
 		if ( function_exists( 'get_plugins' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/plugin.php';

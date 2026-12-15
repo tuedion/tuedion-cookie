@@ -21,6 +21,14 @@ final class Consent_Log_Table {
 	public const TABLE_NAME = 'tuedion_consent_logs';
 
 	/**
+	 * Default limit for the number of records. At the limit the log stops; it does not delete records,
+	 * because a flood of forged requests could then push out real ones.
+	 */
+	public const DEFAULT_MAX_ROWS = 1000000;
+
+	private const ROW_COUNT_TRANSIENT = 'tdcc_log_row_count';
+
+	/**
 	 * Get prefixed table name.
 	 */
 	public static function get_table_name(): string {
@@ -30,6 +38,9 @@ final class Consent_Log_Table {
 
 	/**
 	 * Install or update the table schema using dbDelta.
+	 *
+	 * Column "verified": 1 = first record of the consent ID or a valid receipt, 0 = the receipt is missing
+	 * or wrong, NULL = stored before version 1.6.1, when the log had no receipts.
 	 */
 	public static function install(): void {
 		global $wpdb;
@@ -46,6 +57,7 @@ final class Consent_Log_Table {
             revision int(11) NOT NULL DEFAULT 1,
             anonymized_ip varchar(45) NOT NULL DEFAULT '',
             user_agent_hash varchar(64) NOT NULL DEFAULT '',
+            verified tinyint(1) DEFAULT NULL,
             created_at datetime NOT NULL,
             PRIMARY KEY  (id),
             KEY consent_uuid (consent_uuid),
@@ -56,6 +68,58 @@ final class Consent_Log_Table {
 
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		dbDelta( $sql );
+	}
+
+	/**
+	 * Get the highest number of records that the log stores. 0 means no limit.
+	 */
+	public static function get_max_rows(): int {
+		/**
+		 * Filters the highest number of consent log records.
+		 *
+		 * @param int $max_rows Number of records. 0 removes the limit.
+		 */
+		return max( 0, (int) apply_filters( 'tuedion_cookie_log_max_rows', self::DEFAULT_MAX_ROWS ) );
+	}
+
+	/**
+	 * Check whether the log has reached its record limit.
+	 *
+	 * The count is kept for five minutes, because COUNT(*) is slow on a large table. At the limit the
+	 * expired records are deleted first, in case the daily cleanup does not run on this site.
+	 */
+	public static function is_full(): bool {
+		$max_rows = self::get_max_rows();
+		if ( 0 === $max_rows ) {
+			return false;
+		}
+
+		$count = get_transient( self::ROW_COUNT_TRANSIENT );
+		if ( false === $count ) {
+			$count = self::count_rows();
+			if ( $count >= $max_rows && Log_Cleaner::clean_expired_logs() > 0 ) {
+				$count = self::count_rows();
+			}
+			set_transient( self::ROW_COUNT_TRANSIENT, $count, 5 * MINUTE_IN_SECONDS );
+		}
+
+		return (int) $count >= $max_rows;
+	}
+
+	/**
+	 * Count the stored records.
+	 */
+	public static function count_rows(): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom log table; is_full() caches the result.
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', self::get_table_name() ) );
+	}
+
+	/**
+	 * Forget the cached record count after records were deleted.
+	 */
+	public static function forget_row_count(): void {
+		delete_transient( self::ROW_COUNT_TRANSIENT );
 	}
 
 	/**

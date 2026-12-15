@@ -246,6 +246,16 @@ add_filter('tuedion_cookie_gcm_analytics_services', function(array $services): a
     $services[] = 'my-ga4-recipe';
     return $services;
 });
+
+// Consent log limits: requests per minute for the whole site, and stored records (0 = no limit)
+add_filter('tuedion_cookie_log_site_limit', fn(): int => 1200);
+add_filter('tuedion_cookie_log_max_rows', fn(): int => 2000000);
+
+// Proxies whose client IP header is trusted (needs a header selected in the settings)
+add_filter('tuedion_cookie_trusted_proxies', function(array $proxies): array {
+    $proxies[] = '198.51.100.0/24';
+    return $proxies;
+});
 ```
 
 ### Policy Page Shortcodes
@@ -257,6 +267,16 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 ---
 
 ## 📝 Changelog
+
+### = 1.6.1 =
+* **Security:** The consent log has a limit for the whole site (600 requests per minute) and a record limit (1,000,000), in addition to the limit per visitor. At the record limit the log stops and the Consent Logs screen shows a warning; it does not delete records. Filters: tuedion_cookie_log_site_limit, tuedion_cookie_log_max_rows.
+* **Security:** The log marks records that do not come from the same browser as the first record of the consent ID. The server signs the consent ID once and the browser keeps this receipt in the consent cookie. The new column "Same Browser" is on the Consent Logs screen and in the CSV export.
+* **New:** Settings for sites behind a proxy or CDN: select the header with the visitor IP address and enter the addresses of the proxies. The default is off. The header is used only for requests from these addresses. Filter: tuedion_cookie_trusted_proxies.
+* **New:** "Records of One Visitor" on the Consent Logs screen exports or deletes the records of one consent ID. When logging is on, the [tuedion_cookie_declaration] shortcode shows visitors their own consent ID.
+* **Fix:** The request limit of the log counts in fixed windows of one minute. Before this version, constant traffic from one address could keep the limit closed for longer than a minute.
+* **Fix:** After a withdrawal, the page reload waits up to one second for the log record. Before this version the reload after 0.2 seconds could cancel it.
+* **Fix:** The CSV export reads the log in batches and has no limit of 50,000 records.
+* **Privacy:** Deactivating the plugin deletes log records that are past their retention time. The uninstall setting now says that the log table stays when the cleanup option is off.
 
 ### = 1.6.0 =
 * **Privacy fix:** The "Accept Cookies & Watch" and "Always allow" buttons on a video or map placeholder now accept only that service, for example YouTube. Before this version such a click could accept the whole marketing category: other marketing services such as the Facebook Pixel loaded, and the Google Consent Mode signals ad_storage, ad_user_data and ad_personalization became granted. Embeds now load per accepted service, and the Google Consent Mode signals come from the accepted services: ad_storage, ad_user_data and ad_personalization are granted only when the visitor accepts a Google advertising service (google-ads by default) or every service of the marketing category. Consent for the Meta Pixel alone keeps them denied. In the same way, analytics_storage is granted only when the visitor accepts a Google analytics service (google-analytics by default) or every service of the analytics category. Consent for Hotjar alone keeps it denied. The update raises the consent revision by one, so every visitor sees the consent banner once again.

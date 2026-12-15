@@ -22,6 +22,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Consent_Logger {
 
 	/**
+	 * Highest number of requests per minute from one masked IP address.
+	 */
+	private const VISITOR_LOG_LIMIT     = 20;
+	private const VISITOR_REFRESH_LIMIT = 30;
+
+	/**
+	 * Default for the highest number of log requests per minute from all visitors together.
+	 */
+	private const DEFAULT_SITE_LOG_LIMIT = 600;
+
+	/**
 	 * Register the AJAX actions for consent logging and nonce refresh.
 	 */
 	public static function register(): void {
@@ -48,19 +59,10 @@ final class Consent_Logger {
 			return;
 		}
 
-		// Rate limiting per anonymized IP (max 30 refresh requests per minute).
-		$remote_ip     = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '127.0.0.1';
-		$anonymized_ip = function_exists( 'wp_privacy_anonymize_ip' )
-			? wp_privacy_anonymize_ip( $remote_ip )
-			: (string) preg_replace( '/\.\d+$/', '.0', $remote_ip );
-
-		$throttle_key = 'tdcc_rn_' . md5( $anonymized_ip );
-		$req_count    = (int) get_transient( $throttle_key );
-		if ( $req_count >= 30 ) {
+		if ( ! Rate_Limiter::allow( 'tdcc_rn_' . md5( Client_Ip::get_anonymized() ), self::VISITOR_REFRESH_LIMIT ) ) {
 			wp_send_json_error( array( 'message' => 'Rate limit exceeded' ), 429 );
 			return;
 		}
-		set_transient( $throttle_key, $req_count + 1, MINUTE_IN_SECONDS );
 
 		wp_send_json_success(
 			array(
@@ -93,25 +95,19 @@ final class Consent_Logger {
 		$settings = Repository::get_settings();
 		$revision = (int) ( $settings['revision'] ?? 1 );
 
-		// 3. Strict IP anonymization (No raw IP default)
-		$remote_ip     = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '127.0.0.1';
-		$anonymized_ip = function_exists( 'wp_privacy_anonymize_ip' )
-			? wp_privacy_anonymize_ip( $remote_ip )
-			: (string) preg_replace( '/\.\d+$/', '.0', $remote_ip );
-
-		// Rate limiting per anonymized IP (max 20 log submissions per minute).
-		$throttle_key = 'tdcc_rl_' . md5( $anonymized_ip );
-		$req_count    = (int) get_transient( $throttle_key );
-		if ( $req_count >= 20 ) {
+		// 3. Rate limits. Only the masked IP address is used and stored.
+		$anonymized_ip = Client_Ip::get_anonymized();
+		if ( ! self::is_within_rate_limits( $anonymized_ip ) ) {
 			wp_send_json_error( array( 'message' => 'Rate limit exceeded' ), 429 );
 			return;
 		}
-		set_transient( $throttle_key, $req_count + 1, MINUTE_IN_SECONDS );
 
 		// Strict UUID v4 check to prevent CSV formula injection & malformed data.
-		$raw_uuid      = sanitize_text_field( wp_unslash( $_POST['consent_uuid'] ?? '' ) );
-		$is_uuid_valid = (bool) preg_match( '/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i', $raw_uuid );
-		$consent_uuid  = $is_uuid_valid ? strtolower( $raw_uuid ) : wp_generate_uuid4();
+		$consent_uuid = self::sanitize_uuid( sanitize_text_field( wp_unslash( $_POST['consent_uuid'] ?? '' ) ) );
+		if ( '' === $consent_uuid ) {
+			$consent_uuid = wp_generate_uuid4();
+		}
+		$receipt = sanitize_key( wp_unslash( $_POST['receipt'] ?? '' ) );
 
 		// Validate and sanitize actionType against allowlist.
 		$action_raw    = sanitize_key( (string) wp_unslash( $_POST['action_type'] ?? 'consent' ) );
@@ -162,7 +158,15 @@ final class Consent_Logger {
 			);
 			return;
 		}
+
+		if ( Consent_Log_Table::is_full() ) {
+			wp_send_json_error( array( 'message' => 'Consent log is full' ), 503 );
+			return;
+		}
 		set_transient( $dup_key, true, 15 );
+
+		// The first record of an ID gets a receipt. Later records must send it back to count as confirmed.
+		$is_verified = Consent_Receipt::verify( $consent_uuid, $receipt ) || ! self::has_confirmed_record( $consent_uuid );
 
 		// 4. User agent privacy hash (non-reversible)
 		$raw_ua  = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '';
@@ -183,6 +187,7 @@ final class Consent_Logger {
 				'revision'        => $revision,
 				'anonymized_ip'   => $anonymized_ip,
 				'user_agent_hash' => $ua_hash,
+				'verified'        => $is_verified ? 1 : 0,
 				'created_at'      => current_time( 'mysql', true ),
 			),
 			array(
@@ -193,11 +198,13 @@ final class Consent_Logger {
 				'%d', // revision.
 				'%s', // anonymized_ip.
 				'%s', // user_agent_hash.
+				'%d', // verified.
 				'%s', // created_at.
 			)
 		);
 
 		if ( false === $inserted ) {
+			delete_transient( $dup_key );
 			wp_send_json_error( array( 'message' => 'Failed to log consent record' ), 500 );
 			return;
 		}
@@ -206,13 +213,95 @@ final class Consent_Logger {
 			array(
 				'logged'       => true,
 				'consent_uuid' => $consent_uuid,
-				'id'           => $wpdb->insert_id,
+				'receipt'      => $is_verified ? Consent_Receipt::create( $consent_uuid ) : '',
 			)
 		);
 	}
 
 	/**
-	 * Query consent log records for admin list table and export.
+	 * Return a consent ID in lower case, or an empty string when it is not a UUID version 4.
+	 *
+	 * @param string $value Raw consent ID.
+	 */
+	public static function sanitize_uuid( string $value ): string {
+		$value = strtolower( trim( $value ) );
+		return 1 === preg_match( '/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', $value ) ? $value : '';
+	}
+
+	/**
+	 * Delete all records of one consent ID.
+	 *
+	 * @param string $consent_uuid Consent ID from sanitize_uuid().
+	 * @return int Number of deleted records.
+	 */
+	public static function delete_by_uuid( string $consent_uuid ): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom log table; no WordPress API exists for it.
+		$deleted = (int) $wpdb->delete( Consent_Log_Table::get_table_name(), array( 'consent_uuid' => $consent_uuid ), array( '%s' ) );
+		if ( $deleted > 0 ) {
+			Consent_Log_Table::forget_row_count();
+		}
+		return $deleted;
+	}
+
+	/**
+	 * Count the request against the visitor limit and the site-wide limit.
+	 *
+	 * The visitor limit comes first, so that one blocked visitor cannot use up the site-wide limit.
+	 *
+	 * @param string $anonymized_ip Masked IP address.
+	 */
+	private static function is_within_rate_limits( string $anonymized_ip ): bool {
+		if ( ! Rate_Limiter::allow( 'tdcc_rl_' . md5( $anonymized_ip ), self::VISITOR_LOG_LIMIT ) ) {
+			return false;
+		}
+
+		/**
+		 * Filters the highest number of consent log requests per minute for the whole site.
+		 *
+		 * @param int $limit Number of requests. 0 removes the limit.
+		 */
+		$site_limit = (int) apply_filters( 'tuedion_cookie_log_site_limit', self::DEFAULT_SITE_LOG_LIMIT );
+
+		return $site_limit <= 0 || Rate_Limiter::allow( 'tdcc_rl_site', $site_limit );
+	}
+
+	/**
+	 * Check whether the log holds a confirmed record of a consent ID.
+	 *
+	 * Records from before version 1.6.1 are not confirmed. The next record of such an ID is treated as
+	 * its first one and gets a receipt.
+	 *
+	 * @param string $consent_uuid Consent ID from sanitize_uuid().
+	 */
+	private static function has_confirmed_record( string $consent_uuid ): bool {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom log table; the answer must be current.
+		$found = $wpdb->get_var( $wpdb->prepare( 'SELECT 1 FROM %i WHERE consent_uuid = %s AND verified = 1 LIMIT 1', Consent_Log_Table::get_table_name(), $consent_uuid ) );
+		return null !== $found;
+	}
+
+	/**
+	 * Get one batch of records for the CSV export, newest first.
+	 *
+	 * @param int    $before_id    Return only records with a lower ID than this one.
+	 * @param int    $limit        Number of records.
+	 * @param string $consent_uuid Optional. Return only the records of this consent ID. Default empty string (all records).
+	 * @return list<array<string, mixed>>
+	 */
+	public static function get_export_batch( int $before_id, int $limit, string $consent_uuid = '' ): array {
+		global $wpdb;
+		$table_name = Consent_Log_Table::get_table_name();
+		$query      = '' === $consent_uuid
+			? $wpdb->prepare( 'SELECT * FROM %i WHERE id < %d ORDER BY id DESC LIMIT %d', $table_name, $before_id, $limit )
+			: $wpdb->prepare( 'SELECT * FROM %i WHERE consent_uuid = %s AND id < %d ORDER BY id DESC LIMIT %d', $table_name, $consent_uuid, $before_id, $limit );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom log table; both queries are prepared above.
+		return array_values( (array) $wpdb->get_results( $query, ARRAY_A ) );
+	}
+
+	/**
+	 * Query consent log records for the admin list table.
 	 *
 	 * @param array<string, mixed> $args Optional. Query arguments: page, per_page, search, action and revision. Default empty array.
 	 * @return array{items: list<array<string, mixed>>, total: int}

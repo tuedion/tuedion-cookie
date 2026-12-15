@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Runs on plugin deactivation. Settings and logs stay; uninstall.php deletes them.
+ * Runs on plugin deactivation. Settings and current log records stay; uninstall.php deletes them when the site owner selected that.
  */
 final class Deactivator {
 
@@ -50,6 +50,9 @@ final class Deactivator {
 		// Unschedule daily retention cleanup cron and automated scanner cron.
 		wp_clear_scheduled_hook( \Tuedion\CookieConsent\Logs\Log_Cleaner::CRON_HOOK );
 		wp_clear_scheduled_hook( \Tuedion\CookieConsent\Diagnostics\Cookie_Scanner::CRON_HOOK );
+
+		// The daily cleanup stops with the plugin: delete the records that are already past their retention time.
+		\Tuedion\CookieConsent\Logs\Log_Cleaner::clean_expired_logs();
 
 		// Flush volatile caches and temporary transients.
 		\Tuedion\CookieConsent\Settings\Compiler::clear_cache();

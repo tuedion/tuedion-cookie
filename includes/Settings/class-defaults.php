@@ -128,8 +128,10 @@ final class Defaults {
 				'analytics_services' => array( 'google-analytics' ),
 			),
 			'logging'     => array(
-				'enabled'        => false, // Default OFF: zero writes.
-				'retention_days' => 90,
+				'enabled'          => false, // Default OFF: zero writes.
+				'retention_days'   => 90,
+				'client_ip_header' => '', // Default OFF: use the address of the direct connection.
+				'trusted_proxies'  => array(),
 			),
 			'theme'       => array(
 				'preset'              => 'light',

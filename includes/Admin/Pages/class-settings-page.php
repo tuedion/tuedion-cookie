@@ -13,6 +13,7 @@ use Tuedion\CookieConsent\I18n\Language_Packs;
 use Tuedion\CookieConsent\I18n\Translation_Manager;
 use Tuedion\CookieConsent\Integrations\Google\Gcm_Mapping;
 use Tuedion\CookieConsent\Integrations\Google\Site_Kit_Detector;
+use Tuedion\CookieConsent\Logs\Client_Ip;
 use Tuedion\CookieConsent\Settings\Compiler;
 use Tuedion\CookieConsent\Settings\Defaults;
 use Tuedion\CookieConsent\Settings\Repository;
@@ -205,6 +206,11 @@ final class Settings_Page {
 			$settings['logging']['enabled']        = ! empty( $_POST['logging_enabled'] );
 			$settings['logging']['retention_days'] = isset( $_POST['logging_retention_days'] ) ? max( 7, min( 730, absint( wp_unslash( $_POST['logging_retention_days'] ) ) ) ) : 90;
 
+			$client_ip_header                        = sanitize_key( wp_unslash( (string) ( $_POST['logging_client_ip_header'] ?? '' ) ) );
+			$settings['logging']['client_ip_header'] = isset( Client_Ip::HEADERS[ $client_ip_header ] ) ? $client_ip_header : '';
+			$raw_proxies                             = sanitize_textarea_field( wp_unslash( (string) ( $_POST['logging_trusted_proxies'] ?? '' ) ) );
+			$settings['logging']['trusted_proxies']  = Client_Ip::sanitize_proxies( (array) preg_split( '/[\s,;]+/', $raw_proxies, -1, PREG_SPLIT_NO_EMPTY ) );
+
 			// Scheduled Scanner save.
 			$settings['scanner']['cron_enabled'] = ! empty( $_POST['scanner_cron_enabled'] );
 			$scanner_schedule                    = sanitize_key( wp_unslash( (string) ( $_POST['scanner_schedule'] ?? 'weekly' ) ) );
@@ -264,6 +270,15 @@ final class Settings_Page {
 		$logging         = $settings['logging'] ?? Defaults::get()['logging'];
 		$logging_enabled = ! empty( $logging['enabled'] );
 		$retention_days  = (int) ( $logging['retention_days'] ?? 90 );
+
+		$client_ip_header  = (string) ( $logging['client_ip_header'] ?? '' );
+		$trusted_proxies   = is_array( $logging['trusted_proxies'] ?? null ) ? $logging['trusted_proxies'] : array();
+		$client_ip_options = array(
+			''                 => __( 'Off: use the address of the direct connection', 'tuedion-cookie' ),
+			'cf-connecting-ip' => 'CF-Connecting-IP (Cloudflare)',
+			'x-real-ip'        => 'X-Real-IP',
+			'x-forwarded-for'  => 'X-Forwarded-For',
+		);
 
 		$scanner_config       = $settings['scanner'] ?? Defaults::get()['scanner'];
 		$scanner_cron_enabled = ! empty( $scanner_config['cron_enabled'] );
@@ -744,6 +759,37 @@ final class Settings_Page {
 								</td>
 							</tr>
 							<tr>
+								<th scope="row">
+									<label for="tdcc-client-ip-header"><?php echo esc_html__( 'Visitor IP Header', 'tuedion-cookie' ); ?></label>
+								</th>
+								<td>
+									<select name="logging_client_ip_header" id="tdcc-client-ip-header">
+										<?php foreach ( $client_ip_options as $option_value => $option_label ) : ?>
+											<option value="<?php echo esc_attr( $option_value ); ?>" <?php selected( $client_ip_header, $option_value ); ?>><?php echo esc_html( $option_label ); ?></option>
+										<?php endforeach; ?>
+									</select>
+									<p class="description">
+										<?php echo esc_html__( 'Select a header only when a proxy or CDN (for example Cloudflare) is in front of this site. Without it, all visitors share the address of the proxy and the request limit of the log.', 'tuedion-cookie' ); ?>
+									</p>
+								</td>
+							</tr>
+							<tr>
+								<th scope="row">
+									<label for="tdcc-trusted-proxies"><?php echo esc_html__( 'Trusted Proxy Addresses', 'tuedion-cookie' ); ?></label>
+								</th>
+								<td>
+									<textarea name="logging_trusted_proxies" id="tdcc-trusted-proxies" rows="4" class="large-text code" spellcheck="false" placeholder="192.0.2.10&#10;198.51.100.0/24"><?php echo esc_textarea( implode( "\n", array_map( 'strval', $trusted_proxies ) ) ); ?></textarea>
+									<p class="description">
+										<?php echo esc_html__( 'One IP address or range (CIDR) per line. The header is used only for requests from these addresses, because any visitor can send a false header. Your CDN publishes its address list. Invalid lines are removed when you save.', 'tuedion-cookie' ); ?>
+									</p>
+									<?php if ( '' !== $client_ip_header && array() === $trusted_proxies ) : ?>
+										<p class="description" style="color:#b91c1c;">
+											<?php echo esc_html__( 'A header is selected but the address list is empty, so the header is not used.', 'tuedion-cookie' ); ?>
+										</p>
+									<?php endif; ?>
+								</td>
+							</tr>
+							<tr>
 								<th scope="row"><?php echo esc_html__( 'Audit Viewer', 'tuedion-cookie' ); ?></th>
 								<td>
 									<a href="<?php echo esc_url( admin_url( 'admin.php?page=tuedion-cookie-logs' ) ); ?>" class="button button-secondary">
@@ -894,7 +940,7 @@ final class Settings_Page {
 										<?php echo esc_html__( 'Completely remove all settings and database tables when plugin is uninstalled.', 'tuedion-cookie' ); ?>
 									</label>
 									<p class="description">
-										<?php echo esc_html__( 'If unchecked, your settings and configuration are preserved even if the plugin is deleted.', 'tuedion-cookie' ); ?>
+										<?php echo esc_html__( 'If unchecked, your settings and the consent log table stay in the database after the plugin is deleted. The automatic deletion of old log records stops at that moment, so delete the log yourself when you no longer need it.', 'tuedion-cookie' ); ?>
 									</p>
 								</td>
 							</tr>

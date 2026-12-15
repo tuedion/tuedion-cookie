@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Tuedion\CookieConsent\Settings;
 
 use Tuedion\CookieConsent\Integrations\Google\Gcm_Mapping;
+use Tuedion\CookieConsent\Logs\Client_Ip;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -307,9 +308,12 @@ final class Validator {
 		// 9. Consent logging options
 		if ( isset( $settings['logging'] ) && is_array( $settings['logging'] ) ) {
 			$logging              = $settings['logging'];
+			$client_ip_header     = is_string( $logging['client_ip_header'] ?? null ) ? $logging['client_ip_header'] : '';
 			$sanitized['logging'] = array(
-				'enabled'        => ! empty( $logging['enabled'] ),
-				'retention_days' => max( 7, min( 730, (int) ( $logging['retention_days'] ?? 90 ) ) ),
+				'enabled'          => ! empty( $logging['enabled'] ),
+				'retention_days'   => max( 7, min( 730, (int) ( $logging['retention_days'] ?? 90 ) ) ),
+				'client_ip_header' => isset( Client_Ip::HEADERS[ $client_ip_header ] ) ? $client_ip_header : '',
+				'trusted_proxies'  => is_array( $logging['trusted_proxies'] ?? null ) ? Client_Ip::sanitize_proxies( $logging['trusted_proxies'] ) : array(),
 			);
 		}
 
