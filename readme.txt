@@ -70,7 +70,7 @@ To block scripts and iframes that a theme or another plugin prints directly into
 
 == External services ==
 
-Tuedion Cookie runs on your own WordPress server. It contacts an external service only in the cases listed under "Services this plugin connects to". With the default settings, no visitor data goes to an external service before consent. Only the optional "YouTube Thumbnails Before Consent" setting changes this (see below).
+Tuedion Cookie runs on your own WordPress server. It contacts an external service only in the cases listed under "Services this plugin connects to". With the default settings, no visitor data goes to an external service before consent. Three settings change this: the optional "YouTube Thumbnails Before Consent" (see below), and "Script Enforcement" and "Iframe / Video Blocking" when you turn them off. Without "Iframe / Video Blocking", the browser script still shows the placeholders, but an embed in the page has then already contacted its provider.
 
 = Services this plugin connects to =
 
@@ -166,7 +166,7 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 * Fix: When the server cannot take a log record, the browser sends it again later, up to five times. An unlock of single embeds is no longer recorded as "Accept all".
 * New: The WordPress dashboard shows a notice when the consent log is nearly full, full, or at its request limit. A site that already has more records than the limit gets a higher limit and keeps logging.
 * New: Diagnostics warns when the site is behind a proxy and the consent log sees only the address of the proxy.
-* Fix: After an update, only one request runs the database migration. Before this version, requests that arrived at the same time could run it together.
+* Fix: After an update, the log table changes only in a scheduled task, an admin screen or WP-CLI, and only once at a time. A visitor no longer waits for it, and the log keeps its records during the change.
 * Security: The cookie scanner opens pages as a visitor who is not logged in. Scanned pages now run separately from the admin screen.
 * Security: Scanner requests from the server stay on your own site also after a redirect, and have time and page limits.
 * Security: "Update Cookie DB" downloads one fixed version of the Open Cookie Database and checks its SHA-256 checksum. The file is replaced in one step, so a broken download cannot damage it.
@@ -180,6 +180,7 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 * Privacy: Google Maps placeholders accept only the country domains that Google publishes. Filter: tuedion_cookie_google_maps_domains.
 * Privacy: A video placeholder keeps only known YouTube and Vimeo player parameters. Others, for example the share ID "si", are removed.
 * Privacy: The cookie table lists the cookies of the placeholders: im_youtube, im_vimeo and im_google-maps. Such a cookie alone no longer opens an embed.
+* Privacy: The description of "Iframe / Video Blocking" now says what happens when it is off: the browser script still shows the placeholders, but an embed in the page contacts its provider before consent. The cookie table lists the cookies of the placeholders in both cases.
 * Fix: A playing video no longer loads twice or stops when another embed is added to the page. Private Vimeo videos that a script adds keep their access parameter.
 * Privacy: The plugin recognizes more tracking scripts: AdSense, Google Ads conversion, Google Publisher Tag, HubSpot, Tawk.to, self-hosted Matomo, and the inline code of LinkedIn, Microsoft Ads, X, Yandex Metrica, Criteo, Crisp and Intercom.
 * Fix: Google services other than Maps are no longer blocked as "Google Maps": reCAPTCHA, Google Pay, Google sign-in, Programmable Search and Translate.
