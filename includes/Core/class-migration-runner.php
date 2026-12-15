@@ -29,6 +29,12 @@ final class Migration_Runner {
 	private const RETRY_TRANSIENT = 'tdcc_migration_failed';
 
 	/**
+	 * Newest schema version that a request of a visitor installs. Later versions change the log table. On an
+	 * old database server that takes long for a large table, and the page of the visitor would wait for it.
+	 */
+	private const VISITOR_SCHEMA_VERSION = '1.0.2';
+
+	/**
 	 * Initial installation runner.
 	 */
 	public static function install(): void {
@@ -55,7 +61,8 @@ final class Migration_Runner {
 	 * one of them migrate. The others do not wait, so a slow or broken migration does not slow the site
 	 * down. Code that needs a new table column must therefore also work without it. When the migrating
 	 * request dies, the lock ends after 30 seconds and the next request migrates. Each step stores its
-	 * version, so a later attempt does not repeat the steps that are done.
+	 * version, so a later attempt does not repeat the steps that are done. Table changes run only in
+	 * admin screens, scheduled tasks and WP-CLI.
 	 */
 	public static function check_and_migrate(): void {
 		if ( ! self::needs_migration() || get_transient( self::RETRY_TRANSIENT ) || ! Repository::lock_settings( 0 ) ) {
@@ -72,11 +79,18 @@ final class Migration_Runner {
 	}
 
 	/**
-	 * Check whether the stored schema version is older than the code.
+	 * Check whether the stored schema version is older than the version that this request may install.
 	 */
 	private static function needs_migration(): bool {
 		$installed_version = (string) get_option( Schema::SCHEMA_VERSION_OPTION, '0.0.0' );
-		return version_compare( $installed_version, TUEDION_COOKIE_SCHEMA_VERSION, '<' );
+		return version_compare( $installed_version, self::may_change_tables() ? TUEDION_COOKIE_SCHEMA_VERSION : self::VISITOR_SCHEMA_VERSION, '<' );
+	}
+
+	/**
+	 * Check whether this request may change a database table. No visitor waits for such a request.
+	 */
+	private static function may_change_tables(): bool {
+		return wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI ) || ( is_admin() && ! wp_doing_ajax() );
 	}
 
 	/**
@@ -108,13 +122,13 @@ final class Migration_Runner {
 		}
 
 		// 1.0.3 (plugin 1.6.1): the consent log table gets the "verified" column. dbDelta() keeps the records.
-		if ( version_compare( $from_version, '1.0.3', '<' ) ) {
-			if ( ! Consent_Log_Table::install() ) {
+		if ( version_compare( $from_version, '1.0.3', '<' ) && self::may_change_tables() && Consent_Log_Table::lock_changes() ) {
+			if ( Consent_Log_Table::install() ) {
+				update_option( Schema::SCHEMA_VERSION_OPTION, '1.0.3' );
+			} else {
 				set_transient( self::RETRY_TRANSIENT, true, DAY_IN_SECONDS );
-				return;
 			}
-			Consent_Log_Table::adapt_limit_to_stored_rows();
-			update_option( Schema::SCHEMA_VERSION_OPTION, '1.0.3' );
+			Consent_Log_Table::unlock_changes();
 		}
 	}
 }

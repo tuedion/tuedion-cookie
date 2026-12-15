@@ -79,13 +79,36 @@ final class Consent_Log_Table {
 	}
 
 	/**
-	 * Raise the record limit for a site that already stores many records. Version 1.6.0 had no limit,
-	 * and the log must not stop because of the update.
+	 * Take the database lock for a change of the table. The settings lock ends after 30 seconds, but a
+	 * change can take longer. This lock stays until the connection of the request closes. Lock names count
+	 * for the whole database server.
+	 *
+	 * @return bool False when another request changes the table now.
 	 */
-	public static function adapt_limit_to_stored_rows(): void {
-		$count = self::count_rows();
-		if ( $count > self::DEFAULT_MAX_ROWS / 2 ) {
-			update_option( self::RAISED_LIMIT_OPTION, 2 * $count, false );
+	public static function lock_changes(): bool {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Database lock. NULL means that the server has no such locks; then the settings lock is enough.
+		return '0' !== $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(MD5(CONCAT(DATABASE(), %s)), 0)', self::get_table_name() ) );
+	}
+
+	/**
+	 * Release the database lock.
+	 */
+	public static function unlock_changes(): void {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Database lock.
+		$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(MD5(CONCAT(DATABASE(), %s)))', self::get_table_name() ) );
+	}
+
+	/**
+	 * Raise the record limit once for a site that already stores many records. Version 1.6.0 had no limit,
+	 * and the log must not stop because of the update. This does not wait for the migration, because the
+	 * table change can come later or fail.
+	 */
+	private static function adapt_limit_to_stored_rows(): void {
+		if ( false === get_option( self::RAISED_LIMIT_OPTION ) ) {
+			$count = self::count_rows();
+			update_option( self::RAISED_LIMIT_OPTION, $count > self::DEFAULT_MAX_ROWS / 2 ? 2 * $count : 0, false );
 		}
 	}
 
@@ -110,6 +133,7 @@ final class Consent_Log_Table {
 	 * expired records are deleted first, in case the daily cleanup does not run on this site.
 	 */
 	public static function is_full(): bool {
+		self::adapt_limit_to_stored_rows();
 		$max_rows = self::get_max_rows();
 		if ( 0 === $max_rows ) {
 			return false;
