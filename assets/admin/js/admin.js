@@ -686,6 +686,17 @@
 				showStep(currentStep - 1);
 			}
 		});
+
+		// The Enter key would press the first submit button of the form, which
+		// resets the categories. It opens the next step instead.
+		$('#tdcc-wizard-form').on('keydown', 'input', function (e) {
+			if (e.key === 'Enter') {
+				e.preventDefault();
+				if (currentStep < totalSteps) {
+					showStep(currentStep + 1);
+				}
+			}
+		});
 	}
 
 	/**

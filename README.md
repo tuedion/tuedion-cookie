@@ -302,6 +302,7 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 * **New:** "Records of One Visitor" on the Consent Logs screen exports or deletes the records of one consent ID. When logging is on, the [tuedion_cookie_declaration] shortcode shows visitors their own consent ID.
 * **Fix:** The request limit of the log counts in fixed windows of one minute. Before this version, constant traffic from one address could keep the limit closed for longer than a minute.
 * **Fix:** Scripts that depend on each other now start in the right order on the page where the visitor gives the first consent.
+* **Fix:** Setup wizard: the Enter key opens the next step. Before this version it asked to reset the categories.
 * **Fix:** After a withdrawal, the page reload waits up to one second for the log record. Before this version the reload after 0.2 seconds could cancel it.
 * **Fix:** The CSV export reads the log in batches and has no limit of 50,000 records.
 * **Fix:** When the server cannot take a log record, the browser sends it again later, up to five times. An unlock of single embeds is no longer recorded as "Accept all".
