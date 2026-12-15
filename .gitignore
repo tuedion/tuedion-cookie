@@ -39,3 +39,6 @@ yarn-error.log*
 # Private correspondence and marketing material (never commit or ship)
 /email.txt
 R10/
+
+# Internal planning notes (kept on the developer machine only)
+/docs/
