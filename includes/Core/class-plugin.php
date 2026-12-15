@@ -69,6 +69,9 @@ final class Plugin {
 
 		Migration_Runner::check_and_migrate();
 
+		// An audit page of the cookie scanner runs as a visitor, so this comes before all other components.
+		\Tuedion\CookieConsent\Scanner\Audit_Request::register();
+
 		// Register integrations and cache compatibility.
 		Cache_Compatibility::register();
 

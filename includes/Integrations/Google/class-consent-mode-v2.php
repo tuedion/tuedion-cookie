@@ -61,19 +61,21 @@ final class Consent_Mode_V2 {
 	 */
 	public static function filter_buffered_html( string $html ): string {
 		self::$is_page_filtered = true;
-		return self::move_default_state_first( $html );
+		return self::move_script_first( $html, self::DEFAULT_SCRIPT_ID );
 	}
 
 	/**
-	 * Move the default state block before the first script element, so that no Google tag runs before it.
+	 * Move one script element before the first script element of the page, so that no other script runs
+	 * before it.
 	 *
-	 * The block stays behind the meta elements at the start of the head: browsers look for the charset
-	 * only in the first 1024 bytes. The search ends at the end of the head. When the block is not there,
+	 * The element stays behind the meta elements at the start of the head: browsers look for the charset
+	 * only in the first 1024 bytes. The search ends at the end of the head. When the element is not there,
 	 * the HTML stays as it is.
 	 *
-	 * @param string $html Full page HTML.
+	 * @param string $html      Full page HTML.
+	 * @param string $script_id Value of the id attribute of the element to move.
 	 */
-	public static function move_default_state_first( string $html ): string {
+	public static function move_script_first( string $html, string $script_id ): string {
 		$first_script = null;
 		$position     = 0;
 
@@ -117,7 +119,7 @@ final class Consent_Mode_V2 {
 			if ( 'script' !== $name ) {
 				continue;
 			}
-			if ( ! str_contains( $tag[3], self::DEFAULT_SCRIPT_ID ) ) {
+			if ( ! str_contains( $tag[3], $script_id ) ) {
 				$first_script ??= $start;
 				continue;
 			}

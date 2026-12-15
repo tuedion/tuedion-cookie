@@ -216,6 +216,7 @@ document.addEventListener('DOMContentLoaded', function () {
 			let iframe = null;
 			let timeout = null;
 			let onScanMessage = null;
+			const scannedUrls = [];
 
 			fetch(ajaxUrl, {
 				method: 'POST',
@@ -329,34 +330,66 @@ document.addEventListener('DOMContentLoaded', function () {
 							'Auditing cookies, delayed scripts & embeds...';
 					}
 					if (progressUrl) {
-						const displayUrl = target.url
-							.replace('?tdcc_audit=1', '')
-							.replace('&tdcc_audit=1', '');
-						progressUrl.textContent = displayUrl;
+						progressUrl.textContent = target.url.replace(
+							/[?&]tdcc_audit=[^&#]*/,
+							''
+						);
 					}
 
 					iframe = document.createElement('iframe');
 					iframe.style.display = 'none';
-					iframe.setAttribute(
-						'sandbox',
-						'allow-scripts allow-same-origin'
-					);
+					// Without allow-same-origin the page cannot reach this screen or the cookies of the administrator.
+					iframe.setAttribute('sandbox', 'allow-scripts');
+					iframe.referrerPolicy = 'no-referrer';
+					iframe.addEventListener('load', function () {
+						// The client answers about 2 seconds after the load event. A page without the client
+						// (redirect to a login page, frame not allowed) never answers.
+						clearTimeout(timeout);
+						timeout = setTimeout(closePage, 6000);
+					});
 					iframe.src = target.url;
 					document.body.appendChild(iframe);
 
-					// 20s safety timeout per page
-					timeout = setTimeout(function () {
-						cleanupAndFail(
-							strings.timeoutError +
-								' (' +
-								(target.label || target.key) +
-								')'
-						);
-					}, 20000);
+					// Longest time for one page.
+					timeout = setTimeout(closePage, 20000);
+				}
+
+				function closePage() {
+					clearTimeout(timeout);
+					timeout = null;
+					if (iframe) {
+						iframe.remove();
+						iframe = null;
+					}
+					currentUrlIndex++;
+					scanNextUrl();
+				}
+
+				// Pages of one site share most of their scripts, so each value is kept once.
+				function mergeList(list, values) {
+					if (!Array.isArray(values)) {
+						return;
+					}
+					const known = new Set(
+						list.map((value) => JSON.stringify(value))
+					);
+					values.forEach(function (value) {
+						const key = JSON.stringify(value);
+						if (value && !known.has(key)) {
+							known.add(key);
+							list.push(value);
+						}
+					});
 				}
 
 				function finishScan() {
 					cleanup();
+					if (scannedUrls.length === 0) {
+						cleanupAndFail(strings.timeoutError);
+						return;
+					}
+					const skippedPages =
+						targetsToScan.length - scannedUrls.length;
 					_btn.innerHTML =
 						'<span class="dashicons dashicons-update tdcc-spin"></span> ' +
 						strings.analyzingResults;
@@ -378,9 +411,7 @@ document.addEventListener('DOMContentLoaded', function () {
 						progressUrl.textContent = '';
 					}
 
-					combinedData.scanned_urls = targetsToScan.map(function (t) {
-						return t.url;
-					});
+					combinedData.scanned_urls = scannedUrls;
 					combinedData.duration = Math.max(
 						1,
 						Math.floor(Date.now() / 1000) - scanStartTime
@@ -415,11 +446,19 @@ document.addEventListener('DOMContentLoaded', function () {
 								}
 								if (progressStep) {
 									progressStep.textContent =
-										'Updating preferences table...';
+										skippedPages > 0 && strings.pagesSkipped
+											? strings.pagesSkipped.replace(
+													'%d',
+													skippedPages
+												)
+											: 'Updating preferences table...';
 								}
-								setTimeout(function () {
-									window.location.reload();
-								}, 800);
+								setTimeout(
+									function () {
+										window.location.reload();
+									},
+									skippedPages > 0 ? 3000 : 800
+								);
 							} else {
 								const errMsg =
 									res.data && res.data.message
@@ -438,79 +477,24 @@ document.addEventListener('DOMContentLoaded', function () {
 				}
 
 				onScanMessage = function (event) {
-					if (event.origin !== window.location.origin) {
-						return;
-					}
-					if (!iframe || event.source !== iframe.contentWindow) {
+					// A frame without allow-same-origin has the origin "null".
+					if (
+						event.origin !== 'null' ||
+						!iframe ||
+						event.source !== iframe.contentWindow
+					) {
 						return;
 					}
 
 					if (event.data && event.data.type === 'tdcc_scan_result') {
-						if (timeout) {
-							clearTimeout(timeout);
-							timeout = null;
-						}
-						if (iframe) {
-							iframe.remove();
-							iframe = null;
-						}
-
-						// Merge cookies (names only)
-						if (Array.isArray(event.data.cookies)) {
-							event.data.cookies.forEach(function (cName) {
-								if (
-									typeof cName === 'string' &&
-									cName &&
-									combinedData.cookies.indexOf(cName) === -1
-								) {
-									combinedData.cookies.push(cName);
-								}
-							});
-						}
-
-						// Merge scripts
-						if (Array.isArray(event.data.scripts)) {
-							combinedData.scripts = combinedData.scripts.concat(
-								event.data.scripts
-							);
-						}
-
-						// Merge iframes
-						if (Array.isArray(event.data.iframes)) {
-							combinedData.iframes = combinedData.iframes.concat(
-								event.data.iframes
-							);
-						}
-
-						// Merge storage
-						if (Array.isArray(event.data.storage)) {
-							event.data.storage.forEach(function (sKey) {
-								if (
-									typeof sKey === 'string' &&
-									sKey &&
-									combinedData.storage.indexOf(sKey) === -1
-								) {
-									combinedData.storage.push(sKey);
-								}
-							});
-						}
-
-						// Merge pixels
-						if (Array.isArray(event.data.pixels)) {
-							combinedData.pixels = combinedData.pixels.concat(
-								event.data.pixels
-							);
-						}
-
-						// Merge network beacons
-						if (Array.isArray(event.data.network)) {
-							combinedData.network = combinedData.network.concat(
-								event.data.network
-							);
-						}
-
-						currentUrlIndex++;
-						scanNextUrl();
+						mergeList(combinedData.cookies, event.data.cookies);
+						mergeList(combinedData.scripts, event.data.scripts);
+						mergeList(combinedData.iframes, event.data.iframes);
+						mergeList(combinedData.storage, event.data.storage);
+						mergeList(combinedData.pixels, event.data.pixels);
+						mergeList(combinedData.network, event.data.network);
+						scannedUrls.push(targetsToScan[currentUrlIndex].url);
+						closePage();
 					}
 				};
 

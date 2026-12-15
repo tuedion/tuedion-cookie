@@ -30,14 +30,14 @@ final class Content_Sampler {
 	 * @param string[] $target_types Slugs of post types to include (e.g. ['home', 'page', 'post', 'product']).
 	 * @param string   $strategy     One of Content_Sampler::STRATEGY_*.
 	 * @param int      $sample_limit Maximum target URLs to return (default: 20).
-	 * @param string   $param        Query param to append (e.g. 'tdcc_audit=1').
+	 * @param string   $param        Query parameter to append, for example from Audit_Request::get_query_param().
 	 * @return list<array{key: string, label: string, url: string, post_id: int|null}>
 	 */
 	public static function sample(
 		array $target_types = array( 'home', 'page', 'post' ),
 		string $strategy = self::STRATEGY_REPRESENTATIVE,
 		int $sample_limit = 20,
-		string $param = 'tdcc_audit=1'
+		string $param = 'tdcc_safe=1'
 	): array {
 		// Normalize if the first argument is an options array with targets, strategy or sample size keys.
 		if ( isset( $target_types['targets'] ) || isset( $target_types['strategy'] ) || isset( $target_types['sample_size'] ) || isset( $target_types['sample_limit'] ) ) {

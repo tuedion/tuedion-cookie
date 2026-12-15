@@ -79,7 +79,8 @@ Tuedion Cookie runs on your own WordPress server. It contacts an external servic
   - What it is used for: The plugin ships a small seed list. An administrator can download the full dataset to improve cookie classification in the cookie scanner. The file is saved to `wp-content/uploads/tuedion-cookie/`.
   - When it is used: Only when an administrator clicks "Update Cookie DB" in the cookie scanner. Nothing is downloaded automatically.
   - What data is sent: One HTTP GET request from your web server. The request contains no visitor data, no user data and no site URL (user agent: `TuedionCookie/<version>`). Like any HTTP request, it shows your server's IP address to GitHub.
-  - Endpoint: https://raw.githubusercontent.com/jkwakman/Open-Cookie-Database/master/open-cookie-database.json
+  - Which version: One fixed version of the dataset (2026-12-11). The plugin checks the SHA-256 checksum of the file and refuses a file that is different. A plugin update can bring a newer version.
+  - Endpoint: https://raw.githubusercontent.com/jkwakman/Open-Cookie-Database/3a5d178025e9bb1fa357a3042bf7c60a8b21f6fc/open-cookie-database.json
   - Dataset source: https://github.com/jkwakman/Open-Cookie-Database
   - GitHub Terms of Service: https://docs.github.com/en/site-policy/github-terms/github-terms-of-service
   - GitHub Privacy Statement: https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
@@ -93,7 +94,9 @@ Tuedion Cookie runs on your own WordPress server. It contacts an external servic
 
 = Cookie scanner requests =
 
-The cookie scanner sends HTTP requests only to your own site: the home page, the posts and pages you select, and sitemap files on the same host. It does not follow links or sitemaps to other hosts and does not contact any external service.
+The cookie scanner sends HTTP requests only to your own site: the home page, the posts and pages you select, and sitemap files on the same host. It does not follow links, sitemaps or redirects to other hosts and does not contact any external service. Only an administrator can start a scan or turn on the scheduled scan. One scheduled scan reads at most 20 pages in about 60 seconds; a scan from the Categories screen opens at most 100 pages.
+
+A scan from the Categories screen opens the pages in a hidden frame of your browser, as a visitor who is not logged in. The third-party scripts of a page run there as on a normal visit, with the cookie consent that you gave on your own site. While the plugin status is "Draft", visitors have no consent banner, so the scripts of the page run without one. The frame is isolated: the page cannot reach the admin screen, your login cookies or the storage of your site. Scripts with type="module" and content that a page loads with AJAX from your own server do not run in this frame, so the scanner does not see what they add.
 
 = Services this plugin recognizes and blocks =
 
@@ -157,6 +160,12 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 * Fix: After a withdrawal, the page reload waits up to one second for the log record. Before this version the reload after 0.2 seconds could cancel it.
 * Fix: The CSV export reads the log in batches and has no limit of 50,000 records.
 * Fix: After an update, only one request runs the database migration. Before this version, requests that arrived at the same time could run it together.
+* Security: The cookie scanner opens pages as a visitor who is not logged in. Scanned pages now run separately from the admin screen.
+* Security: Scanner requests from the server stay on your own site also after a redirect, and have time and page limits.
+* Security: "Update Cookie DB" downloads one fixed version of the Open Cookie Database and checks its SHA-256 checksum. The file is replaced in one step, so a broken download cannot damage it.
+* Fix: A page that does not answer no longer stops the whole scan. The scanner skips it and shows the number of skipped pages.
+* Fix: A scan error shows a general message. The details go to the debug log.
+* Fix: The link in the scheduled scan e-mail opens the Categories & Services screen. Before this version it led to a page that does not exist.
 * Privacy: Deactivating the plugin deletes log records that are past their retention time. The uninstall setting now says that the log table stays when the cleanup option is off.
 * Privacy: The Google Consent Mode default signals ("denied") now come before the first script of the page. Before this version, a Google tag that the theme printed above wp_head() could run before them. Pages that WordPress sends without its output buffer are not covered; Diagnostics then shows a warning.
 * New: Setting "Google Tag Manager Container": block the inline Google Tag Manager snippet until the visitor gives consent. The default is off, as before: the container loads and its tags read the consent signals.

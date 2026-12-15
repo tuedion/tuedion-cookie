@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Tuedion\CookieConsent\Scanner\Smart;
 
+use Tuedion\CookieConsent\Scanner\Site_Request;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -27,6 +29,18 @@ final class Url_Discovery {
 	 * Maximum number of URLs to extract from sitemaps to prevent memory spikes.
 	 */
 	private const MAX_SITEMAP_URLS = 250;
+
+	/**
+	 * Longest time for all sitemap requests together, in seconds.
+	 */
+	private const MAX_SITEMAP_SECONDS = 30;
+
+	/**
+	 * Time when the sitemap requests must end.
+	 *
+	 * @var float
+	 */
+	private float $deadline = 0.0;
 
 	/**
 	 * Discover all candidate URLs grouped by origin source.
@@ -70,16 +84,20 @@ final class Url_Discovery {
 			home_url( '/sitemap.xml' ),          // Standard fallback.
 		);
 
-		$urls = array();
+		$urls           = array();
+		$this->deadline = microtime( true ) + self::MAX_SITEMAP_SECONDS;
 
 		foreach ( $candidate_sitemaps as $sitemap_url ) {
-			$response = wp_safe_remote_get(
+			if ( microtime( true ) >= $this->deadline ) {
+				break;
+			}
+
+			$response = Site_Request::get(
 				$sitemap_url,
 				array(
-					'timeout'     => 8,
-					'redirection' => 3,
-					'sslverify'   => (bool) apply_filters( 'tuedion_cookie_crawler_ssl_verify', true ),
-					'user-agent'  => 'TuedionCookieScanner/3.0; ' . home_url(),
+					'timeout'    => 8,
+					'sslverify'  => (bool) apply_filters( 'tuedion_cookie_crawler_ssl_verify', true ),
+					'user-agent' => 'TuedionCookieScanner/3.0; ' . home_url(),
 				)
 			);
 
@@ -137,20 +155,18 @@ final class Url_Discovery {
 					}
 				}
 
-				$followed  = 0;
-				$home_host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+				$followed = 0;
 				foreach ( $sub_sitemaps as $sub_url ) {
-					if ( $followed >= self::MAX_SUB_SITEMAPS ) {
+					if ( $followed >= self::MAX_SUB_SITEMAPS || microtime( true ) >= $this->deadline ) {
 						break;
 					}
 
-					// Follow only child sitemaps on this site's own host: the scanner never contacts other servers.
-					$sub_host = strtolower( (string) wp_parse_url( $sub_url, PHP_URL_HOST ) );
-					if ( '' === $sub_host || $sub_host !== $home_host ) {
+					// Follow only child sitemaps on this site: the scanner never contacts other servers.
+					if ( ! Site_Request::is_own_url( $sub_url ) ) {
 						continue;
 					}
 
-					$sub_response = wp_safe_remote_get(
+					$sub_response = Site_Request::get(
 						$sub_url,
 						array(
 							'timeout'   => 5,

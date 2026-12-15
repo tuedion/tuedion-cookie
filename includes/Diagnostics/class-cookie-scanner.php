@@ -18,9 +18,11 @@ use Tuedion\CookieConsent\Detection\Evidence;
 use Tuedion\CookieConsent\Integrations\Recipe_Registry;
 use Tuedion\CookieConsent\Integrations\Service_Matcher;
 use Tuedion\CookieConsent\Integrations\Service_Registry;
+use Tuedion\CookieConsent\Scanner\Audit_Request;
 use Tuedion\CookieConsent\Scanner\Diff_Engine;
 use Tuedion\CookieConsent\Scanner\Scan_Model;
 use Tuedion\CookieConsent\Scanner\Scan_Repository;
+use Tuedion\CookieConsent\Scanner\Site_Request;
 use Tuedion\CookieConsent\Scanner\Quick\Content_Sampler;
 use Tuedion\CookieConsent\Scanner\Smart\Url_Discovery;
 use Tuedion\CookieConsent\Scanner\Smart\Crawl_Planner;
@@ -45,6 +47,12 @@ final class Cookie_Scanner {
 	public const KNOWN_COOKIES_OPTION = 'tdcc_known_cookies';
 
 	/**
+	 * Limits of one server scan: pages, and seconds for all pages together.
+	 */
+	private const MAX_SERVER_PAGES   = 20;
+	private const MAX_SERVER_SECONDS = 60;
+
+	/**
 	 * Register the scanner AJAX actions, the cron hooks, the change watcher and the client-side scanner.
 	 */
 	public static function register(): void {
@@ -61,35 +69,10 @@ final class Cookie_Scanner {
 		// Cookie Database Updater Hook.
 		Cookie_Database_Updater::register();
 
-		// Frontend Client-Side Scanner Asset Hook.
-		add_action( 'wp_enqueue_scripts', array( self::class, 'enqueue_client_side_scanner' ) );
-
 		// WP-Cron Scheduled Scanning & Notifications.
 		add_filter( 'cron_schedules', array( self::class, 'register_cron_intervals' ) );
 		add_action( self::CRON_HOOK, array( self::class, 'run_scheduled_scan' ) );
 		add_action( 'tuedion_cookie_settings_saved', array( self::class, 'sync_cron_from_settings' ) );
-	}
-
-	/**
-	 * Enqueue the client-side scanner script on the front end when an admin requests ?tdcc_audit=1.
-	 * The audit page runs in the admin's session on the site's own origin; it is not isolated.
-	 */
-	public static function enqueue_client_side_scanner(): void {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only audit query parameter check.
-		if ( ! isset( $_GET['tdcc_audit'] ) || ! current_user_can( 'manage_options' ) ) {
-			return;
-		}
-
-		$script_path = TUEDION_COOKIE_PATH . 'assets/public/js/scanner-client.js';
-		$ver         = file_exists( $script_path ) ? (string) filemtime( $script_path ) : TUEDION_COOKIE_VERSION;
-
-		wp_enqueue_script(
-			'tdcc-scanner-client',
-			TUEDION_COOKIE_URL . 'assets/public/js/scanner-client.js',
-			array(),
-			$ver,
-			true
-		);
 	}
 
 	/**
@@ -171,10 +154,10 @@ final class Cookie_Scanner {
 	 * Resolve representative target URLs for selected post types.
 	 *
 	 * @param string[] $target_keys Optional. Target keys, for example 'home', 'page' or 'post'. Default empty array, which uses the saved scan targets.
-	 * @param string   $param       Query param to append ('tdcc_audit=1' or 'tdcc_safe=1').
+	 * @param string   $param       Optional. Query parameter to append. Default 'tdcc_safe=1', which renders the page without the plugin.
 	 * @return list<array{key: string, label: string, url: string}>
 	 */
-	public static function resolve_target_urls( array $target_keys = array(), string $param = 'tdcc_audit=1' ): array {
+	public static function resolve_target_urls( array $target_keys = array(), string $param = 'tdcc_safe=1' ): array {
 		if ( empty( $target_keys ) ) {
 			$settings    = Repository::get_settings();
 			$target_keys = (array) ( $settings['scanner']['scan_targets'] ?? array( 'home', 'page', 'post' ) );
@@ -341,7 +324,11 @@ final class Cookie_Scanner {
 		// 3. Live HTTP Page Crawler across resolved target URLs (if enabled)
 		$all_http_cookies = array();
 		if ( $deep_http ) {
-			foreach ( $target_objects as $t_obj ) {
+			$deadline = microtime( true ) + self::MAX_SERVER_SECONDS;
+			foreach ( array_slice( $target_objects, 0, self::MAX_SERVER_PAGES ) as $t_obj ) {
+				if ( microtime( true ) >= $deadline ) {
+					break;
+				}
 				$target_url     = $t_obj['url'];
 				$scanned_urls[] = $target_url;
 				$crawl_result   = self::crawl_url( $target_url );
@@ -548,15 +535,13 @@ final class Cookie_Scanner {
 		$services = array();
 		$cookies  = array();
 
-		// Target URLs are the site's own pages; wp_safe_remote_get() also rejects private and loopback hosts
-		// other than the site itself if a filter adds foreign URLs.
-		$response = wp_safe_remote_get(
+		// A filter can add other addresses to the list: Site_Request accepts only this site, also after a redirect.
+		$response = Site_Request::get(
 			$url,
 			array(
-				'timeout'     => 8,
-				'redirection' => 3,
-				'sslverify'   => (bool) apply_filters( 'tuedion_cookie_scanner_sslverify', true ),
-				'headers'     => array(
+				'timeout'   => 8,
+				'sslverify' => (bool) apply_filters( 'tuedion_cookie_scanner_sslverify', true ),
+				'headers'   => array(
 					'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36 TuedionCookieScanner/1.0',
 					'Accept'     => 'text/html,application/xhtml+xml',
 				),
@@ -1039,7 +1024,9 @@ final class Cookie_Scanner {
 			$results = self::process_client_scan( $payload );
 			wp_send_json_success( $results );
 		} catch ( \Throwable $e ) {
-			wp_send_json_error( array( 'message' => $e->getMessage() ), 500 );
+			// The details can hold file paths or SQL. They go only to the debug log.
+			wp_trigger_error( __METHOD__, $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine() );
+			wp_send_json_error( array( 'message' => __( 'The scan results could not be processed. Turn on WP_DEBUG_LOG to see the details.', 'tuedion-cookie' ) ), 500 );
 		}
 	}
 
@@ -1051,7 +1038,7 @@ final class Cookie_Scanner {
 	 */
 	private static function process_client_scan( array $payload ): array {
 		$scanned_urls      = ! empty( $payload['scanned_urls'] ) && is_array( $payload['scanned_urls'] )
-			? array_values( array_filter( array_map( 'esc_url_raw', $payload['scanned_urls'] ) ) )
+			? self::clean_page_urls( $payload['scanned_urls'] )
 			: array( home_url( '/' ) );
 		$raw_cookies_list  = array();
 		$raw_scripts       = array();
@@ -1114,16 +1101,6 @@ final class Cookie_Scanner {
 			);
 		}
 
-		// Sensitive cookie prefixes to strictly filter out on server-side as well.
-		$blocked_cookie_prefixes = array(
-			'wordpress_',
-			'wordpress_logged_in_',
-			'wordpress_sec_',
-			'wp-settings-',
-			'wp-settings-time-',
-			'wordpress_test_cookie',
-		);
-
 		// 3. Process Client-Side Cookies (Names only - strictly sanitize)
 		$client_cookies = (array) ( $payload['cookies'] ?? array() );
 		foreach ( $client_cookies as $c_item ) {
@@ -1143,15 +1120,7 @@ final class Cookie_Scanner {
 				continue;
 			}
 
-			$is_blocked = false;
-			foreach ( $blocked_cookie_prefixes as $prefix ) {
-				if ( str_starts_with( $c_name_clean, $prefix ) ) {
-					$is_blocked = true;
-					break;
-				}
-			}
-
-			if ( ! $is_blocked && ! in_array( $c_name_clean, $raw_cookies_list, true ) ) {
+			if ( ! Audit_Request::is_private_cookie( $c_name_clean ) && ! in_array( $c_name_clean, $raw_cookies_list, true ) ) {
 				$raw_cookies_list[] = $c_name_clean;
 			}
 		}
@@ -1441,16 +1410,7 @@ final class Cookie_Scanner {
 			? $payload['discovered_urls']
 			: $scanned_urls;
 
-		$clean_discovered_urls = array();
-		foreach ( $raw_discovered as $d_url ) {
-			if ( is_string( $d_url ) ) {
-				$clean = esc_url_raw( trim( $d_url ) );
-				if ( '' !== $clean && ( str_starts_with( $clean, 'http://' ) || str_starts_with( $clean, 'https://' ) ) ) {
-					$clean_discovered_urls[] = $clean;
-				}
-			}
-		}
-		$clean_discovered_urls = array_values( array_unique( $clean_discovered_urls ) );
+		$clean_discovered_urls = self::clean_page_urls( $raw_discovered );
 		if ( empty( $clean_discovered_urls ) ) {
 			$clean_discovered_urls = $scanned_urls;
 		}
@@ -1499,6 +1459,23 @@ final class Cookie_Scanner {
 	}
 
 	/**
+	 * Clean a list of page addresses from the browser: http and https only, without the audit signature.
+	 *
+	 * @param array<int|string, mixed> $urls Addresses from the browser.
+	 * @return list<string>
+	 */
+	private static function clean_page_urls( array $urls ): array {
+		$clean_urls = array();
+		foreach ( $urls as $url ) {
+			$clean = is_string( $url ) ? esc_url_raw( Audit_Request::remove_from_url( trim( $url ) ), array( 'http', 'https' ) ) : '';
+			if ( '' !== $clean ) {
+				$clean_urls[ $clean ] = true;
+			}
+		}
+		return array_map( 'strval', array_keys( $clean_urls ) );
+	}
+
+	/**
 	 * AJAX endpoint to plan and resolve candidate URLs based on selected scan mode & options.
 	 */
 	public static function handle_ajax_plan_urls(): void {
@@ -1508,8 +1485,9 @@ final class Cookie_Scanner {
 			wp_send_json_error( array( 'message' => __( 'Unauthorized permission.', 'tuedion-cookie' ) ), 403 );
 		}
 
-		$mode    = sanitize_key( (string) ( $_POST['mode'] ?? Scan_Model::MODE_QUICK ) );
-		$targets = array();
+		$mode        = sanitize_key( (string) ( $_POST['mode'] ?? Scan_Model::MODE_QUICK ) );
+		$targets     = array();
+		$audit_param = Audit_Request::get_query_param();
 
 		try {
 			if ( Scan_Model::MODE_SMART === $mode ) {
@@ -1545,12 +1523,11 @@ final class Cookie_Scanner {
 
 				foreach ( $planned_urls as $idx => $u ) {
 					$sep       = str_contains( $u, '?' ) ? '&' : '?';
-					$final_url = str_contains( $u, 'tdcc_audit=1' ) ? $u : ( $u . $sep . 'tdcc_audit=1' );
 					$url_path  = wp_parse_url( $u, PHP_URL_PATH );
 					$targets[] = array(
 						'key'   => 'smart_' . $idx,
 						'label' => $url_path ? $url_path : '/',
-						'url'   => $final_url,
+						'url'   => $u . $sep . $audit_param,
 					);
 				}
 			} elseif ( Scan_Model::MODE_FULL === $mode ) {
@@ -1567,12 +1544,11 @@ final class Cookie_Scanner {
 
 				foreach ( $planned_urls as $idx => $u ) {
 					$sep       = str_contains( $u, '?' ) ? '&' : '?';
-					$final_url = str_contains( $u, 'tdcc_audit=1' ) ? $u : ( $u . $sep . 'tdcc_audit=1' );
 					$url_path  = wp_parse_url( $u, PHP_URL_PATH );
 					$targets[] = array(
 						'key'   => 'full_' . $idx,
 						'label' => $url_path ? $url_path : '/',
-						'url'   => $final_url,
+						'url'   => $u . $sep . $audit_param,
 					);
 				}
 			} else {
@@ -1589,20 +1565,21 @@ final class Cookie_Scanner {
 					$post_types,
 					$strategy,
 					$limit,
-					'tdcc_audit=1'
+					$audit_param
 				);
 
 				foreach ( $sampled as $s_item ) {
 					$u = (string) ( $s_item['url'] ?? '' );
-					if ( '' === $u ) {
+					// A filter can change the list: open only pages of this site.
+					if ( ! Site_Request::is_own_url( $u ) ) {
 						continue;
 					}
+					$u         = Audit_Request::remove_from_url( $u );
 					$sep       = str_contains( $u, '?' ) ? '&' : '?';
-					$final_url = str_contains( $u, 'tdcc_audit=1' ) ? $u : ( $u . $sep . 'tdcc_audit=1' );
 					$targets[] = array(
 						'key'   => (string) ( $s_item['key'] ?? 'page' ),
 						'label' => (string) ( $s_item['label'] ?? __( 'Page', 'tuedion-cookie' ) ),
-						'url'   => $final_url,
+						'url'   => $u . $sep . $audit_param,
 					);
 				}
 			}
@@ -1616,7 +1593,7 @@ final class Cookie_Scanner {
 			$targets[] = array(
 				'key'   => 'home',
 				'label' => __( 'Front Page', 'tuedion-cookie' ),
-				'url'   => home_url( '/?tdcc_audit=1' ),
+				'url'   => home_url( '/?' . $audit_param ),
 			);
 		}
 
@@ -2012,7 +1989,7 @@ final class Cookie_Scanner {
 			$cookie_list_str .= sprintf( "- %s (Domain: %s, Category: %s)\n", $name, $domain, $category );
 		}
 
-		$review_url = admin_url( 'admin.php?page=tuedion-cookie-scanner' );
+		$review_url = admin_url( 'admin.php?page=tuedion-cookie-categories' );
 
 		$message = sprintf(
 			/* translators: 1: site name, 2: count of cookies, 3: cookie list, 4: review url */

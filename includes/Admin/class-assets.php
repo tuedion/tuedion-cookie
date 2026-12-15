@@ -106,22 +106,22 @@ final class Assets {
 			$settings           = Repository::get_settings();
 			$configured_targets = (array) ( $settings['scanner']['scan_targets'] ?? array( 'home', 'page', 'post' ) );
 			$available_types    = \Tuedion\CookieConsent\Diagnostics\Cookie_Scanner::get_available_post_types();
-			$resolved_targets   = \Tuedion\CookieConsent\Diagnostics\Cookie_Scanner::resolve_target_urls( $configured_targets, 'tdcc_audit=1' );
 
 			wp_localize_script(
 				'tuedion-cookie-scanner',
 				'tdccScannerConfig',
 				array(
-					'ajaxUrl'         => admin_url( 'admin-ajax.php' ),
-					'nonce'           => wp_create_nonce( 'tuedion_scanner_action' ),
-					'configuredKeys'  => $configured_targets,
-					'availableTypes'  => $available_types,
-					'resolvedTargets' => $resolved_targets,
-					'strings'         => array(
+					'ajaxUrl'        => admin_url( 'admin-ajax.php' ),
+					'nonce'          => wp_create_nonce( 'tuedion_scanner_action' ),
+					'configuredKeys' => $configured_targets,
+					'availableTypes' => $available_types,
+					'strings'        => array(
 						'scanningPages'     => esc_html__( 'Scanning pages...', 'tuedion-cookie' ),
 						'analyzingResults'  => esc_html__( 'Analyzing results...', 'tuedion-cookie' ),
 						'scanComplete'      => esc_html__( 'Scan complete! Updating preferences...', 'tuedion-cookie' ),
 						'timeoutError'      => esc_html__( 'Scan timed out. Please try again.', 'tuedion-cookie' ),
+						/* translators: %d: Number of pages */
+						'pagesSkipped'      => esc_html__( '%d page(s) did not answer and were skipped.', 'tuedion-cookie' ),
 						'networkError'      => esc_html__( 'Network error during scan processing.', 'tuedion-cookie' ),
 						'genericError'      => esc_html__( 'Error occurred during scan.', 'tuedion-cookie' ),
 						'noTargetsSelected' => esc_html__( 'Please select at least one page or post type to scan.', 'tuedion-cookie' ),

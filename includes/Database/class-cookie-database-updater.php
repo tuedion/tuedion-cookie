@@ -18,8 +18,22 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Cookie_Database_Updater {
 
+	/**
+	 * Date of the pinned dataset version.
+	 */
+	public const REMOTE_DATA_VERSION = '2026-12-11';
+
+	/**
+	 * The dataset at one fixed commit. A later change in the repository does not reach the site.
+	 * Change the version, the address and the checksum together.
+	 */
 	// phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Remote open-source cookie definition dataset endpoint, not an offloaded script or style.
-	public const REMOTE_DATA_URL = 'https://raw.githubusercontent.com/jkwakman/Open-Cookie-Database/master/open-cookie-database.json';
+	public const REMOTE_DATA_URL = 'https://raw.githubusercontent.com/jkwakman/Open-Cookie-Database/3a5d178025e9bb1fa357a3042bf7c60a8b21f6fc/open-cookie-database.json';
+
+	/**
+	 * SHA-256 checksum of the file at REMOTE_DATA_URL.
+	 */
+	public const REMOTE_DATA_SHA256 = '6d75458b803e2de9d4aa35466c9fa1f688301023395e989411c4b1c6da4392f2';
 
 	/**
 	 * Register the AJAX action that updates the cookie database.
@@ -66,7 +80,7 @@ final class Cookie_Database_Updater {
 			array(
 				'timeout'             => 20,
 				'redirection'         => 3,
-				// Read at most 5 MB. A cut answer is not valid JSON and is rejected below.
+				// Read at most 5 MB. The checksum below rejects a cut answer.
 				'limit_response_size' => 5 * MB_IN_BYTES,
 				'sslverify'           => (bool) apply_filters( 'tuedion_cookie_scanner_sslverify', true ),
 				'user-agent'          => 'TuedionCookie/' . TUEDION_COOKIE_VERSION,
@@ -98,6 +112,13 @@ final class Cookie_Database_Updater {
 			return array(
 				'success' => false,
 				'message' => __( 'Remote response was empty.', 'tuedion-cookie' ),
+			);
+		}
+
+		if ( ! hash_equals( self::REMOTE_DATA_SHA256, hash( 'sha256', $body ) ) ) {
+			return array(
+				'success' => false,
+				'message' => __( 'The downloaded file does not match the expected checksum. The cookie definitions were not changed.', 'tuedion-cookie' ),
 			);
 		}
 
@@ -271,25 +292,22 @@ final class Cookie_Database_Updater {
 			);
 		}
 
-		$written = $filesystem->put_contents( $target_file, $encoded_json, FS_CHMOD_FILE );
-
-		if ( ! $written ) {
+		if ( ! self::replace_file( $filesystem, $target_file, $encoded_json ) ) {
 			return array(
 				'success' => false,
 				'message' => __( 'Failed to write cookie definitions file to disk. Check directory permissions.', 'tuedion-cookie' ),
 			);
 		}
 
-		$new_version = current_time( 'Y-m-d' );
-		$meta        = array(
+		$meta = array(
 			'source'        => 'Open Cookie Database (GitHub)',
-			'version'       => $new_version,
+			'version'       => self::REMOTE_DATA_VERSION,
 			'updated_at'    => gmdate( 'c' ),
 			'license'       => 'Apache-2.0',
 			'records_count' => count( $valid_items ),
 		);
 
-		$filesystem->put_contents( $meta_file, (string) wp_json_encode( $meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ), FS_CHMOD_FILE );
+		self::replace_file( $filesystem, $meta_file, (string) wp_json_encode( $meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
 
 		Cookie_Database::clear_cache();
 
@@ -299,11 +317,28 @@ final class Cookie_Database_Updater {
 				/* translators: 1: Count of records, 2: Version */
 				__( 'Cookie definitions updated successfully. %1$d cookie patterns loaded (%2$s).', 'tuedion-cookie' ),
 				count( $valid_items ),
-				$new_version
+				self::REMOTE_DATA_VERSION
 			),
 			'records_count' => count( $valid_items ),
-			'version'       => $new_version,
+			'version'       => self::REMOTE_DATA_VERSION,
 		);
+	}
+
+	/**
+	 * Write a file in two steps: first a temporary file next to it, then a rename. A request at the same
+	 * time reads the old file or the new file, never a part of it.
+	 *
+	 * @param \WP_Filesystem_Base $filesystem WordPress filesystem object.
+	 * @param string              $file       File path.
+	 * @param string              $content    New content.
+	 */
+	private static function replace_file( \WP_Filesystem_Base $filesystem, string $file, string $content ): bool {
+		$temporary_file = $file . '.' . wp_generate_password( 12, false ) . '.tmp';
+		if ( $filesystem->put_contents( $temporary_file, $content, FS_CHMOD_FILE ) && $filesystem->move( $temporary_file, $file, true ) ) {
+			return true;
+		}
+		$filesystem->delete( $temporary_file );
+		return false;
 	}
 
 	/**

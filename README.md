@@ -277,6 +277,12 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 * **Fix:** After a withdrawal, the page reload waits up to one second for the log record. Before this version the reload after 0.2 seconds could cancel it.
 * **Fix:** The CSV export reads the log in batches and has no limit of 50,000 records.
 * **Fix:** After an update, only one request runs the database migration. Before this version, requests that arrived at the same time could run it together.
+* **Security:** The cookie scanner opens pages as a visitor who is not logged in. Scanned pages now run separately from the admin screen.
+* **Security:** Scanner requests from the server stay on your own site also after a redirect, and have time and page limits.
+* **Security:** "Update Cookie DB" downloads one fixed version of the Open Cookie Database and checks its SHA-256 checksum. The file is replaced in one step, so a broken download cannot damage it.
+* **Fix:** A page that does not answer no longer stops the whole scan. The scanner skips it and shows the number of skipped pages.
+* **Fix:** A scan error shows a general message. The details go to the debug log.
+* **Fix:** The link in the scheduled scan e-mail opens the Categories & Services screen. Before this version it led to a page that does not exist.
 * **Privacy:** Deactivating the plugin deletes log records that are past their retention time. The uninstall setting now says that the log table stays when the cleanup option is off.
 * **Privacy:** The Google Consent Mode default signals ("denied") now come before the first script of the page. Before this version, a Google tag that the theme printed above wp_head() could run before them. Pages that WordPress sends without its output buffer are not covered; Diagnostics then shows a warning.
 * **New:** Setting "Google Tag Manager Container": block the inline Google Tag Manager snippet until the visitor gives consent. The default is off, as before: the container loads and its tags read the consent signals.
