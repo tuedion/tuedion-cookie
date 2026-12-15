@@ -156,6 +156,7 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 * Fix: The request limit of the log counts in fixed windows of one minute. Before this version, constant traffic from one address could keep the limit closed for longer than a minute.
 * Fix: After a withdrawal, the page reload waits up to one second for the log record. Before this version the reload after 0.2 seconds could cancel it.
 * Fix: The CSV export reads the log in batches and has no limit of 50,000 records.
+* Fix: After an update, only one request runs the database migration. Before this version, requests that arrived at the same time could run it together.
 * Privacy: Deactivating the plugin deletes log records that are past their retention time. The uninstall setting now says that the log table stays when the cleanup option is off.
 * Privacy: The Google Consent Mode default signals ("denied") now come before the first script of the page. Before this version, a Google tag that the theme printed above wp_head() could run before them. Pages that WordPress sends without its output buffer are not covered; Diagnostics then shows a warning.
 * New: Setting "Google Tag Manager Container": block the inline Google Tag Manager snippet until the visitor gives consent. The default is off, as before: the container loads and its tags read the consent signals.

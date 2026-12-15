@@ -44,14 +44,31 @@ final class Migration_Runner {
 
 	/**
 	 * Check current installed version against code schema version and migrate if needed.
+	 *
+	 * After an update, the first requests of a busy site arrive at the same time. The settings lock lets
+	 * one of them migrate. The others wait for it and then find the new version.
 	 */
 	public static function check_and_migrate(): void {
-		$installed_version = get_option( Schema::SCHEMA_VERSION_OPTION, '0.0.0' );
+		if ( ! self::needs_migration() || ! Repository::lock_settings() ) {
+			return;
+		}
 
-		if ( version_compare( (string) $installed_version, TUEDION_COOKIE_SCHEMA_VERSION, '<' ) ) {
-			self::run_migrations( (string) $installed_version );
+		// The version that this request read can be older than the one in the database.
+		wp_cache_delete( Schema::SCHEMA_VERSION_OPTION, 'options' );
+		if ( self::needs_migration() ) {
+			self::run_migrations( (string) get_option( Schema::SCHEMA_VERSION_OPTION, '0.0.0' ) );
 			update_option( Schema::SCHEMA_VERSION_OPTION, TUEDION_COOKIE_SCHEMA_VERSION );
 		}
+
+		Repository::unlock_settings();
+	}
+
+	/**
+	 * Check whether the stored schema version is older than the code.
+	 */
+	private static function needs_migration(): bool {
+		$installed_version = (string) get_option( Schema::SCHEMA_VERSION_OPTION, '0.0.0' );
+		return version_compare( $installed_version, TUEDION_COOKIE_SCHEMA_VERSION, '<' );
 	}
 
 	/**
