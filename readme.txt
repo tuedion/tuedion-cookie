@@ -176,6 +176,7 @@ The full list of changes of every version: https://github.com/tuedion/tuedion-co
 * Behavior change: A script with data-category but without type="text/plain" waits for consent when the category is optional.
 * Behavior change: The dataLayer event tuedion_consent_update is sent once for each consent state.
 * Fix: Scripts that depend on each other start in the right order after the first consent.
+* Fix: No empty space above the placeholder of a video block. Its text and buttons fit on phones.
 * Fix: reCAPTCHA, Google Pay and Google sign-in are no longer blocked as "Google Maps". OpenStreetMap, Spotify, SoundCloud and YouTube playlists open after consent.
 * Fix: The browser sends a log record again when the server is busy. The CSV export has no limit of 50,000 records.
 * Fix: A page that does not answer no longer stops the scan. Saving works after a deletion on the same screen.
