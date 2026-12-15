@@ -21,7 +21,7 @@ Tuedion Cookie gives site owners and enterprise administrators complete control 
 * **Granular Category & Service Controls:** Out-of-the-box support for Strictly Necessary, Functionality, Analytics, and Marketing categories, plus individual service toggles.
 * **Interactive Live Preview Sandbox:** Real-time split-screen preview in the admin with desktop, tablet, and mobile viewport simulation.
 * **Persistent Privacy Trigger (built to WCAG 2.2 AA criteria):** Reversible consent made accessible via a floating trigger button with customizable positions, offsets, and mobile collision avoidance.
-* **Script & Iframe Enforcement:** Native deny-before-consent script blocking (`type="text/plain"` and `data-category`) and accessible placeholder cards for YouTube, Vimeo, Google Maps, and OpenStreetMap iframes.
+* **Script & Iframe Enforcement:** Native deny-before-consent script blocking (`type="text/plain"` and `data-category`) and accessible placeholder cards for YouTube, Vimeo, Google Maps, OpenStreetMap, Spotify, and SoundCloud iframes.
 * **Google Consent Mode v2 First-Class Support:** Early `<head>` default state injection (priority 0) with automatic gtag updates and GTM custom event (`tuedion_consent_update`). Includes Site Kit duplicate detector.
 * **Internationalization & RTL Support:** Built-in translations for 9 languages (English, Turkish, German, French, Spanish, Italian, Dutch, Arabic, Russian) with automatic document language detection, long-word hyphenation, and true RTL mirroring.
 * **Consent Records for Audits (GDPR Art. 7(1)):** Minimal, privacy-first consent logging with zero DB writes when disabled, strict IP anonymization (`wp_privacy_anonymize_ip()`), non-reversible User Agent hashing, automated retention cleanup, and CSV export.
@@ -100,7 +100,11 @@ A scan from the Categories screen opens the pages in a hidden frame of your brow
 
 = Services this plugin recognizes and blocks =
 
-The plugin contains a local catalogue of known third-party services: domain names, script patterns and cookie names. It uses this catalogue only to recognize these services on your site and to block them until the visitor gives consent. The plugin does not load these services, does not contact them and sends them no data. A service loads only if you added it to your site, and only after the visitor accepts the matching cookie category. The full catalogue is visible in the admin under Categories & Services. Examples:
+The plugin contains a local catalogue of known third-party services: domain names, script patterns and cookie names. It uses this catalogue only to recognize these services on your site and to block them until the visitor gives consent. The plugin does not load these services, does not contact them and sends them no data. A service loads only if you added it to your site, and only after the visitor accepts the matching cookie category. The full catalogue is visible in the admin under Categories & Services.
+
+Not blocked by default, because a map or form of the site would not work without its script: the Google Maps JavaScript API (maps.googleapis.com) and HubSpot forms (hsforms.net). To block such a script, add a service with this domain, or use the filter tuedion_cookie_script_category. A service that is not in the catalogue is blocked only when you add its domain.
+
+Examples:
 
 * **Intercom Messenger** (Intercom, Inc.; widget.intercom.io), category: functionality.
   - Terms of Service: https://www.intercom.com/legal
@@ -159,6 +163,9 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 * Fix: The request limit of the log counts in fixed windows of one minute. Before this version, constant traffic from one address could keep the limit closed for longer than a minute.
 * Fix: After a withdrawal, the page reload waits up to one second for the log record. Before this version the reload after 0.2 seconds could cancel it.
 * Fix: The CSV export reads the log in batches and has no limit of 50,000 records.
+* Fix: When the server cannot take a log record, the browser sends it again later, up to five times. An unlock of single embeds is no longer recorded as "Accept all".
+* New: The WordPress dashboard shows a notice when the consent log is nearly full, full, or at its request limit. A site that already has more records than the limit gets a higher limit and keeps logging.
+* New: Diagnostics warns when the site is behind a proxy and the consent log sees only the address of the proxy.
 * Fix: After an update, only one request runs the database migration. Before this version, requests that arrived at the same time could run it together.
 * Security: The cookie scanner opens pages as a visitor who is not logged in. Scanned pages now run separately from the admin screen.
 * Security: Scanner requests from the server stay on your own site also after a redirect, and have time and page limits.
@@ -174,9 +181,20 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 * Privacy: A video placeholder keeps only known YouTube and Vimeo player parameters. Others, for example the share ID "si", are removed.
 * Privacy: The cookie table lists the cookies of the placeholders: im_youtube, im_vimeo and im_google-maps. Such a cookie alone no longer opens an embed.
 * Fix: A playing video no longer loads twice or stops when another embed is added to the page. Private Vimeo videos that a script adds keep their access parameter.
+* Privacy: The plugin recognizes more tracking scripts: AdSense, Google Ads conversion, Google Publisher Tag, HubSpot, Tawk.to, self-hosted Matomo, and the inline code of LinkedIn, Microsoft Ads, X, Yandex Metrica, Criteo, Crisp and Intercom.
+* Fix: Google services other than Maps are no longer blocked as "Google Maps": reCAPTCHA, Google Pay, Google sign-in, Programmable Search and Translate.
+* New: A service that you add yourself can have domains. The plugin then blocks the scripts and iframes from these domains. The service list shows what is blocked.
+* Fix: The placeholders of OpenStreetMap, Spotify and SoundCloud open after consent. YouTube playlists, live streams and clips, Vimeo showcases and events, and maps.google.com addresses without a path work too. A youtube-nocookie.com video stays on that domain.
+* Behavior change: A script with data-category but without type="text/plain" now waits for consent when the category exists on your site and is optional.
+* Developers: Recipes from Custom_Recipe_Manager::register_recipe() and the filter tuedion_cookie_recipes now take effect, also for iframes. The filters tuedion_cookie_iframe_category and tuedion_cookie_cache_exclusions had no effect and are removed from the documentation.
 * Fix: Script_Enforcer::wrap_inline_script() also handles "</SCRIPT>" and "<script" in the code.
 * Security: Every change of the settings is checked and saved in one place. Two changes at the same time no longer overwrite each other, and settings that are not valid are not saved.
 * Privacy: A service whose category does not exist goes to Marketing, or to another optional category. Before this version it could go to "Strictly Necessary", which needs no consent.
+* Privacy: An unknown cookie from the scanner is listed for review. Visitors see it in the cookie table after you have added it to a service. Before this version the table showed it as strictly necessary.
+* New: "Save Draft" on a live site asks first, because visitors then see no banner and nothing is blocked. The Enter key no longer saves a live site as draft.
+* New: Diagnostics lists tracking services that are in a category without consent.
+* Fix: After you delete a category or service, the next form on the same screen is saved correctly.
+* Fix: An entry that you remove from the Google service lists, the scan targets or the languages no longer comes back from the defaults.
 * Fix: A service in your own category, for example "performance" or "ads", stays in this category.
 * Security: The translation import has limits: 1 MB, 50 languages and 50 sections per language. Entries with an invalid language code or value are skipped.
 * Security: The Categories & Services screen shows stored scan lines as plain text.
