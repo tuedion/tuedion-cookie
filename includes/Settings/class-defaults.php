@@ -113,6 +113,7 @@ final class Defaults {
 				'wait_for_update'    => 500,
 				'ads_data_redaction' => true,
 				'url_passthrough'    => false,
+				'block_gtm'          => false, // Default OFF: the inline container loads and its tags read the signals.
 				'mapping'            => array(
 					'ad_storage'              => 'marketing',
 					'ad_user_data'            => 'marketing',

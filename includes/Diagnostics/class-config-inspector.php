@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Tuedion\CookieConsent\Diagnostics;
 
+use Tuedion\CookieConsent\Integrations\Google\Consent_Mode_V2;
+use Tuedion\CookieConsent\Integrations\Google\Gcm_Mapping;
 use Tuedion\CookieConsent\Settings\Compiler;
 use Tuedion\CookieConsent\Settings\Repository;
 
@@ -61,6 +63,18 @@ final class Config_Inspector {
 		foreach ( $categories as $cat_id => $cat_config ) {
 			if ( ! empty( $cat_config['autoClear']['cookies'] ) ) {
 				$auto_clear_count += count( $cat_config['autoClear']['cookies'] );
+			}
+		}
+
+		// 4. Google signals that need consent but are granted to every visitor.
+		if ( Consent_Mode_V2::is_enabled() ) {
+			$ungated_signals = Gcm_Mapping::get_signals_without_consent();
+			if ( array() !== $ungated_signals ) {
+				$issues[] = sprintf(
+					/* translators: %s: Comma-separated list of Google Consent Mode signals */
+					__( 'These Google Consent Mode signals are mapped to the "necessary" category and are granted before consent: %s. Map them to a category that the visitor can refuse.', 'tuedion-cookie' ),
+					implode( ', ', $ungated_signals )
+				);
 			}
 		}
 

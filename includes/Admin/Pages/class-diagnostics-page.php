@@ -15,6 +15,7 @@ use Tuedion\CookieConsent\Diagnostics\Script_Inventory;
 use Tuedion\CookieConsent\Diagnostics\Cache_Inspector;
 use Tuedion\CookieConsent\Diagnostics\Consent_State_Inspector;
 use Tuedion\CookieConsent\Diagnostics\Support_Report_Exporter;
+use Tuedion\CookieConsent\Integrations\Google\Consent_Mode_V2;
 use Tuedion\CookieConsent\Integrations\Google\Gcm_Mapping;
 use Tuedion\CookieConsent\Integrations\Google\Site_Kit_Detector;
 use Tuedion\CookieConsent\Integrations\Recipe_Registry;
@@ -319,6 +320,19 @@ final class Diagnostics_Page {
 						</div>
 					<?php endif; ?>
 
+					<?php $unbuffered_page = Consent_Mode_V2::get_unbuffered_page(); ?>
+					<?php if ( '' !== $unbuffered_page ) : ?>
+						<div class="notice notice-warning tdcc-notice" style="margin: 1rem 0;">
+							<p>
+								<strong><?php echo esc_html__( 'Default signals can come too late:', 'tuedion-cookie' ); ?></strong>
+								<?php
+								/* translators: %s: URL path of a page, for example /shop/ */
+								echo esc_html( sprintf( __( 'In the last 24 hours the page %s was sent without the WordPress output buffer. On such a page the plugin cannot move the default signals before a Google tag that the theme prints above wp_head(). Load Google tags through wp_head on this page, or check which plugin turns the buffer off.', 'tuedion-cookie' ), $unbuffered_page ) );
+								?>
+							</p>
+						</div>
+					<?php endif; ?>
+
 					<?php
 					$gcm_mapping       = Gcm_Mapping::get_active_mapping();
 					$gcm_service_lists = array(
@@ -382,7 +396,7 @@ final class Diagnostics_Page {
 					<div style="margin-top:1.5rem;">
 						<h4><?php echo esc_html__( 'Timing & Ingestion Rule:', 'tuedion-cookie' ); ?></h4>
 						<p class="description">
-							<?php echo esc_html__( 'Tuedion Cookie prints the GCM v2 default signals at wp_head priority 0. Google tags (gtag.js / GTM) that WordPress prints after this point read the default "denied" state before they send data. Tags hard-coded above wp_head in a theme template load earlier and are not covered.', 'tuedion-cookie' ); ?>
+							<?php echo esc_html__( 'Tuedion Cookie places the GCM v2 default signals before the first script of the page. Google tags (gtag.js / GTM) read the default "denied" state before they send data, also when a theme prints them above wp_head().', 'tuedion-cookie' ); ?>
 						</p>
 					</div>
 				</div>

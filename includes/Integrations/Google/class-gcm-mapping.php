@@ -198,4 +198,24 @@ final class Gcm_Mapping {
 		 */
 		return (array) apply_filters( 'tuedion_cookie_gcm_mapping', $mapping );
 	}
+
+	/**
+	 * Get the signals that are granted before consent because they are mapped to the "necessary" category.
+	 *
+	 * The signal security_storage belongs there. functionality_storage can belong there too, for example
+	 * for a language choice. The other signals need consent.
+	 *
+	 * @param array<string, mixed>|null $gcm_settings Custom GCM settings or null to fetch from repository.
+	 * @return list<string> Signal names.
+	 */
+	public static function get_signals_without_consent( ?array $gcm_settings = null ): array {
+		$exempt  = array( self::SIGNAL_SECURITY_STORAGE, self::SIGNAL_FUNCTIONALITY_STORAGE );
+		$signals = array();
+		foreach ( self::get_active_mapping( $gcm_settings ) as $signal => $category ) {
+			if ( 'necessary' === $category && ! in_array( $signal, $exempt, true ) ) {
+				$signals[] = (string) $signal;
+			}
+		}
+		return $signals;
+	}
 }

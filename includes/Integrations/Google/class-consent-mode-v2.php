@@ -20,10 +20,29 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Google Consent Mode v2 Engine.
- * Responsible for early default state injection in <head> at priority 0 (timing guarantee)
- * and providing client configuration for dynamic consent updates.
+ * Prints the default state in wp_head at priority 0, moves it before the first script of the page
+ * and provides the client configuration for consent updates.
  */
 final class Consent_Mode_V2 {
+
+	private const DEFAULT_SCRIPT_ID = 'tuedion-cookie-gcm-default';
+
+	/**
+	 * Holds the last page that was sent without the core output buffer.
+	 */
+	private const UNBUFFERED_TRANSIENT = 'tdcc_gcm_unbuffered_page';
+
+	/**
+	 * Elements whose content is text, not markup.
+	 */
+	private const RAW_TEXT_ELEMENTS = array( 'script', 'style', 'title', 'textarea', 'noscript' );
+
+	/**
+	 * Whether the current page passed through the core output buffer.
+	 *
+	 * @var bool
+	 */
+	private static bool $is_page_filtered = false;
 
 	/**
 	 * Print the Google Consent Mode default state early in wp_head.
@@ -31,6 +50,110 @@ final class Consent_Mode_V2 {
 	public static function register(): void {
 		// Inject early default state at the earliest possible hook.
 		add_action( 'wp_head', array( self::class, 'render_early_default_state' ), 0 );
+		// A theme can print a Google tag above wp_head(). Runs after the script and iframe blockers (99).
+		add_filter( 'wp_template_enhancement_output_buffer', array( self::class, 'filter_buffered_html' ), 100 );
+	}
+
+	/**
+	 * Move the default state block before the first script of the page.
+	 *
+	 * @param string $html Full page HTML from the core output buffer.
+	 */
+	public static function filter_buffered_html( string $html ): string {
+		self::$is_page_filtered = true;
+		return self::move_default_state_first( $html );
+	}
+
+	/**
+	 * Move the default state block before the first script element, so that no Google tag runs before it.
+	 *
+	 * The block stays behind the meta elements at the start of the head: browsers look for the charset
+	 * only in the first 1024 bytes. The search ends at the end of the head. When the block is not there,
+	 * the HTML stays as it is.
+	 *
+	 * @param string $html Full page HTML.
+	 */
+	public static function move_default_state_first( string $html ): string {
+		$first_script = null;
+		$position     = 0;
+
+		while ( true ) {
+			$start = strpos( $html, '<', $position );
+			if ( false === $start ) {
+				return $html;
+			}
+
+			// Conditional comments of old themes can hold script elements that never run.
+			if ( '<!--' === substr( $html, $start, 4 ) ) {
+				$comment_end = strpos( $html, '-->', $start + 4 );
+				if ( false === $comment_end ) {
+					return $html;
+				}
+				$position = $comment_end + 3;
+				continue;
+			}
+
+			if ( 1 !== preg_match( '~\G<(/?)([a-z][a-z0-9:-]*+)((?:[^>"\']++|"[^"]*+"|\'[^\']*+\')*+)>~i', $html, $tag, 0, $start ) ) {
+				$position = $start + 1;
+				continue;
+			}
+
+			$name     = strtolower( $tag[2] );
+			$position = $start + strlen( $tag[0] );
+			if ( 'body' === $name || ( 'head' === $name && '/' === $tag[1] ) ) {
+				return $html;
+			}
+			if ( '/' === $tag[1] || ! in_array( $name, self::RAW_TEXT_ELEMENTS, true ) ) {
+				continue;
+			}
+
+			$close = stripos( $html, '</' . $name, $position );
+			$end   = false === $close ? false : strpos( $html, '>', $close );
+			if ( false === $end ) {
+				return $html;
+			}
+			$position = $end + 1;
+
+			if ( 'script' !== $name ) {
+				continue;
+			}
+			if ( ! str_contains( $tag[3], self::DEFAULT_SCRIPT_ID ) ) {
+				$first_script ??= $start;
+				continue;
+			}
+			if ( null === $first_script ) {
+				return $html;
+			}
+
+			return substr( $html, 0, $first_script )
+				. substr( $html, $start, $position - $start ) . "\n"
+				. substr( $html, $first_script, $start - $first_script )
+				. substr( $html, $position );
+		}
+	}
+
+	/**
+	 * Remember a page that was sent without the core output buffer. Diagnostics shows it, because on such
+	 * a page a Google tag above wp_head() still runs before the default state. One record per day.
+	 */
+	public static function record_unbuffered_page(): void {
+		if ( self::$is_page_filtered || false !== get_transient( self::UNBUFFERED_TRANSIENT ) ) {
+			return;
+		}
+
+		$request_uri = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+		$path        = (string) wp_parse_url( $request_uri, PHP_URL_PATH );
+		set_transient( self::UNBUFFERED_TRANSIENT, '' === $path ? '/' : substr( $path, 0, 200 ), DAY_IN_SECONDS );
+	}
+
+	/**
+	 * Get the path of a page that was sent without the core output buffer in the last day.
+	 *
+	 * @return string URL path, or an empty string when there is none.
+	 */
+	public static function get_unbuffered_page(): string {
+		$path = get_transient( self::UNBUFFERED_TRANSIENT );
+		return is_string( $path ) ? $path : '';
 	}
 
 	/**
@@ -130,7 +253,10 @@ final class Consent_Mode_V2 {
 		$inline_js .= "        var defs = scope.withEmbedServices(cfg.categoryServices || {});\n";
 		$inline_js .= "        var u = scope.gcmSignals(consent, cfg.mapping, defs, cfg.adServices, cfg.analyticsServices);\n";
 		$inline_js .= "        gtag('consent', 'update', u);\n";
-		$inline_js .= "        window.dataLayer.push({event: 'tuedion_consent_update', source_event: 'early_head_restore', tuedion_accepted_categories: scope.wholeCategories(consent, defs), tuedion_accepted_services: consent.services, consent_signals: u});\n";
+		$inline_js .= "        var event = scope.updateEvent(consent, 'early_head_restore', defs, u);\n";
+		$inline_js .= "        window.dataLayer.push(event);\n";
+		// google-consent-mode.js sends the event again only when the consent is different.
+		$inline_js .= "        cfg.lastEventKey = scope.eventKey(event);\n";
 		$inline_js .= "    } catch (e) {}\n";
 		$inline_js .= "})();\n";
 
@@ -142,12 +268,15 @@ final class Consent_Mode_V2 {
 		wp_print_inline_script_tag(
 			$inline_js,
 			array(
-				'id'                      => 'tuedion-cookie-gcm-default',
+				'id'                      => self::DEFAULT_SCRIPT_ID,
 				'data-cfasync'            => 'false',
 				'data-pagespeed-no-defer' => '',
 				'data-rocketignore'       => 'true',
 			)
 		);
+
+		// Core sends the buffer on shutdown at priority 1, so the result is known after that.
+		add_action( 'shutdown', array( self::class, 'record_unbuffered_page' ), 100 );
 	}
 
 	/**

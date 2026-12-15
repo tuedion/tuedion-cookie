@@ -409,11 +409,14 @@ final class Script_Enforcer {
 			return $html;
 		}
 
+		// The inline Google Tag Manager container is blocked only when the site owner selected that.
+		$block_gtm = ! empty( $settings['gcm']['block_gtm'] );
+
 		// A string scan, not one regular expression over the whole page: a PCRE limit on a large inline
 		// script would return null and send an empty page.
 		return self::map_script_blocks(
 			$html,
-			static function ( array $matches ): string {
+			static function ( array $matches ) use ( $block_gtm ): string {
 				$full_tag = $matches[0];
 				$attrs    = $matches[1];
 				$content  = $matches[2];
@@ -447,6 +450,9 @@ final class Script_Enforcer {
 					$recipe = Recipe_Registry::find_recipe_for_script( '', $content );
 					if ( null === $recipe ) {
 						$recipe = self::detect_inline_tracker_recipe( $content );
+					}
+					if ( null === $recipe && $block_gtm && stripos( $content, 'googletagmanager.com/gtm.js' ) !== false ) {
+						$recipe = Recipe_Registry::get( 'google-tag-manager' );
 					}
 				}
 

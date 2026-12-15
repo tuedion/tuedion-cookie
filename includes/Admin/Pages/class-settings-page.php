@@ -182,6 +182,7 @@ final class Settings_Page {
 			$settings['gcm']['wait_for_update']    = isset( $_POST['gcm_wait_for_update'] ) ? max( 100, min( 5000, absint( wp_unslash( $_POST['gcm_wait_for_update'] ) ) ) ) : 500;
 			$settings['gcm']['ads_data_redaction'] = ! empty( $_POST['gcm_ads_data_redaction'] );
 			$settings['gcm']['url_passthrough']    = ! empty( $_POST['gcm_url_passthrough'] );
+			$settings['gcm']['block_gtm']          = ! empty( $_POST['gcm_block_gtm'] );
 
 			if ( isset( $_POST['gcm_mapping'] ) && is_array( $_POST['gcm_mapping'] ) ) {
 				$submitted_mapping = array();
@@ -263,6 +264,7 @@ final class Settings_Page {
 		$wait_for_update    = (int) ( $gcm['wait_for_update'] ?? 500 );
 		$ads_data_redaction = ! empty( $gcm['ads_data_redaction'] );
 		$url_passthrough    = ! empty( $gcm['url_passthrough'] );
+		$block_gtm          = ! empty( $gcm['block_gtm'] );
 		$active_mapping     = Gcm_Mapping::get_active_mapping( $gcm );
 		$gcm_ad_services    = isset( $gcm['ad_services'] ) && is_array( $gcm['ad_services'] ) ? $gcm['ad_services'] : Gcm_Mapping::get_default_ad_services();
 		$gcm_analytics      = isset( $gcm['analytics_services'] ) && is_array( $gcm['analytics_services'] ) ? $gcm['analytics_services'] : Gcm_Mapping::get_default_analytics_services();
@@ -650,6 +652,18 @@ final class Settings_Page {
 									</label>
 								</td>
 							</tr>
+							<tr>
+								<th scope="row"><?php echo esc_html__( 'Google Tag Manager Container', 'tuedion-cookie' ); ?></th>
+								<td>
+									<label for="tdcc-block-gtm">
+										<input type="checkbox" name="gcm_block_gtm" id="tdcc-block-gtm" value="1" <?php checked( $block_gtm ); ?>>
+										<?php echo esc_html__( 'Block the inline Google Tag Manager snippet until the visitor gives consent.', 'tuedion-cookie' ); ?>
+									</label>
+									<p class="description">
+										<?php echo esc_html__( 'Off: the browser loads the container from Google before consent, and the tags in it read the consent signals. On: nothing in the container runs before the visitor accepts Google Tag Manager or its category. Check the rules that apply to your site. This needs script blocking to be on.', 'tuedion-cookie' ); ?>
+									</p>
+								</td>
+							</tr>
 						</tbody>
 					</table>
 
@@ -697,6 +711,16 @@ final class Settings_Page {
 							<?php endforeach; ?>
 						</tbody>
 					</table>
+
+					<?php $ungated_signals = Gcm_Mapping::get_signals_without_consent( $gcm ); ?>
+					<?php if ( array() !== $ungated_signals ) : ?>
+						<p class="description" style="color:#b91c1c;">
+							<?php
+							/* translators: %s: Comma-separated list of Google Consent Mode signals */
+							echo esc_html( sprintf( __( 'Granted before consent, because they are mapped to "necessary": %s. Map them to a category that the visitor can refuse.', 'tuedion-cookie' ), implode( ', ', $ungated_signals ) ) );
+							?>
+						</p>
+					<?php endif; ?>
 
 					<h3 style="margin-top: 1.5rem; margin-bottom: 0.5rem;"><?php echo esc_html__( 'Google Advertising Services', 'tuedion-cookie' ); ?></h3>
 					<p class="description">

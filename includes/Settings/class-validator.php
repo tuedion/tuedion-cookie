@@ -295,6 +295,7 @@ final class Validator {
 				'wait_for_update'    => max( 100, min( 5000, (int) ( $gcm['wait_for_update'] ?? 500 ) ) ),
 				'ads_data_redaction' => ! empty( $gcm['ads_data_redaction'] ),
 				'url_passthrough'    => ! empty( $gcm['url_passthrough'] ),
+				'block_gtm'          => ! empty( $gcm['block_gtm'] ),
 				'mapping'            => $valid_mapping,
 				'ad_services'        => isset( $gcm['ad_services'] ) && is_array( $gcm['ad_services'] )
 					? Gcm_Mapping::sanitize_service_ids( $gcm['ad_services'] )

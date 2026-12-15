@@ -53,20 +53,21 @@
 		// 1. Core gtag update
 		window.gtag('consent', 'update', updatePayload);
 
-		// 2. Push event for Google Tag Manager (GTM) custom triggers.
-		// tuedion_accepted_categories lists only the categories accepted as a
-		// whole; tuedion_accepted_services has the choice per service.
-		window.dataLayer = window.dataLayer || [];
-		window.dataLayer.push({
-			event: 'tuedion_consent_update',
-			source_event: sourceEvent,
-			tuedion_accepted_categories: scope.wholeCategories(
-				consent,
-				categoryServices
-			),
-			tuedion_accepted_services: consent ? consent.services : {},
-			consent_signals: updatePayload,
-		});
+		// 2. Push event for Google Tag Manager (GTM) custom triggers. The head
+		// script, this file and CookieConsent all report the same stored
+		// consent on one page view, so send the event only for a new state.
+		const event = scope.updateEvent(
+			consent,
+			sourceEvent,
+			categoryServices,
+			updatePayload
+		);
+		const eventKey = scope.eventKey(event);
+		if (gcmConfig.lastEventKey !== eventKey) {
+			gcmConfig.lastEventKey = eventKey;
+			window.dataLayer = window.dataLayer || [];
+			window.dataLayer.push(event);
+		}
 
 		if (isDebug) {
 			// eslint-disable-next-line no-console -- Debug mode only.

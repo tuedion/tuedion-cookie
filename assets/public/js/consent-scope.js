@@ -466,6 +466,58 @@
 		return result;
 	}
 
+	/**
+	 * Build the tuedion_consent_update event for Google Tag Manager.
+	 * tuedion_accepted_categories lists only the categories accepted as a
+	 * whole; tuedion_accepted_services has the choice per service.
+	 *
+	 * @param {Object}                 consent          Normalized consent record, or null.
+	 * @param {string}                 sourceEvent      Event that caused the update.
+	 * @param {Object}                 categoryServices Defined services per category.
+	 * @param {Object.<string,string>} signals          Result of gcmSignals().
+	 * @return {Object} dataLayer event.
+	 */
+	function updateEvent(consent, sourceEvent, categoryServices, signals) {
+		return {
+			event: 'tuedion_consent_update',
+			source_event: sourceEvent,
+			tuedion_accepted_categories: wholeCategories(
+				consent,
+				categoryServices
+			),
+			tuedion_accepted_services: consent ? consent.services : {},
+			consent_signals: signals,
+		};
+	}
+
+	/**
+	 * Text that is equal for two update events with the same consent state.
+	 * The source event and the order of the items do not count.
+	 *
+	 * @param {Object} event Result of updateEvent().
+	 * @return {string} Comparison key.
+	 */
+	function eventKey(event) {
+		const signals = event.consent_signals || {};
+		const services = event.tuedion_accepted_services || {};
+		return JSON.stringify([
+			Object.keys(signals)
+				.sort()
+				.map(function (signal) {
+					return [signal, signals[signal]];
+				}),
+			toList(event.tuedion_accepted_categories).slice().sort(),
+			Object.keys(services)
+				.filter(function (category) {
+					return toList(services[category]).length > 0;
+				})
+				.sort()
+				.map(function (category) {
+					return [category, services[category].slice().sort()];
+				}),
+		]);
+	}
+
 	root.tdccConsentScope = Object.freeze({
 		EMBED_SERVICES: EMBED_SERVICES.slice(),
 		AD_SIGNALS: AD_SIGNALS.slice(),
@@ -483,5 +535,7 @@
 		wholeCategories,
 		isSignalGranted,
 		gcmSignals,
+		updateEvent,
+		eventKey,
 	});
 })();
