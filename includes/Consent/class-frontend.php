@@ -15,6 +15,7 @@ use Tuedion\CookieConsent\Settings\Schema;
 use Tuedion\CookieConsent\Settings\Compiler;
 use Tuedion\CookieConsent\Settings\Theme_Manager;
 use Tuedion\CookieConsent\Settings\Defaults;
+use Tuedion\CookieConsent\Scanner\Audit_Request;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -31,7 +32,22 @@ final class Frontend {
 	public static function register(): void {
 		Profiler::init();
 		add_action( 'wp_enqueue_scripts', array( self::class, 'enqueue_assets' ) );
+		// Just before core starts the buffer (priority 1000).
+		add_action( 'wp_before_include_template', array( self::class, 'request_page_buffer' ), 999 );
 		Persistent_Trigger::register();
+	}
+
+	/**
+	 * Ask WordPress for the output buffer of this page. The script and iframe blockers need it.
+	 *
+	 * Other plugins can turn the buffer off. Elementor does this on every page, because WordPress also moves
+	 * block styles when it finds the buffer on. That decision is already made at this point, so it does not
+	 * change here. A later priority than 1000 can still turn the buffer off.
+	 */
+	public static function request_page_buffer(): void {
+		if ( self::should_load() || Audit_Request::is_active() ) {
+			add_filter( 'wp_should_output_buffer_template_for_enhancement', '__return_true', 1000 );
+		}
 	}
 
 	/**
@@ -300,6 +316,7 @@ final class Frontend {
 			'tuedion-cookie-placeholder-guard',
 			'tuedion-cookie-event-bridge',
 			'tuedion-cookie-bootstrap',
+			'tuedion-cookie-elementor-bridge',
 			'tuedion-cookie-persistent-trigger',
 			'tuedion-cookie-gcm',
 		);
