@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Tuedion\CookieConsent\Consent;
 
+use Tuedion\CookieConsent\Integrations\Adapters\Elementor_Adapter;
 use Tuedion\CookieConsent\Diagnostics\Profiler;
 use Tuedion\CookieConsent\Integrations\Recipe_Registry;
 use Tuedion\CookieConsent\Integrations\Service_Registry;
@@ -68,17 +69,8 @@ final class Iframe_Enforcer {
 		}
 
 		// Exclude Elementor visual editor & preview.
-		if ( class_exists( '\Elementor\Plugin' ) ) {
-			$elementor_editing = false;
-			try {
-				$elementor_editing = \Elementor\Plugin::$instance->editor->is_edit_mode() || \Elementor\Plugin::$instance->preview->is_preview_mode();
-			} catch ( \Throwable ) {
-				// Ignore if Elementor internal classes aren't available.
-				$elementor_editing = false;
-			}
-			if ( $elementor_editing ) {
-				return false;
-			}
+		if ( Elementor_Adapter::is_editor() ) {
+			return false;
 		}
 
 		$settings = Repository::get_settings();

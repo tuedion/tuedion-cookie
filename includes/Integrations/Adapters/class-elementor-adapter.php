@@ -54,6 +54,21 @@ final class Elementor_Adapter {
 	}
 
 	/**
+	 * Check whether this page is the Elementor editor or its preview.
+	 */
+	public static function is_editor(): bool {
+		if ( ! class_exists( '\Elementor\Plugin' ) ) {
+			return false;
+		}
+		try {
+			return \Elementor\Plugin::$instance->editor->is_edit_mode() || \Elementor\Plugin::$instance->preview->is_preview_mode();
+		} catch ( \Throwable ) {
+			// The Elementor classes are not ready.
+			return false;
+		}
+	}
+
+	/**
 	 * Intercept and rewrite iframe embeds inside Elementor widgets.
 	 *
 	 * @param string $content Widget HTML.
@@ -70,17 +85,8 @@ final class Elementor_Adapter {
 			return $content;
 		}
 
-		if ( class_exists( '\Elementor\Plugin' ) ) {
-			$elementor_editing = false;
-			try {
-				$elementor_editing = \Elementor\Plugin::$instance->editor->is_edit_mode() || \Elementor\Plugin::$instance->preview->is_preview_mode();
-			} catch ( \Throwable ) {
-				// Ignore if Elementor internal classes aren't ready.
-				$elementor_editing = false;
-			}
-			if ( $elementor_editing ) {
-				return $content;
-			}
+		if ( self::is_editor() ) {
+			return $content;
 		}
 
 		$settings = Repository::get_settings();
@@ -93,77 +99,22 @@ final class Elementor_Adapter {
 	}
 
 	/**
-	 * Enqueue client-side script bridge for Elementor Popups.
-	 * Uses vanilla JS to avoid jQuery dependency issues with WP Rocket Delay JS.
+	 * Enqueue the browser script for Elementor videos and popups. It runs after the bootstrap script.
 	 */
 	public static function enqueue_elementor_bridge(): void {
-		if ( ! self::is_active() || ! Frontend::should_load() ) {
+		if ( ! self::is_active() || ! Frontend::should_load() || self::is_editor() ) {
 			return;
 		}
 
-		// Elementor popup/show and video click bridge — waits for jQuery safely
-		// and intercepts video overlay clicks in capture phase before Elementor creates/plays YouTube.
-		$bridge_script = '
-        (function() {
-            // Consent is per service: a YouTube video needs the youtube service, a Vimeo video the vimeo service.
-            // Other providers need the whole marketing category.
-            function isVideoAllowed(widget) {
-                var api = window.TuedionCookie;
-                if (!api || typeof api.isServiceAccepted !== "function" || typeof api.isCategoryAllowed !== "function") {
-                    return false;
-                }
-                var type = "";
-                try {
-                    var settings = JSON.parse((widget && widget.getAttribute("data-settings")) || "{}");
-                    type = String(settings.video_type || "");
-                } catch (err) {
-                    type = "";
-                }
-                if (type === "youtube" || type === "vimeo") {
-                    return api.isServiceAccepted(type, "marketing");
-                }
-                return api.isCategoryAllowed("marketing");
-            }
-
-            function interceptElementorVideoClicks() {
-                document.addEventListener("click", function(e) {
-                    var target = e.target;
-                    if (!target) return;
-
-                    // Strictly match play button or overlay inside an Elementor video widget
-                    var videoOverlay = target.closest(".elementor-widget-video .elementor-custom-embed-play, .elementor-widget-video .elementor-custom-embed-image-overlay");
-                    if (videoOverlay && !isVideoAllowed(videoOverlay.closest(".elementor-widget-video"))) {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        if (window.CookieConsent && typeof window.CookieConsent.showPreferences === "function") {
-                            window.CookieConsent.showPreferences();
-                        } else if (window.TuedionCookie && typeof window.TuedionCookie.showPreferences === "function") {
-                            window.TuedionCookie.showPreferences();
-                        }
-                    }
-                }, true);
-            }
-
-            function bindElementorPopup() {
-                if (window.jQuery) {
-                    jQuery(document).on("elementor/popup/show", function () {
-                        if (window.TuedionCookie && typeof window.TuedionCookie.activateIframes === "function") {
-                            window.TuedionCookie.activateIframes();
-                        }
-                    });
-                }
-            }
-
-            interceptElementorVideoClicks();
-
-            if (window.jQuery) {
-                bindElementorPopup();
-            } else {
-                document.addEventListener("DOMContentLoaded", bindElementorPopup);
-                window.addEventListener("load", bindElementorPopup);
-            }
-        })();';
-
-		wp_add_inline_script( 'tuedion-cookie-bootstrap', $bridge_script );
+		wp_enqueue_script(
+			'tuedion-cookie-elementor-bridge',
+			TUEDION_COOKIE_URL . 'assets/public/js/elementor-bridge.js',
+			array( 'tuedion-cookie-bootstrap' ),
+			TUEDION_COOKIE_VERSION,
+			array(
+				'strategy'  => 'defer',
+				'in_footer' => false,
+			)
+		);
 	}
 }

@@ -41,6 +41,7 @@ final class Script_Enforcer {
 		'tuedion-cookie-placeholder-guard',
 		'tuedion-cookie-event-bridge',
 		'tuedion-cookie-bootstrap',
+		'tuedion-cookie-elementor-bridge',
 		'tuedion-cookie-persistent-trigger',
 		'tuedion-cookie-gcm',
 		'admin-bar',
