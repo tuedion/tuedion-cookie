@@ -406,6 +406,67 @@ for (const [label, file] of [
 		);
 	});
 
+	test(
+		label + ': createQueue() keeps the order when it is called again',
+		() => {
+			const { scope } = load(file);
+			const started = [];
+			const waiting = [];
+			const items = ['library', 'user', 'last'].map((el) => ({
+				el,
+				category: 'marketing',
+				done: false,
+			}));
+			const run = scope.createQueue(
+				items,
+				() => true,
+				(el, done) => {
+					started.push(el);
+					waiting.push(done);
+				}
+			);
+			// CookieConsent reports the first consent twice: onFirstConsent and onConsent.
+			run();
+			run();
+			assert.deepEqual(started, ['library']);
+			waiting.shift()();
+			assert.deepEqual(started, ['library', 'user']);
+			waiting.shift()();
+			waiting.shift()();
+			run();
+			assert.deepEqual(started, ['library', 'user', 'last']);
+		}
+	);
+
+	test(
+		label + ': createQueue() follows the consent and skips a broken item',
+		() => {
+			const { scope } = load(file);
+			const allowed = new Set(['analytics']);
+			const started = [];
+			const run = scope.createQueue(
+				[
+					{ el: 'ad', category: 'marketing', done: false },
+					{ el: 'broken', category: 'analytics', done: false },
+					{ el: 'stats', category: 'analytics', done: false },
+				],
+				(category) => allowed.has(category),
+				(el, done) => {
+					if (el === 'broken') {
+						throw new Error('broken');
+					}
+					started.push(el);
+					done();
+				}
+			);
+			run();
+			assert.deepEqual(started, ['stats']);
+			allowed.add('marketing');
+			run();
+			assert.deepEqual(started, ['stats', 'ad']);
+		}
+	);
+
 	test(label + ': withEmbedServices() does not change its input', () => {
 		const { scope } = load(file);
 		const input = { marketing: ['facebook-pixel'] };

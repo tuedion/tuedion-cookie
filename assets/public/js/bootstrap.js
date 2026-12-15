@@ -447,25 +447,12 @@
 		}
 	}
 
-	/**
-	 * Run the held scripts whose category is now allowed as a whole.
-	 */
-	function runHeldScripts() {
-		const ready = heldScripts.filter(function (item) {
-			return !item.done && isCategoryAllowed(item.category);
-		});
-		let index = 0;
-		function next() {
-			if (index >= ready.length) {
-				return;
-			}
-			const item = ready[index];
-			index++;
-			item.done = true;
-			activateHeldScript(item.el, next);
-		}
-		next();
-	}
+	// Runs the held scripts whose category is now allowed as a whole.
+	const runHeldScripts = scope.createQueue(
+		heldScripts,
+		isCategoryAllowed,
+		activateHeldScript
+	);
 
 	/**
 	 * Parse an URL into known embed service, data-id and player parameters. The

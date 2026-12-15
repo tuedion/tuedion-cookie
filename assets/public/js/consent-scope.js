@@ -553,6 +553,40 @@
 		]);
 	}
 
+	/**
+	 * Run held scripts one after another, in page order. A call during a run
+	 * starts no second run: a script could then start before the script that it
+	 * needs has loaded.
+	 *
+	 * @param {{el: HTMLScriptElement, category: string, done: boolean}[]} items     Held scripts.
+	 * @param {function(string): boolean}                                  isAllowed Whether the category may run now.
+	 * @param {function(HTMLScriptElement, function(): void): void}        start     Starts one script and calls back when it has loaded.
+	 * @return {function(): void} Runs all scripts that are allowed now.
+	 */
+	function createQueue(items, isAllowed, start) {
+		let running = false;
+		function next() {
+			const item = items.find(function (entry) {
+				return !entry.done && isAllowed(entry.category);
+			});
+			running = !!item;
+			if (!item) {
+				return;
+			}
+			item.done = true;
+			try {
+				start(item.el, next);
+			} catch {
+				next();
+			}
+		}
+		return function () {
+			if (!running) {
+				next();
+			}
+		};
+	}
+
 	root.tdccConsentScope = Object.freeze({
 		EMBED_SERVICES: EMBED_SERVICES.slice(),
 		AD_SIGNALS: AD_SIGNALS.slice(),
@@ -572,5 +606,6 @@
 		gcmSignals,
 		updateEvent,
 		eventKey,
+		createQueue,
 	});
 })();
