@@ -34,6 +34,12 @@
 		return;
 	}
 
+	// Post content can copy every class name and attribute of this plugin. So
+	// the elements that IframeManager built on this page are known by object
+	// (covers) or by a random value that the page HTML cannot contain (frames).
+	const ownCovers = new WeakSet();
+	const ownFrameToken = Math.random().toString(36).slice(2);
+
 	/**
 	 * 0. PostMessage Shield: Prevents DOMException flood from Elementor / YouTube API polling.
 	 * When an unconsented embed frame is blocked or about:blank, third-party scripts (Elementor, YT API)
@@ -394,6 +400,18 @@
 	}
 
 	/**
+	 * The query string of a URL, without "?" and without the fragment.
+	 *
+	 * @param {string} url URL.
+	 * @return {string} Query string, or an empty string.
+	 */
+	function queryOf(url) {
+		const query = url.split('#')[0];
+		const start = query.indexOf('?');
+		return start === -1 ? '' : query.slice(start + 1);
+	}
+
+	/**
 	 * Parse arbitrary URL into known embed service, ID, and extra query params.
 	 *
 	 * @param {string} url Embed URL.
@@ -412,16 +430,10 @@
 			/(?:youtube(?:-nocookie)?\.com\/(?:embed\/|watch\?v=|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i
 		);
 		if (ytMatch) {
-			const id = ytMatch[1];
-			let params = '';
-			const qIdx = u.indexOf('?');
-			if (qIdx !== -1) {
-				params = u.substring(qIdx + 1);
-			}
 			return {
 				service: 'youtube',
-				id,
-				params,
+				id: ytMatch[1],
+				params: queryOf(u),
 				originalSrc: u,
 			};
 		}
@@ -434,95 +446,87 @@
 			return {
 				service: 'vimeo',
 				id: vimeoMatch[1],
-				params: '',
+				// A private video needs its "h" parameter.
+				params: queryOf(u),
 				originalSrc: u,
 			};
 		}
 
-		// 3. Google Maps
-		if (
-			u.indexOf('google.com/maps') !== -1 ||
-			u.indexOf('maps.google.') !== -1 ||
-			/google\.[a-z.]+\/maps/i.test(u)
-		) {
-			return {
-				service: 'google-maps',
-				id: u,
-				params: '',
-				originalSrc: u,
-			};
+		// 3. Google Maps. The same host rule as in the placeholder. Without the
+		// guard file, every address that looks like a map counts.
+		if (/google\.[a-z.]+\/maps|maps\.google\./i.test(u)) {
+			const placeholderGuard = window.tdccPlaceholderGuard;
+			if (
+				!placeholderGuard ||
+				placeholderGuard.normalizeId(
+					'google-maps',
+					u,
+					window.location.href,
+					config.mapsDomains
+				) !== null
+			) {
+				return {
+					service: 'google-maps',
+					id: u,
+					params: '',
+					originalSrc: u,
+				};
+			}
 		}
 
 		return null;
 	}
 
 	/**
-	 * Extract original URL from iframe element attributes or parent Elementor widget metadata.
+	 * Whether IframeManager created the iframe on this page after consent.
 	 *
 	 * @param {HTMLIFrameElement} iframe Iframe element.
-	 * @return {string} The URL, or an empty string.
+	 * @return {boolean} True for such an iframe.
 	 */
-	function extractIframeUrl(iframe) {
-		if (!iframe) {
-			return '';
+	function isOwnFrame(iframe) {
+		return iframe.getAttribute('data-tdcc-consented') === ownFrameToken;
+	}
+
+	/**
+	 * Find the embed that an iframe loads. Lazy-load plugins use more than one
+	 * address attribute, so one known embed address is enough. An iframe without
+	 * any address takes the video of the Elementor widget around it.
+	 *
+	 * @param {HTMLIFrameElement} iframe Iframe element.
+	 * @return {Object|null} Result of parseEmbedSource(), or null.
+	 */
+	function findEmbed(iframe) {
+		let urls = [
+			'data-tdcc-blocked-src',
+			'data-original-src',
+			'data-lazy-src',
+			'data-src',
+			'src',
+		]
+			.map(function (name) {
+				return iframe.getAttribute(name);
+			})
+			.filter(function (url) {
+				return url && !/^\s*(?:about|data):/i.test(url);
+			});
+
+		const widget = iframe.closest('.elementor-widget-video');
+		if (widget && urls.length === 0) {
+			try {
+				const settings = JSON.parse(
+					widget.getAttribute('data-settings')
+				);
+				urls = [settings.youtube_url, settings.vimeo_url];
+			} catch {}
 		}
 
-		// 1. Explicit data attributes
-		const blockedSrc = iframe.getAttribute('data-tdcc-blocked-src');
-		if (blockedSrc) {
-			return blockedSrc;
-		}
-
-		const origSrc = iframe.getAttribute('data-original-src');
-		if (origSrc) {
-			return origSrc;
-		}
-
-		const lazySrc =
-			iframe.getAttribute('data-lazy-src') ||
-			iframe.getAttribute('data-src');
-		if (
-			lazySrc &&
-			lazySrc.indexOf('about:') === -1 &&
-			lazySrc.indexOf('data:') !== 0
-		) {
-			return lazySrc;
-		}
-
-		const src = iframe.getAttribute('src');
-		if (src && src.indexOf('about:') === -1 && src.indexOf('data:') !== 0) {
-			return src;
-		}
-
-		try {
-			if (
-				iframe.src &&
-				iframe.src.indexOf('about:') === -1 &&
-				iframe.src.indexOf('data:') !== 0
-			) {
-				return iframe.src;
-			}
-		} catch {}
-
-		// 2. Elementor widget container check
-		const elementorWidget =
-			iframe.closest && iframe.closest('.elementor-widget-video');
-		if (elementorWidget) {
-			const settingsAttr = elementorWidget.getAttribute('data-settings');
-			if (settingsAttr) {
-				try {
-					const s = JSON.parse(settingsAttr);
-					if (s && s.youtube_url) {
-						return s.youtube_url;
-					}
-					if (s && s.vimeo_url) {
-						return s.vimeo_url;
-					}
-				} catch {}
+		for (let i = 0; i < urls.length; i++) {
+			const embed = parseEmbedSource(urls[i]);
+			if (embed) {
+				return embed;
 			}
 		}
-
-		return '';
+		return null;
 	}
 
 	/**
@@ -532,27 +536,14 @@
 	 * @param {HTMLIFrameElement} iframe Iframe element.
 	 */
 	function transformIframeToDiv(iframe) {
-		if (!iframe || iframe.hasAttribute('data-tdcc-processed')) {
-			return null;
-		}
-		if (
-			iframe.getAttribute('data-tdcc-consented') === '1' ||
-			(iframe.closest && iframe.closest('div[data-service], .cll'))
-		) {
+		if (!iframe || !iframe.parentNode || isOwnFrame(iframe)) {
 			return null;
 		}
 
-		const rawSrc = extractIframeUrl(iframe);
-		const parsed = parseEmbedSource(rawSrc);
-		if (!parsed) {
+		const parsed = findEmbed(iframe);
+		if (!parsed || hasMarketingConsent(parsed.service)) {
 			return null;
 		}
-
-		if (hasMarketingConsent(parsed.service)) {
-			return null;
-		}
-
-		iframe.setAttribute('data-tdcc-processed', '1');
 
 		// Immediately abort browser network request
 		try {
@@ -604,9 +595,7 @@
 			}
 		}
 
-		if (iframe.parentNode) {
-			iframe.parentNode.replaceChild(div, iframe);
-		}
+		iframe.parentNode.replaceChild(div, iframe);
 
 		return div;
 	}
@@ -621,50 +610,46 @@
 		}
 
 		const origSetAttribute = HTMLIFrameElement.prototype.setAttribute;
-		HTMLIFrameElement.prototype.setAttribute = function (name, val) {
-			if (
-				this.getAttribute('data-tdcc-consented') === '1' ||
-				this.hasAttribute('data-tdcc-consented')
-			) {
-				return origSetAttribute.call(this, name, val);
+
+		/**
+		 * Keep back the address of an embed without consent and replace the
+		 * iframe with a placeholder when it is in the page.
+		 *
+		 * @param {HTMLIFrameElement} iframe Iframe element.
+		 * @param {string}            value  New address.
+		 * @return {boolean} True when the address must not be set.
+		 */
+		function holdBack(iframe, value) {
+			if (isOwnFrame(iframe)) {
+				return false;
 			}
-			if (this.closest && this.closest('div[data-service], .cll')) {
-				return origSetAttribute.call(this, name, val);
+			const parsed = parseEmbedSource(value);
+			if (!parsed || hasMarketingConsent(parsed.service)) {
+				return false;
 			}
-			if (name === 'src' || name === 'data-lazy-src') {
-				const parsed = parseEmbedSource(val);
-				if (parsed && !hasMarketingConsent(parsed.service)) {
-					this.setAttribute('data-tdcc-blocked-src', val);
-					this.setAttribute('data-tdcc-service', parsed.service);
-					this.setAttribute('data-tdcc-id', parsed.id);
-					if (parsed.params) {
-						this.setAttribute('data-tdcc-params', parsed.params);
-					}
-					const self = this;
-					setTimeout(function () {
-						if (
-							self.getAttribute('data-tdcc-consented') === '1' ||
-							(self.closest &&
-								self.closest('div[data-service], .cll'))
-						) {
-							return;
-						}
-						if (self.parentNode) {
-							const div = transformIframeToDiv(self);
-							if (div && window.iframemanager) {
-								initIframeManager();
-							}
-						}
-					}, 0);
-					if (name === 'src') {
-						return origSetAttribute.call(
-							this,
-							'src',
-							'about:blank'
-						);
-					}
-					return;
+			origSetAttribute.call(iframe, 'data-tdcc-blocked-src', value);
+			setTimeout(function () {
+				if (
+					iframe.parentNode &&
+					transformIframeToDiv(iframe) &&
+					window.iframemanager
+				) {
+					initIframeManager();
 				}
+			}, 0);
+			return true;
+		}
+
+		HTMLIFrameElement.prototype.setAttribute = function (name, val) {
+			const attribute = String(name).toLowerCase();
+			if (
+				(attribute === 'src' || attribute === 'data-lazy-src') &&
+				holdBack(this, val)
+			) {
+				if (attribute === 'src') {
+					origSetAttribute.call(this, 'src', 'about:blank');
+				}
+				return;
 			}
 			return origSetAttribute.call(this, name, val);
 		};
@@ -676,49 +661,10 @@
 		if (srcDesc && srcDesc.set) {
 			Object.defineProperty(HTMLIFrameElement.prototype, 'src', {
 				set(val) {
-					if (
-						this.getAttribute('data-tdcc-consented') === '1' ||
-						this.hasAttribute('data-tdcc-consented')
-					) {
-						return srcDesc.set.call(this, val);
-					}
-					if (
-						this.closest &&
-						this.closest('div[data-service], .cll')
-					) {
-						return srcDesc.set.call(this, val);
-					}
-					const parsed = parseEmbedSource(val);
-					if (parsed && !hasMarketingConsent(parsed.service)) {
-						this.setAttribute('data-tdcc-blocked-src', val);
-						this.setAttribute('data-tdcc-service', parsed.service);
-						this.setAttribute('data-tdcc-id', parsed.id);
-						if (parsed.params) {
-							this.setAttribute(
-								'data-tdcc-params',
-								parsed.params
-							);
-						}
-						const self = this;
-						setTimeout(function () {
-							if (
-								self.getAttribute('data-tdcc-consented') ===
-									'1' ||
-								(self.closest &&
-									self.closest('div[data-service], .cll'))
-							) {
-								return;
-							}
-							if (self.parentNode) {
-								const div = transformIframeToDiv(self);
-								if (div && window.iframemanager) {
-									initIframeManager();
-								}
-							}
-						}, 0);
-						return srcDesc.set.call(this, 'about:blank');
-					}
-					return srcDesc.set.call(this, val);
+					srcDesc.set.call(
+						this,
+						holdBack(this, val) ? 'about:blank' : val
+					);
 				},
 				get() {
 					return (
@@ -789,18 +735,142 @@
 		// Per service only. CookieConsent marks marketing as accepted when one
 		// embed service is accepted; that must not load the other embeds.
 		const knownServices = scope.EMBED_SERVICES;
+		let closed = false;
 		for (let s = 0; s < knownServices.length; s++) {
 			const svc = knownServices[s];
 			if (isServiceAccepted(svc, 'marketing')) {
 				window.tdccIframeManager.acceptService(svc);
 			} else {
 				window.tdccIframeManager.rejectService(svc);
+				closed = closeKeptEmbeds(svc) || closed;
 			}
+		}
+		if (closed) {
+			initIframeManager();
 		}
 	}
 
 	// Alias for backward compatibility
 	const activateConsentedIframes = syncIframes;
+
+	/** State classes that IframeManager sets on a placeholder. */
+	const STATE_CLASSES = ['c-h-n', 'c-h-b', 'show-ph'];
+
+	/**
+	 * Placeholders with a loaded embed from an earlier IframeManager run. The
+	 * current run does not know them.
+	 */
+	let keptEmbeds = [];
+
+	/**
+	 * All embed placeholders of the page.
+	 *
+	 * @return {HTMLElement[]} Placeholder elements.
+	 */
+	function findPlaceholders() {
+		const selector = scope.EMBED_SERVICES.map(function (service) {
+			return 'div[data-service="' + service + '"]';
+		}).join(',');
+		return Array.from(document.querySelectorAll(selector));
+	}
+
+	/**
+	 * The cover (notice, buttons and iframe) that IframeManager built in the
+	 * placeholder, or null.
+	 *
+	 * @param {HTMLElement} placeholder Placeholder element.
+	 * @return {HTMLElement|null} Cover element, or null.
+	 */
+	function ownCoverOf(placeholder) {
+		const cover = Array.from(placeholder.children).find(function (child) {
+			return ownCovers.has(child);
+		});
+		return cover || null;
+	}
+
+	/**
+	 * Remove the cover and the state of a placeholder. The next IframeManager
+	 * run builds them again.
+	 *
+	 * @param {HTMLElement} placeholder Placeholder element.
+	 */
+	function clearPlaceholder(placeholder) {
+		const cover = ownCoverOf(placeholder);
+		if (cover) {
+			cover.remove();
+		}
+		placeholder.classList.remove.apply(
+			placeholder.classList,
+			STATE_CLASSES
+		);
+	}
+
+	/**
+	 * Run IframeManager on the placeholders of the page.
+	 * - A placeholder with a loaded embed is left out, so a playing video does
+	 *   not start again or load twice.
+	 * - A ".cll" element that IframeManager did not build comes from the page
+	 *   content, for example with a copy of the consent button. It is removed.
+	 *
+	 * @param {Object} im      IframeManager.
+	 * @param {Object} options Options for run().
+	 */
+	function runIframeManager(im, options) {
+		const placeholders = findPlaceholders();
+		const services = new Map();
+		keptEmbeds = [];
+		placeholders.forEach(function (placeholder) {
+			placeholder.querySelectorAll('.cll').forEach(function (cover) {
+				if (!ownCovers.has(cover)) {
+					cover.remove();
+				}
+			});
+			const cover = ownCoverOf(placeholder);
+			if (cover && cover.querySelector('iframe')) {
+				keptEmbeds.push(placeholder);
+				services.set(
+					placeholder,
+					placeholder.getAttribute('data-service')
+				);
+				placeholder.removeAttribute('data-service');
+			} else {
+				clearPlaceholder(placeholder);
+			}
+		});
+
+		im.run(options);
+
+		placeholders.forEach(function (placeholder) {
+			if (services.has(placeholder)) {
+				placeholder.setAttribute(
+					'data-service',
+					services.get(placeholder)
+				);
+				return;
+			}
+			const cover = placeholder.firstElementChild;
+			if (cover && cover.classList.contains('cll')) {
+				ownCovers.add(cover);
+			}
+		});
+	}
+
+	/**
+	 * Close the kept embeds of a service after a withdrawal.
+	 *
+	 * @param {string} service Service ID.
+	 * @return {boolean} True when an embed was closed.
+	 */
+	function closeKeptEmbeds(service) {
+		const closing = keptEmbeds.filter(function (placeholder) {
+			return placeholder.getAttribute('data-service') === service;
+		});
+		closing.forEach(clearPlaceholder);
+		keptEmbeds = keptEmbeds.filter(function (placeholder) {
+			return closing.indexOf(placeholder) === -1;
+		});
+		return closing.length > 0;
+	}
 
 	/**
 	 * Initialize Orest Bida IframeManager for dynamic iframe interception.
@@ -822,6 +892,7 @@
 		placeholderGuard.guardAll(document, {
 			thumbnails: config.videoThumbnails === true,
 			baseUrl: window.location.href,
+			mapsDomains: config.mapsDomains,
 		});
 
 		const im = iframemanager();
@@ -838,17 +909,6 @@
 			currentLang = 'en';
 		}
 
-		// Clean up any extraneous duplicate .cll wrappers from repeated runs
-		const managedDivs = document.querySelectorAll('div[data-service]');
-		for (let k = 0; k < managedDivs.length; k++) {
-			const existingClls = managedDivs[k].querySelectorAll('.cll');
-			if (existingClls.length > 1) {
-				for (let c = 1; c < existingClls.length; c++) {
-					existingClls[c].remove();
-				}
-			}
-		}
-
 		// iframemanager 1.3+ ignores run() after the first call unless reset() runs first.
 		// reset() without an argument clears only the internal state and keeps the DOM, so a
 		// repeated run() works as in 1.2.x and picks up placeholders added after page load.
@@ -857,7 +917,7 @@
 		}
 		initIframeManager.hasRun = true;
 
-		im.run({
+		runIframeManager(im, {
 			currLang: currentLang,
 			onChange(data) {
 				// "Always allow" on a placeholder: record consent for these services only.
@@ -882,7 +942,7 @@
 							: undefined,
 					iframe: {
 						allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen;',
-						'data-tdcc-consented': '1',
+						'data-tdcc-consented': ownFrameToken,
 					},
 					languages: {
 						tr: {
@@ -936,7 +996,7 @@
 					embedUrl: 'https://player.vimeo.com/video/{data-id}',
 					iframe: {
 						allow: 'autoplay; fullscreen; picture-in-picture;',
-						'data-tdcc-consented': '1',
+						'data-tdcc-consented': ownFrameToken,
 					},
 					languages: {
 						tr: {
@@ -990,7 +1050,7 @@
 					embedUrl: '{data-id}',
 					iframe: {
 						allow: 'fullscreen;',
-						'data-tdcc-consented': '1',
+						'data-tdcc-consented': ownFrameToken,
 					},
 					languages: {
 						tr: {
@@ -1043,13 +1103,39 @@
 			},
 		});
 
-		// Load the embeds whose service the visitor accepted before.
+		// Load the embeds whose service the visitor accepted before. The cookie
+		// of IframeManager (im_*) alone opens nothing: it can be older than the
+		// consent record.
 		const knownServices = scope.EMBED_SERVICES;
 		for (let ks = 0; ks < knownServices.length; ks++) {
 			if (hasMarketingConsent(knownServices[ks])) {
 				im.acceptService(knownServices[ks]);
+			} else {
+				im.rejectService(knownServices[ks]);
 			}
 		}
+	}
+
+	/**
+	 * Record consent after a click on a button that IframeManager built.
+	 *
+	 * @param {HTMLElement} placeholder Placeholder element.
+	 */
+	function acceptFromCover(placeholder) {
+		// The service of this placeholder only. There is no fallback to the
+		// whole category.
+		acceptPlaceholderService(
+			placeholder.getAttribute('data-service'),
+			'marketing'
+		);
+
+		// Resilient fallback: ensure iframe container becomes visible even if onload is delayed
+		setTimeout(function () {
+			const frame = placeholder.querySelector('iframe');
+			if (frame && frame.src && frame.src !== 'about:blank') {
+				placeholder.classList.add('c-h-b');
+			}
+		}, 1200);
 	}
 
 	/**
@@ -1057,57 +1143,59 @@
 	 */
 	function setupIframeDelegation() {
 		document.addEventListener('click', function (e) {
-			// Iframemanager load buttons (.c-l-b and .c-la-b)
-			const imLoadBtn = e.target.closest('.c-l-b, .c-la-b');
-			if (imLoadBtn && window.CookieConsent) {
-				const parentDiv = imLoadBtn.closest('div[data-service]');
-				const serviceName = parentDiv
-					? parentDiv.getAttribute('data-service')
-					: '';
-				// The service of this placeholder only. There is no fallback to
-				// the whole category.
-				acceptPlaceholderService(serviceName, 'marketing');
-
-				// Resilient fallback: ensure iframe container becomes visible even if onload is delayed
-				if (parentDiv) {
-					setTimeout(function () {
-						if (!parentDiv.classList.contains('c-h-b')) {
-							const ifr = parentDiv.querySelector('iframe');
-							if (ifr && ifr.src && ifr.src !== 'about:blank') {
-								parentDiv.classList.add('c-h-b');
-							}
-						}
-					}, 1200);
-				}
-			}
-
-			// Unlock button inside placeholder
-			const unlockBtn = e.target.closest('[data-tdcc-unlock-category]');
-			if (unlockBtn) {
-				e.preventDefault();
-				const cat = unlockBtn.getAttribute('data-tdcc-unlock-category');
-				const svc = unlockBtn.getAttribute('data-tdcc-service');
-				if (window.CookieConsent) {
-					if (svc) {
-						// A service button accepts its service only, never the category.
-						acceptPlaceholderService(svc, cat);
-					} else if (cat) {
-						unlockCategory(cat);
-					}
-					syncIframes();
-				}
+			// Load buttons that IframeManager built on this page. A button with
+			// the same classes in the page content gives no consent.
+			const loadButton = e.target.closest('.c-l-b, .c-la-b');
+			const cover = loadButton && loadButton.closest('.cll');
+			if (cover && ownCovers.has(cover)) {
+				acceptFromCover(cover.parentNode);
 				return;
 			}
 
-			// Manage preferences link inside placeholder
-			const prefBtn = e.target.closest('[data-tdcc-open-preferences]');
-			if (prefBtn) {
-				e.preventDefault();
-				if (window.CookieConsent) {
-					window.CookieConsent.showPreferences();
-				}
+			const pageButton = e.target.closest(
+				'[data-tdcc-unlock-category], [data-tdcc-open-preferences]'
+			);
+			if (!pageButton) {
+				return;
 			}
+			e.preventDefault();
+			if (!window.CookieConsent) {
+				return;
+			}
+			const cat = pageButton.getAttribute('data-tdcc-unlock-category');
+			if (!cat || config.pageAcceptButtons !== true) {
+				window.CookieConsent.showPreferences();
+				return;
+			}
+			const svc = pageButton.getAttribute('data-tdcc-service');
+			if (svc) {
+				// A service button accepts its service only, never the category.
+				acceptPlaceholderService(svc, cat);
+			} else {
+				unlockCategory(cat);
+			}
+			syncIframes();
 		});
+	}
+
+	/**
+	 * Let accept buttons in the page open the preferences window instead.
+	 * CookieConsent connects every element with data-cc="accept-all" or
+	 * "accept-custom", also in post content, where the button text can be
+	 * anything. The site owner can allow them with pageAcceptButtons: true in
+	 * the filter tuedion_cookie_public_config.
+	 */
+	function guardPageButtons() {
+		if (config.pageAcceptButtons === true) {
+			return;
+		}
+		document
+			.querySelectorAll(
+				'[data-cc="accept-all"], [data-cc="accept-custom"]'
+			)
+			.forEach(function (button) {
+				button.setAttribute('data-cc', 'show-preferencesModal');
+			});
 	}
 
 	/**
@@ -1496,6 +1584,7 @@
 					);
 				}
 				holdCategoryScripts(processedConfig);
+				guardPageButtons();
 				const runResult = cc.run(processedConfig);
 				const markReady = function () {
 					consentApiReady = true;
@@ -1548,9 +1637,7 @@
 			return;
 		}
 
-		const iframes = document.querySelectorAll(
-			'iframe:not([data-tdcc-processed])'
-		);
+		const iframes = document.querySelectorAll('iframe');
 		let transformedCount = 0;
 		for (let i = 0; i < iframes.length; i++) {
 			if (transformIframeToDiv(iframes[i])) {
@@ -1588,14 +1675,6 @@
 					mutation.target &&
 					mutation.target.tagName === 'IFRAME'
 				) {
-					if (
-						mutation.target.getAttribute('data-tdcc-consented') ===
-							'1' ||
-						(mutation.target.closest &&
-							mutation.target.closest('div[data-service], .cll'))
-					) {
-						continue;
-					}
 					if (transformIframeToDiv(mutation.target)) {
 						needsReinit = true;
 					}
@@ -1609,36 +1688,13 @@
 						continue;
 					}
 
-					if (node.tagName === 'IFRAME') {
-						if (
-							node.getAttribute('data-tdcc-consented') === '1' ||
-							(node.closest &&
-								node.closest('div[data-service], .cll'))
-						) {
-							continue;
-						}
-						if (transformIframeToDiv(node)) {
+					const frames =
+						node.tagName === 'IFRAME'
+							? [node]
+							: node.querySelectorAll('iframe');
+					for (let j = 0; j < frames.length; j++) {
+						if (transformIframeToDiv(frames[j])) {
 							needsReinit = true;
-						}
-					} else if (node.querySelectorAll) {
-						const nested = node.querySelectorAll(
-							'iframe:not([data-tdcc-processed]):not([data-tdcc-consented])'
-						);
-						for (let j = 0; j < nested.length; j++) {
-							if (
-								nested[j].getAttribute(
-									'data-tdcc-consented'
-								) === '1' ||
-								(nested[j].closest &&
-									nested[j].closest(
-										'div[data-service], .cll'
-									))
-							) {
-								continue;
-							}
-							if (transformIframeToDiv(nested[j])) {
-								needsReinit = true;
-							}
 						}
 					}
 				}

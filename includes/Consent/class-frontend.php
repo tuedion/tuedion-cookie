@@ -270,6 +270,11 @@ final class Frontend {
 		$config['debug']          = Profiler::is_debug_active();
 		// Placeholder thumbnails are loaded from i.ytimg.com before consent, so they need an explicit opt-in.
 		$config['videoThumbnails'] = ! empty( $settings['advanced']['video_thumbnails'] );
+		// placeholder-guard.js has the built-in list; send the list only when a filter changed it.
+		$maps_domains = Iframe_Enforcer::get_maps_domains();
+		if ( Iframe_Enforcer::get_default_maps_domains() !== $maps_domains ) {
+			$config['mapsDomains'] = $maps_domains;
+		}
 
 		$inline_script = sprintf(
 			'window.tuedionCookieConfig = %s;',

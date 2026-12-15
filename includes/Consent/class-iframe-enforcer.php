@@ -24,6 +24,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Iframe_Enforcer {
 
 	/**
+	 * Google's country domains without the "google." part, from https://www.google.com/supported_domains
+	 * (2026-12-15). placeholder-guard.js has the same list; tests/js/placeholder-guard.test.js compares them.
+	 */
+	private const GOOGLE_DOMAINS = 'com ad ae com.af com.ag al am co.ao com.ar as at com.au az ba com.bd be bf bg com.bh bi bj com.bn com.bo com.br bs bt co.bw by com.bz ca cd cf cg ch'
+		. ' ci co.ck cl cm cn com.co co.cr com.cu cv com.cy cz de dj dk dm com.do dz com.ec ee com.eg es com.et fi com.fj fm fr ga ge gg com.gh com.gi gl gm gr'
+		. ' com.gt gy com.hk hn hr ht hu co.id ie co.il im co.in iq is it je com.jm jo co.jp co.ke com.kh ki kg co.kr com.kw kz la com.lb li lk co.ls lt lu lv'
+		. ' com.ly co.ma md me mg mk ml com.mm mn com.mt mu mv mw com.mx com.my co.mz com.na com.ng com.ni ne nl no com.np nr nu co.nz com.om com.pa com.pe com.pg'
+		. ' com.ph com.pk pl pn com.pr ps pt com.py com.qa ro ru rw com.sa com.sb sc se com.sg sh si sk com.sl sn so sm sr st com.sv td tg co.th com.tj tl tm tn'
+		. ' to com.tr tt com.tw co.tz com.ua co.ug co.uk com.uy co.uz com.vc co.ve co.vi com.vn vu ws rs co.za co.zm co.zw cat';
+
+	/**
 	 * Register the content filters and the output buffer filter that block iframes.
 	 */
 	public static function register(): void {
@@ -35,7 +46,8 @@ final class Iframe_Enforcer {
 
 		// Full-page pass through the core template enhancement output buffer (WordPress 6.9+).
 		// Core opens and closes that buffer; the plugin starts no output buffer of its own.
-		add_filter( 'wp_template_enhancement_output_buffer', array( self::class, 'process_buffered_output' ), 99 );
+		// Before Script_Enforcer (99): an iframe without a closing tag hides the scripts after it.
+		add_filter( 'wp_template_enhancement_output_buffer', array( self::class, 'process_buffered_output' ), 98 );
 	}
 
 	/**
@@ -81,10 +93,6 @@ final class Iframe_Enforcer {
 		if ( ! self::should_enforce() ) {
 			return $html;
 		}
-		if ( ! str_contains( $html, '<iframe' ) ) {
-			return $html;
-		}
-
 		return self::process_iframes( $html );
 	}
 
@@ -95,7 +103,7 @@ final class Iframe_Enforcer {
 	 * @return string
 	 */
 	public static function enforce_content_iframes( mixed $content ): string {
-		if ( ! is_string( $content ) || empty( $content ) || ! str_contains( $content, '<iframe' ) ) {
+		if ( ! is_string( $content ) || false === stripos( $content, '<iframe' ) ) {
 			return (string) $content;
 		}
 
@@ -113,7 +121,7 @@ final class Iframe_Enforcer {
 	 * @return string
 	 */
 	public static function enforce_block_iframes( string $block_content ): string {
-		if ( empty( $block_content ) || ! str_contains( $block_content, '<iframe' ) ) {
+		if ( false === stripos( $block_content, '<iframe' ) ) {
 			return $block_content;
 		}
 
@@ -206,8 +214,8 @@ final class Iframe_Enforcer {
 	}
 
 	/**
-	 * Whether the URL is an http(s) Google Maps URL: google.com or a Google country domain, and the path
-	 * /maps or a path below it. The same rule as normalizeMapUrl() in assets/public/js/placeholder-guard.js.
+	 * Whether the URL is an http(s) Google Maps URL: a Google domain, with or without www. or maps., and the
+	 * path /maps or a path below it. The same rule as normalizeMapUrl() in assets/public/js/placeholder-guard.js.
 	 *
 	 * @param string $url Embed URL.
 	 */
@@ -224,10 +232,43 @@ final class Iframe_Enforcer {
 		if ( 'https' !== $scheme && 'http' !== $scheme ) {
 			return false;
 		}
-		if ( ! preg_match( '/^(?:www\.|maps\.)?google\.(?:com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/', strtolower( (string) $parts['host'] ) ) ) {
+		$host = (string) preg_replace( '/^(?:www|maps)\./', '', strtolower( (string) $parts['host'] ) );
+		if ( ! in_array( $host, self::get_maps_domains(), true ) ) {
 			return false;
 		}
 		return 1 === preg_match( '#^/maps(?:/|$)#', (string) ( $parts['path'] ?? '' ) );
+	}
+
+	/**
+	 * The built-in Google domains, for example 'google.de'.
+	 *
+	 * @return list<string>
+	 */
+	public static function get_default_maps_domains(): array {
+		return array_map(
+			static fn( string $domain ): string => 'google.' . $domain,
+			explode( ' ', self::GOOGLE_DOMAINS )
+		);
+	}
+
+	/**
+	 * The domains that a Google Maps placeholder may load.
+	 *
+	 * @return list<string>
+	 */
+	public static function get_maps_domains(): array {
+		$default = self::get_default_maps_domains();
+		/**
+		 * Filter the domains that a Google Maps placeholder may load. The prefixes www. and maps. are
+		 * allowed for each domain. The browser gets the same list.
+		 *
+		 * @param list<string> $domains Domains in lower case, for example 'google.de'.
+		 */
+		$domains = apply_filters( 'tuedion_cookie_google_maps_domains', $default );
+		if ( ! is_array( $domains ) ) {
+			return $default;
+		}
+		return array_values( array_filter( $domains, static fn( mixed $domain ): bool => is_string( $domain ) && 1 === preg_match( '/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/', $domain ) ) );
 	}
 
 	/**
@@ -236,79 +277,56 @@ final class Iframe_Enforcer {
 	 * @param string $html HTML to scan.
 	 */
 	private static function process_iframes( string $html ): string {
-		if ( ! str_contains( $html, '<iframe' ) ) {
+		if ( false === stripos( $html, '<iframe' ) ) {
 			return $html;
 		}
 
-		// The attribute part skips quoted values, so a ">" inside a value does not end the tag.
-		$pattern = '/<iframe\b((?:[^>"\']|"[^"]*"|\'[^\']*\')*?)(?:>(.*?)<\/iframe>|\/>)/is';
-
-		$result = preg_replace_callback(
-			$pattern,
-			static function ( array $matches ): string {
-				$full_tag = $matches[0];
-				// Read the real attributes: a text such as "data-service=" inside another value does not count.
-				$attributes = self::read_iframe_attributes( $matches[1] );
-
-				// 1. Check WP Rocket lazy-load attribute, data-src, then standard src
-				$src = '';
-				foreach ( array( 'data-lazy-src', 'data-src', 'src' ) as $src_attribute ) {
-					if ( '' === $src || str_starts_with( $src, 'data:' ) || str_starts_with( $src, 'about:' ) ) {
-						$src = trim( $attributes[ $src_attribute ] ?? '' );
-					}
-				}
-
-				if ( '' === $src || str_starts_with( $src, 'about:' ) || str_starts_with( $src, 'data:' ) ) {
-					return $full_tag;
-				}
-
-				// Check if iframe is already managed.
-				if ( isset( $attributes['data-service'] ) || in_array( 'tdcc-managed', preg_split( '/\s+/', $attributes['class'] ?? '' ), true ) ) {
-					return $full_tag;
-				}
-
-				$parsed = self::parse_embed_source( $src );
-				if ( null === $parsed ) {
-					return $full_tag;
-				}
-
-				$service_id = $parsed['service'];
-				$id         = $parsed['id'];
-				$params     = $parsed['params'];
-				$category   = $parsed['category'];
-
-				Profiler::record_iframe( $src, $category, $service_id );
-
-				return self::render_placeholder_wrapper( $attributes, $service_id, $id, $params, $src );
-			},
-			$html
-		);
-
-		// On a PCRE error the result is null: keep the page instead of sending an empty one.
-		return $result ?? $html;
+		$length = strlen( $html );
+		$output = '';
+		$done   = 0;
+		// With an iframe that has no closing tag the HTML API stops. The added tag closes it; it is never sent.
+		$tags = new Html_Tags( $html . '</iframe>' );
+		while ( $tags->next_element( 'IFRAME' ) ) {
+			$placeholder = self::build_placeholder( $tags );
+			if ( null === $placeholder ) {
+				continue;
+			}
+			[ $start, $size ] = $tags->get_span();
+			$output          .= substr( $html, $done, $start - $done ) . $placeholder;
+			$done             = $start + $size;
+			if ( $done > $length ) {
+				// No closing tag, for example <iframe src="..." />: replace the opening tag and keep the rest.
+				$opening = '~\G<iframe(?:[^>=]|=\s*+(?:"[^"]*+"|\'[^\']*+\'|(?!["\'])))*+>~i';
+				$end     = preg_match( $opening, $html, $match, 0, $start ) ? $start + strlen( $match[0] ) : (int) strpos( $html, '>', $start ) + 1;
+				return $output . self::process_iframes( substr( $html, $end ) );
+			}
+		}
+		return $output . substr( $html, $done );
 	}
 
 	/**
-	 * The attributes of an iframe tag that the blocker reads, decoded by the WordPress HTML API.
-	 * A boolean attribute has the value ''. A missing attribute has no key.
+	 * The placeholder for the current iframe, or null when the iframe may stay.
 	 *
-	 * @param string $attributes_str Attribute part of the iframe opening tag.
-	 * @return array<string, string> Lowercase attribute name => decoded value.
+	 * @param Html_Tags $tags Parser on an iframe element.
 	 */
-	private static function read_iframe_attributes( string $attributes_str ): array {
-		// IFRAME holds raw text: without the closing tag the HTML API sees incomplete input and finds no tag.
-		$processor = new \WP_HTML_Tag_Processor( '<iframe' . $attributes_str . '></iframe>' );
-		if ( ! $processor->next_tag( 'iframe' ) ) {
-			return array();
-		}
-		$result = array();
-		foreach ( array( 'data-lazy-src', 'data-src', 'src', 'data-service', 'class', 'style', 'height', 'title' ) as $name ) {
-			$value = $processor->get_attribute( $name );
-			if ( null !== $value ) {
-				$result[ $name ] = is_string( $value ) ? $value : '';
+	private static function build_placeholder( Html_Tags $tags ): ?string {
+		// Lazy-load plugins keep the address in another attribute. One known embed address is enough.
+		foreach ( array( 'data-lazy-src', 'data-src', 'src' ) as $name ) {
+			$src    = $tags->get_text( $name );
+			$parsed = self::parse_embed_source( $src );
+			if ( null === $parsed ) {
+				continue;
 			}
+
+			Profiler::record_iframe( $src, $parsed['category'], $parsed['service'] );
+
+			$attributes = array();
+			foreach ( array( 'class', 'style', 'height', 'title' ) as $attribute ) {
+				$attributes[ $attribute ] = $tags->get_text( $attribute );
+			}
+			return self::render_placeholder_wrapper( $attributes, $parsed['service'], $parsed['id'], $parsed['params'], $src );
 		}
-		return $result;
+		return null;
 	}
 
 	/**
@@ -322,7 +340,7 @@ final class Iframe_Enforcer {
 	/**
 	 * Build the placeholder element that replaces a blocked iframe.
 	 *
-	 * @param array<string, string> $attributes   Attributes of the original iframe (read_iframe_attributes()).
+	 * @param array<string, string> $attributes   Attributes class, style, height and title of the original iframe.
 	 * @param string                $service_id   Service ID, for example 'youtube'.
 	 * @param string                $id           Video or map ID of the embed.
 	 * @param string                $params       Query string of the embed URL.
@@ -338,24 +356,20 @@ final class Iframe_Enforcer {
 	): string {
 		// Extract existing class attribute and sanitize lazyload classes.
 		$classes = array( 'tdcc-managed' );
-		if ( isset( $attributes['class'] ) ) {
-			$existing = explode( ' ', trim( $attributes['class'] ) );
-			foreach ( $existing as $cls ) {
-				$cls = trim( $cls );
-				// Strip WP Rocket and other lazyloader flags from the container.
-				if ( '' !== $cls && ! in_array( $cls, array( 'rocket-lazyload', 'lazyloaded', 'lazyloading', 'no-lazyload' ), true ) ) {
-					$classes[] = $cls;
-				}
+		foreach ( (array) preg_split( '/\s+/', $attributes['class'], -1, PREG_SPLIT_NO_EMPTY ) as $cls ) {
+			// Strip WP Rocket and other lazyloader flags from the container.
+			if ( ! in_array( $cls, array( 'rocket-lazyload', 'lazyloaded', 'lazyloading', 'no-lazyload' ), true ) ) {
+				$classes[] = $cls;
 			}
 		}
 		$class_attr = esc_attr( implode( ' ', array_unique( $classes ) ) );
 
 		// Extract style if present, or preserve explicit height from iframe attributes.
 		$style_attr = '';
-		if ( isset( $attributes['style'] ) && '' !== trim( $attributes['style'] ) ) {
-			$style_attr = sprintf( ' style="%s"', esc_attr( trim( $attributes['style'] ) ) );
-		} elseif ( isset( $attributes['height'] ) && '' !== trim( $attributes['height'] ) ) {
-			$h_val = trim( $attributes['height'] );
+		if ( '' !== $attributes['style'] ) {
+			$style_attr = sprintf( ' style="%s"', esc_attr( $attributes['style'] ) );
+		} elseif ( '' !== $attributes['height'] ) {
+			$h_val = $attributes['height'];
 			if ( is_numeric( $h_val ) ) {
 				$h_val .= 'px';
 			}
@@ -374,7 +388,7 @@ final class Iframe_Enforcer {
 		// The iframe manager inserts data-title as HTML. The HTML API has decoded the entities once.
 		// Encode every "&" again (esc_attr() keeps an existing entity), so the browser gives back
 		// exactly this text and a text such as "&lt;img" stays text.
-		$title_text = trim( wp_strip_all_tags( $attributes['title'] ?? '' ) );
+		$title_text = trim( wp_strip_all_tags( $attributes['title'] ) );
 		if ( '' !== $title_text ) {
 			$title_attr = sprintf( ' data-title="%s"', htmlspecialchars( $title_text, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8', true ) );
 		} elseif ( 'youtube' === $service_id ) {

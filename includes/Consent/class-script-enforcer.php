@@ -188,17 +188,20 @@ final class Script_Enforcer {
 			return $tag;
 		}
 
-		// Check if author already provided data-category manually.
-		if ( str_contains( $tag, 'data-category=' ) ) {
-			if ( str_contains( $tag, 'data-category="necessary"' ) || str_contains( $tag, "data-category='necessary'" ) ) {
+		// Check if author already provided data-category manually. The inline scripts of the handle follow it.
+		$tags = new Html_Tags( $tag );
+		while ( $tags->next_element( 'SCRIPT' ) ) {
+			$declared = $tags->get_text( 'data-category' );
+			if ( '' === $declared ) {
+				continue;
+			}
+			if ( 'necessary' === $declared ) {
 				Profiler::record_script( $handle, $src, 'EXPLICIT_NECESSARY', 'necessary', null );
 				return $tag;
 			}
-			if ( ! str_contains( $tag, 'type="text/plain"' ) && ! str_contains( $tag, "type='text/plain'" ) ) {
-				$tag = self::transform_tag( $tag, '', null, true );
-			}
+			$declared_service = $tags->get_text( 'data-service' );
 			Profiler::record_script( $handle, $src, 'MANUAL_TAG', 'custom', null );
-			return $tag;
+			return self::transform_tag( $tag, $declared, '' === $declared_service ? null : $declared_service );
 		}
 
 		// Allow filters to supply category override.
@@ -237,66 +240,54 @@ final class Script_Enforcer {
 	}
 
 	/**
-	 * Rewrite <script> tag opening attributes for CookieConsent 3.x compliance.
-	 * Operates strictly on opening <script ...> tags, never corrupting inner script code.
+	 * Block every script element of the HTML that is not blocked yet.
 	 *
 	 * @param string      $tag        Script HTML.
 	 * @param string      $category   Consent category.
 	 * @param string|null $service_id Service ID, or null.
-	 * @param bool        $only_type  Optional. Change only the type attribute. Default false.
 	 */
-	private static function transform_tag( string $tag, string $category, ?string $service_id, bool $only_type = false ): string {
-		return preg_replace_callback(
-			'/<script(?=[\s>])([^>]*)>/i',
-			static function ( array $m ) use ( $category, $service_id, $only_type ): string {
-				$attrs = $m[1];
+	private static function transform_tag( string $tag, string $category, ?string $service_id ): string {
+		$tags = new Html_Tags( $tag );
+		while ( $tags->next_element( 'SCRIPT' ) ) {
+			if ( null === $tags->get_attribute( 'data-category' ) ) {
+				self::block_script( $tags, $category, $service_id );
+			} else {
+				self::set_plain_type( $tags );
+			}
+		}
+		return $tags->get_updated_html();
+	}
 
-				// Extract original type to preserve in data-type for CookieConsent 3.x.
-				$orig_type = '';
-				if ( preg_match( '/\btype\s*=\s*(["\'])(.*?)\1/i', $attrs, $type_match ) ) {
-					$orig_type = trim( $type_match[2] );
-				}
+	/**
+	 * Change the current script element to the form that CookieConsent 3.x runs after consent.
+	 *
+	 * @param Html_Tags   $tags       Parser on a script element.
+	 * @param string      $category   Consent category.
+	 * @param string|null $service_id Service ID, or null.
+	 */
+	private static function block_script( Html_Tags $tags, string $category, ?string $service_id ): void {
+		self::set_plain_type( $tags );
+		$tags->set_attribute( 'data-category', $category );
+		if ( null !== $service_id && '' !== $service_id ) {
+			$tags->set_attribute( 'data-service', $service_id );
+		}
+	}
 
-				// 1. Set type="text/plain"
-				if ( '' !== $orig_type ) {
-					$attrs = (string) preg_replace( '/\btype\s*=\s*(["\']).*?\1/i', 'type="text/plain"', $attrs, 1 );
-				} else {
-					$attrs .= ' type="text/plain"';
-				}
-
-				// Preserve original type (e.g. module) in data-type="..." for proper CookieConsent unlocking.
-				if ( '' !== $orig_type && 'text/javascript' !== $orig_type && 'application/javascript' !== $orig_type ) {
-					if ( ! preg_match( '/\bdata-type\s*=/i', $attrs ) ) {
-						$attrs .= ' data-type="' . esc_attr( $orig_type ) . '"';
-					}
-				}
-
-				if ( $only_type ) {
-					return '<script' . $attrs . '>';
-				}
-
-				// 2. Set data-category="..."
-				$cat_val = esc_attr( $category );
-				if ( preg_match( '/\bdata-category\s*=\s*(["\']).*?\1/i', $attrs ) ) {
-					$attrs = (string) preg_replace( '/\bdata-category\s*=\s*(["\']).*?\1/i', 'data-category="' . $cat_val . '"', $attrs, 1 );
-				} else {
-					$attrs .= ' data-category="' . $cat_val . '"';
-				}
-
-				// 3. Set data-service="..." if provided
-				if ( null !== $service_id && '' !== $service_id ) {
-					$svc_val = esc_attr( $service_id );
-					if ( preg_match( '/\bdata-service\s*=\s*(["\']).*?\1/i', $attrs ) ) {
-						$attrs = (string) preg_replace( '/\bdata-service\s*=\s*(["\']).*?\1/i', 'data-service="' . $svc_val . '"', $attrs, 1 );
-					} else {
-						$attrs .= ' data-service="' . $svc_val . '"';
-					}
-				}
-
-				return '<script' . $attrs . '>';
-			},
-			$tag
-		) ?? $tag;
+	/**
+	 * Set type="text/plain", so the browser does not run the script, and keep another original type
+	 * (for example module) in data-type for CookieConsent.
+	 *
+	 * @param Html_Tags $tags Parser on a script element.
+	 */
+	private static function set_plain_type( Html_Tags $tags ): void {
+		$type = $tags->get_text( 'type' );
+		if ( 'text/plain' === strtolower( $type ) ) {
+			return;
+		}
+		$tags->set_attribute( 'type', 'text/plain' );
+		if ( ! in_array( strtolower( $type ), array( '', 'text/javascript', 'application/javascript' ), true ) && null === $tags->get_attribute( 'data-type' ) ) {
+			$tags->set_attribute( 'data-type', $type );
+		}
 	}
 
 	/**
@@ -362,8 +353,13 @@ final class Script_Enforcer {
 
 		$service_attr = null !== $service ? sprintf( ' data-service="%s"', esc_attr( $service ) ) : '';
 
-		// Prevent premature tag breakout.
-		$safe_code = str_replace( '</script>', '<\/script>', $code );
+		// "<script" and "</script" in the code can change where the browser ends this element. The Unicode
+		// escape keeps the same text in strings, regular expressions and JSON (as the WordPress HTML API does).
+		$safe_code = (string) preg_replace_callback(
+			'~(</?)(s)(?=cript[\t\r\n\f />])~i',
+			static fn( array $m ): string => $m[1] . ( 's' === $m[2] ? '\u0073' : '\u0053' ),
+			$code
+		);
 
 		// phpcs:disable WordPress.WP.EnqueuedResources.NonEnqueuedScript -- Helpers generating consent-blocked plain text script tags.
 		return sprintf(
@@ -412,105 +408,63 @@ final class Script_Enforcer {
 		// The inline Google Tag Manager container is blocked only when the site owner selected that.
 		$block_gtm = ! empty( $settings['gcm']['block_gtm'] );
 
-		// A string scan, not one regular expression over the whole page: a PCRE limit on a large inline
-		// script would return null and send an empty page.
-		return self::map_script_blocks(
-			$html,
-			static function ( array $matches ) use ( $block_gtm ): string {
-				$full_tag = $matches[0];
-				$attrs    = $matches[1];
-				$content  = $matches[2];
-
-				// 1. Skip if already classified with data-category or type="text/plain"
-				if ( stripos( $attrs, 'data-category=' ) !== false || stripos( $attrs, 'type="text/plain"' ) !== false || stripos( $attrs, "type='text/plain'" ) !== false ) {
-					return $full_tag;
-				}
-
-				// 2. Skip non-JS types (JSON-LD, templates, etc.)
-				if ( preg_match( '/\btype\s*=\s*["\'](application\/ld\+json|application\/json|text\/template|text\/html)["\']/i', $attrs ) ) {
-					return $full_tag;
-				}
-
-				// 3. Skip immune core scripts
-				if ( stripos( $attrs, 'cookieconsent' ) !== false || stripos( $attrs, 'tuedion-cookie' ) !== false || stripos( $attrs, 'jquery' ) !== false || stripos( $attrs, 'data-rocketignore' ) !== false ) {
-					return $full_tag;
-				}
-
-				// Extract src attribute if present.
-				$src = '';
-				if ( preg_match( '/\bsrc\s*=\s*["\']([^"\']+)["\']/i', $attrs, $src_match ) ) {
-					$src = $src_match[1];
-				}
-
-				// Determine if script matches a known tracker recipe.
-				$recipe = null;
-				if ( '' !== $src ) {
-					$recipe = Recipe_Registry::find_recipe_for_script( '', $src );
-				} else {
-					$recipe = Recipe_Registry::find_recipe_for_script( '', $content );
-					if ( null === $recipe ) {
-						$recipe = self::detect_inline_tracker_recipe( $content );
-					}
-					if ( null === $recipe && $block_gtm && stripos( $content, 'googletagmanager.com/gtm.js' ) !== false ) {
-						$recipe = Recipe_Registry::get( 'google-tag-manager' );
-					}
-				}
-
-				if ( null === $recipe ) {
-					return $full_tag;
-				}
-
-				$category   = (string) ( $recipe['category'] ?? 'analytics' );
-				$service_id = (string) ( $recipe['id'] ?? '' );
-
-				if ( 'necessary' === $category ) {
-					return $full_tag;
-				}
-
-				// Transform the script opening tag to text/plain + data-category.
-				$transformed_opening = self::transform_tag( '<script' . $attrs . '>', $category, self::data_service_for( $service_id ) );
-				return $transformed_opening . $content . '</script>';
+		$handles = self::get_immune_handles();
+		$tags    = new Html_Tags( $html );
+		while ( $tags->next_element( 'SCRIPT' ) ) {
+			// 1. Already classified, or not JavaScript (JSON-LD, templates, etc.).
+			if ( null !== $tags->get_attribute( 'data-category' )
+				|| in_array( strtolower( $tags->get_text( 'type' ) ), array( 'text/plain', 'application/ld+json', 'application/json', 'text/template', 'text/html' ), true )
+			) {
+				continue;
 			}
-		);
+
+			// 2. Scripts of this plugin and of the immune handles.
+			$src = $tags->get_text( 'src' );
+			if ( self::is_immune_id( $tags->get_text( 'id' ), '' === $src, $handles ) ) {
+				continue;
+			}
+
+			// 3. Does the script match a known tracker recipe?
+			if ( '' !== $src ) {
+				$recipe = Recipe_Registry::find_recipe_for_script( '', $src );
+			} else {
+				$content = $tags->get_modifiable_text();
+				$recipe  = Recipe_Registry::find_recipe_for_script( '', $content ) ?? self::detect_inline_tracker_recipe( $content );
+				if ( null === $recipe && $block_gtm && stripos( $content, 'googletagmanager.com/gtm.js' ) !== false ) {
+					$recipe = Recipe_Registry::get( 'google-tag-manager' );
+				}
+			}
+			if ( null === $recipe ) {
+				continue;
+			}
+
+			$category = (string) ( $recipe['category'] ?? 'analytics' );
+			if ( 'necessary' !== $category ) {
+				self::block_script( $tags, $category, self::data_service_for( (string) ( $recipe['id'] ?? '' ) ) );
+			}
+		}
+		return $tags->get_updated_html();
 	}
 
 	/**
-	 * Call the callback for every <script ...>...</script> block of the page and join the results.
-	 * The same matches as the pattern /<script\b([^>]*)>(.*?)<\/script>/is, without PCRE limits.
+	 * Whether the id of a script element belongs to this plugin or to an immune handle. WordPress gives
+	 * every script of a handle the id "{handle}-js" or "{handle}-js-before", -after, -extra, -translations.
 	 *
-	 * @param string   $html     Full page HTML.
-	 * @param callable $callback Receives array( full block, opening tag attributes, content ); returns the new block.
+	 * Inline code on a built-in handle still goes through the tracker check: snippet plugins attach
+	 * tracking code to "jquery". Inline code on a handle that the site owner added is immune.
+	 *
+	 * @param string   $id        Value of the id attribute.
+	 * @param bool     $is_inline Whether the script has no src.
+	 * @param string[] $handles   Immune handles.
 	 */
-	private static function map_script_blocks( string $html, callable $callback ): string {
-		$out = '';
-		$pos = 0;
-		while ( true ) {
-			$start = stripos( $html, '<script', $pos );
-			if ( false === $start ) {
-				break;
-			}
-			$after = $html[ $start + 7 ] ?? '';
-			if ( '' !== $after && ( ctype_alnum( $after ) || '_' === $after ) ) {
-				// For example <scripts>: not a script tag.
-				$out .= substr( $html, $pos, $start + 7 - $pos );
-				$pos  = $start + 7;
-				continue;
-			}
-			$open_end = strpos( $html, '>', $start );
-			if ( false === $open_end ) {
-				break;
-			}
-			$close = stripos( $html, '</script>', $open_end + 1 );
-			if ( false === $close ) {
-				break;
-			}
-			$full    = substr( $html, $start, $close + 9 - $start );
-			$attrs   = substr( $html, $start + 7, $open_end - $start - 7 );
-			$content = substr( $html, $open_end + 1, $close - $open_end - 1 );
-			$out    .= substr( $html, $pos, $start - $pos ) . (string) $callback( array( $full, $attrs, $content ) );
-			$pos     = $close + 9;
+	private static function is_immune_id( string $id, bool $is_inline, array $handles ): bool {
+		if ( str_starts_with( $id, 'tuedion-cookie-' ) ) {
+			return true;
 		}
-		return $out . substr( $html, $pos );
+		if ( ! preg_match( '/^(.+)-js(?:-(?:before|after|extra|translations))?$/', $id, $match ) ) {
+			return false;
+		}
+		return in_array( sanitize_key( $match[1] ), $is_inline ? array_diff( $handles, self::IMMUNE_HANDLES ) : $handles, true );
 	}
 
 	/**

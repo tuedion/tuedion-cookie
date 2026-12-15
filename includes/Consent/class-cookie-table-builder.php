@@ -236,6 +236,25 @@ final class Cookie_Table_Builder {
 	}
 
 	/**
+	 * Cookies of the embed placeholders. IframeManager sets one for each provider that the visitor allows.
+	 */
+	private const EMBED_COOKIE = array(
+		'domain_type' => 'current',
+		'duration'    => '180d',
+		'desc'        => array(
+			'en' => 'Remembers that the visitor allowed embedded content from this provider.',
+			'tr' => 'Ziyaretçinin bu sağlayıcının gömülü içeriğine izin verdiğini saklar.',
+			'de' => 'Speichert, dass der Nutzer eingebettete Inhalte dieses Anbieters erlaubt hat.',
+			'fr' => 'Mémorise que l\'utilisateur a autorisé le contenu intégré de ce fournisseur.',
+			'es' => 'Recuerda que el usuario permitió el contenido incrustado de este proveedor.',
+			'it' => 'Ricorda che l\'utente ha consentito i contenuti incorporati di questo fornitore.',
+			'nl' => 'Onthoudt dat de gebruiker ingesloten inhoud van deze aanbieder heeft toegestaan.',
+			'ar' => 'يتذكر أن المستخدم سمح بالمحتوى المضمّن من هذا المزود.',
+			'ru' => 'Запоминает, что пользователь разрешил встроенный контент этого поставщика.',
+		),
+	);
+
+	/**
 	 * Multilingual Cookie Knowledge Base / Dictionary for enriching declared cookies.
 	 *
 	 * @var array<string, array{domain_type: string, duration: string, desc: array<string, string>}>
@@ -287,6 +306,9 @@ final class Cookie_Table_Builder {
 				'ru' => 'Сохраняет выбор согласия пользователя на использование файлов cookie.',
 			),
 		),
+		'im_youtube'                => self::EMBED_COOKIE,
+		'im_vimeo'                  => self::EMBED_COOKIE,
+		'im_google-maps'            => self::EMBED_COOKIE,
 		'woocommerce_items_in_cart' => array(
 			'domain_type' => 'current',
 			'duration'    => 'session',
@@ -581,14 +603,18 @@ final class Cookie_Table_Builder {
 			$current_domain = isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : 'localhost';
 		}
 
-		$body = array();
-		$seen = array();
+		$settings = Repository::get_settings();
+		$body     = array();
+		$seen     = array();
 
 		// ---------------------------------------------------------------------
 		// 1. CORE PLATFORM COOKIES (Only for strictly necessary or active CMS plugins)
 		// ---------------------------------------------------------------------
 		if ( 'necessary' === $category_id ) {
 			$core_necessary = array( 'cc_cookie' );
+			if ( ! empty( $settings['advanced']['iframe_blocking'] ) ) {
+				array_push( $core_necessary, 'im_youtube', 'im_vimeo', 'im_google-maps' );
+			}
 
 			// Strictly Necessary platform cookies (Architecture Rule #19: admin session cookies are never declared to visitors).
 
@@ -644,7 +670,6 @@ final class Cookie_Table_Builder {
 		// ---------------------------------------------------------------------
 		// 2. CONFIGURED TRACKING SERVICES ($settings['services'])
 		// ---------------------------------------------------------------------
-		$settings            = Repository::get_settings();
 		$configured_services = (array) ( $settings['services'] ?? array() );
 
 		foreach ( $configured_services as $svc ) {

@@ -166,6 +166,15 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 * Fix: A page that does not answer no longer stops the whole scan. The scanner skips it and shows the number of skipped pages.
 * Fix: A scan error shows a general message. The details go to the debug log.
 * Fix: The link in the scheduled scan e-mail opens the Categories & Services screen. Before this version it led to a page that does not exist.
+* Security: Only the consent window and the placeholder buttons that the plugin builds record consent. Other buttons in the page with data-cc="accept-all", data-cc="accept-custom" or data-tdcc-unlock-category now open the preferences window. If your theme has its own accept button, set pageAcceptButtons to true with the filter tuedion_cookie_public_config.
+* Privacy: The script blocker and the iframe blocker read the page with the WordPress HTML API, as the browser does. They find tags without quotes, in upper case, and with unusual attributes, and no longer change code or text that only looks like a tag.
+* Behavior change: The script blocker no longer skips a tracking script because its tag contains "jquery", "cookieconsent" or "data-rocketignore". Tracking code that a plugin attaches to the WordPress handle "jquery" is blocked too. To exclude a script, use the filter tuedion_cookie_immune_script_handles or data-category="necessary".
+* Behavior change: An iframe no longer skips the blocker because of the attribute data-service, the class tdcc-managed, or an element with the class "cll" around it.
+* Privacy: Google Maps placeholders accept only the country domains that Google publishes. Filter: tuedion_cookie_google_maps_domains.
+* Privacy: A video placeholder keeps only known YouTube and Vimeo player parameters. Others, for example the share ID "si", are removed.
+* Privacy: The cookie table lists the cookies of the placeholders: im_youtube, im_vimeo and im_google-maps. Such a cookie alone no longer opens an embed.
+* Fix: A playing video no longer loads twice or stops when another embed is added to the page. Private Vimeo videos that a script adds keep their access parameter.
+* Fix: Script_Enforcer::wrap_inline_script() also handles "</SCRIPT>" and "<script" in the code.
 * Privacy: Deactivating the plugin deletes log records that are past their retention time. The uninstall setting now says that the log table stays when the cleanup option is off.
 * Privacy: The Google Consent Mode default signals ("denied") now come before the first script of the page. Before this version, a Google tag that the theme printed above wp_head() could run before them. Pages that WordPress sends without its output buffer are not covered; Diagnostics then shows a warning.
 * New: Setting "Google Tag Manager Container": block the inline Google Tag Manager snippet until the visitor gives consent. The default is off, as before: the container loads and its tags read the consent signals.

@@ -48,7 +48,7 @@ class FakeElement {
 
 function load() {
 	const window = {};
-	const context = { window, URL };
+	const context = { window, URL, URLSearchParams };
 	vm.createContext(context);
 	vm.runInContext(fs.readFileSync(SOURCE, 'utf8'), context, {
 		filename: SOURCE,
@@ -105,7 +105,11 @@ test('Maps data-id: only http(s) Google hosts with a /maps path pass', () => {
 		'https://www.google.co.uk/maps/d/embed?mid=x',
 	];
 	for (const url of ok) {
-		assert.notEqual(guard.normalizeId('google-maps', url, BASE_URL), null, url);
+		assert.notEqual(
+			guard.normalizeId('google-maps', url, BASE_URL),
+			null,
+			url
+		);
 	}
 	const bad = [
 		'javascript:alert(1)',
@@ -120,7 +124,11 @@ test('Maps data-id: only http(s) Google hosts with a /maps path pass', () => {
 		'',
 	];
 	for (const url of bad) {
-		assert.equal(guard.normalizeId('google-maps', url, BASE_URL), null, url);
+		assert.equal(
+			guard.normalizeId('google-maps', url, BASE_URL),
+			null,
+			url
+		);
 	}
 	// Angle brackets and quotes in the query are percent-encoded.
 	const encoded = guard.normalizeId(
@@ -131,7 +139,11 @@ test('Maps data-id: only http(s) Google hosts with a /maps path pass', () => {
 	assert.equal(/[<>"]/.test(encoded), false);
 	// An http URL is upgraded to https.
 	assert.equal(
-		guard.normalizeId('google-maps', 'http://maps.google.com/maps?q=Izmir', BASE_URL),
+		guard.normalizeId(
+			'google-maps',
+			'http://maps.google.com/maps?q=Izmir',
+			BASE_URL
+		),
 		'https://maps.google.com/maps?q=Izmir'
 	);
 });
@@ -148,7 +160,9 @@ test('data-iframe-*: every such attribute is removed, others stay', () => {
 		class: 'tdcc-managed',
 	});
 	assert.equal(guard.guard(el, OPTIONS), true);
-	const left = el.getAttributeNames().filter((n) => n.indexOf('data-iframe-') === 0);
+	const left = el
+		.getAttributeNames()
+		.filter((n) => n.indexOf('data-iframe-') === 0);
 	assert.deepEqual(left, []);
 	assert.equal(el.getAttribute('class'), 'tdcc-managed');
 	assert.equal(el.hasAttribute('data-autoscale'), true);
@@ -160,8 +174,16 @@ test('data-thumbnail: only i.ytimg.com for the same video, and only when thumbna
 	const cases = [
 		[{ thumbnails: true }, own, true],
 		[{ thumbnails: false }, own, false],
-		[{ thumbnails: true }, 'http://localhost:8895/?tdcc-thumb-probe=1', false],
-		[{ thumbnails: true }, 'https://i.ytimg.com/vi/AAAAAAAAAAA/hqdefault.jpg', false],
+		[
+			{ thumbnails: true },
+			'http://localhost:8895/?tdcc-thumb-probe=1',
+			false,
+		],
+		[
+			{ thumbnails: true },
+			'https://i.ytimg.com/vi/AAAAAAAAAAA/hqdefault.jpg',
+			false,
+		],
 		[{ thumbnails: true }, own + "') ; background:url('x", false],
 	];
 	for (const [opts, value, kept] of cases) {
@@ -189,7 +211,10 @@ test('video IDs: YouTube needs 11 ID characters, Vimeo needs digits', () => {
 	assert.equal(guard.normalizeId('youtube', VIDEO_ID + '?a=1'), null);
 	assert.equal(guard.normalizeId('vimeo', '1084537'), '1084537');
 	assert.equal(guard.normalizeId('vimeo', '1084537/abc'), null);
-	const el = new FakeElement({ 'data-service': 'youtube', 'data-id': '../x' });
+	const el = new FakeElement({
+		'data-service': 'youtube',
+		'data-id': '../x',
+	});
 	assert.equal(guard.guard(el, OPTIONS), false);
 	assert.equal(el.hasAttribute('data-service'), false);
 });
@@ -200,7 +225,10 @@ test('guardAll: checks only the three embed services', () => {
 		'data-service': 'google-maps',
 		'data-id': 'javascript:1',
 	});
-	const good = new FakeElement({ 'data-service': 'youtube', 'data-id': VIDEO_ID });
+	const good = new FakeElement({
+		'data-service': 'youtube',
+		'data-id': VIDEO_ID,
+	});
 	const other = new FakeElement({
 		'data-service': 'facebook-pixel',
 		'data-id': 'javascript:1',
@@ -211,4 +239,84 @@ test('guardAll: checks only the three embed services', () => {
 	assert.equal(good.getAttribute('data-service'), 'youtube');
 	assert.equal(other.getAttribute('data-id'), 'javascript:1');
 	assert.equal(other.hasAttribute('data-iframe-srcdoc'), true);
+});
+
+test('data-params: only documented player parameters stay', () => {
+	const guard = load();
+	const params = (service, value) =>
+		guard.normalizeParams(service, value, BASE_URL);
+	assert.equal(
+		params('youtube', '?start=30&rel=0&si=abc&feature=oembed&v=x'),
+		'start=30&rel=0'
+	);
+	assert.equal(
+		params('youtube', 'list=PL_a-1&listType=playlist'),
+		'list=PL_a-1&listType=playlist'
+	);
+	assert.equal(
+		params('vimeo', 'h=0a1b2c&dnt=1&utm_source=x'),
+		'h=0a1b2c&dnt=1'
+	);
+	// No fragment, no second address, no markup.
+	assert.equal(params('youtube', 'start=1#x'), '');
+	assert.equal(params('youtube', 'hl="><img>&end=5'), 'end=5');
+	assert.equal(params('youtube', 'hl=' + 'a'.repeat(201)), '');
+	// "origin" opens the player API for that site.
+	assert.equal(
+		params('youtube', 'enablejsapi=1&origin=https://evil.test'),
+		'enablejsapi=1'
+	);
+	assert.equal(
+		params('youtube', 'origin=https%3A%2F%2Fexample.test'),
+		'origin=https%3A%2F%2Fexample.test'
+	);
+	// A map address is complete. Names of object properties are not parameters.
+	assert.equal(params('google-maps', 'start=1'), '');
+	assert.equal(params('youtube', 'constructor=1&=1&__proto__=2'), '');
+
+	const el = new FakeElement({
+		'data-service': 'youtube',
+		'data-id': VIDEO_ID,
+		'data-params': 'si=1',
+	});
+	guard.guard(el, OPTIONS);
+	assert.equal(el.hasAttribute('data-params'), false);
+});
+
+test('Google Maps: fixed domain list, the same in PHP and JS', () => {
+	const guard = load();
+	const id = (url, domains) =>
+		guard.normalizeId('google-maps', url, BASE_URL, domains);
+	const php = fs.readFileSync(
+		path.join(
+			__dirname,
+			'../../includes/Consent/class-iframe-enforcer.php'
+		),
+		'utf8'
+	);
+	const list = (source, end) =>
+		source
+			.slice(source.indexOf('const GOOGLE_DOMAINS = '))
+			.split(end)[0]
+			.match(/'[^']*'/g)
+			.map((part) => part.slice(1, -1))
+			.join('')
+			.split(' ');
+	const phpList = list(php, ';');
+	assert.equal(phpList.length, 187);
+	assert.deepEqual(list(fs.readFileSync(SOURCE, 'utf8'), '.split'), phpList);
+	for (const domain of phpList) {
+		const url = 'https://www.google.' + domain + '/maps/embed?pb=1';
+		assert.equal(id(url), url);
+	}
+	for (const domain of ['xy', 'co.zz', 'com.evil.test', 'dev', 'co']) {
+		assert.equal(id('https://www.google.' + domain + '/maps'), null);
+	}
+	assert.equal(id('https://www.maps.google.de/maps'), null);
+	// The filter tuedion_cookie_google_maps_domains replaces the list.
+	assert.equal(id('https://www.google.de/maps', ['google.com']), null);
+	assert.equal(
+		id('https://maps.proxy.test/maps', ['proxy.test']),
+		'https://maps.proxy.test/maps'
+	);
 });

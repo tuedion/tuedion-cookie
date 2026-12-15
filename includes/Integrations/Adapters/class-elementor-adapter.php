@@ -61,7 +61,7 @@ final class Elementor_Adapter {
 	 */
 	public static function filter_widget_content( string $content ): string {
 		// If content has no iframe tag, return fast.
-		if ( ! str_contains( $content, '<iframe' ) ) {
+		if ( false === stripos( $content, '<iframe' ) ) {
 			return $content;
 		}
 

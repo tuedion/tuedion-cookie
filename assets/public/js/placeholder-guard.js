@@ -8,12 +8,14 @@
  * - inserts data-title as HTML;
  * - puts data-id into the embed URL (for Google Maps, data-id is the URL);
  * - copies every data-iframe-* attribute to the iframe;
+ * - puts data-params after the embed URL;
  * - loads data-thumbnail before consent.
  *
  * bootstrap.js calls guardAll() before each IframeManager run. After it:
  * - data-title holds no markup;
  * - data-id is a YouTube or Vimeo video ID, or an https Google Maps URL;
  * - no data-iframe-* attribute is left;
+ * - data-params holds only documented player parameters, and none for a map;
  * - data-thumbnail is left only for a YouTube image from i.ytimg.com, and
  *   only when the site owner turned video thumbnails on.
  * A div that fails the ID check loses data-service, so IframeManager
@@ -30,12 +32,42 @@
 
 	const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 	const VIMEO_ID = /^[0-9]{1,15}$/;
-	// google.com, a country domain (google.de, google.co.uk, google.com.tr),
-	// with an optional www. or maps. prefix. No other top-level domains.
-	const GOOGLE_HOST =
-		/^(?:www\.|maps\.)?google\.(?:com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/;
+	// Google's country domains without the "google." part. The same list as
+	// Iframe_Enforcer::GOOGLE_DOMAINS (PHP); a test compares them.
+	const GOOGLE_DOMAINS = (
+		'com ad ae com.af com.ag al am co.ao com.ar as at com.au az ba com.bd ' +
+		'be bf bg com.bh bi bj com.bn com.bo com.br bs bt co.bw by com.bz ca ' +
+		'cd cf cg ch ci co.ck cl cm cn com.co co.cr com.cu cv com.cy cz de dj ' +
+		'dk dm com.do dz com.ec ee com.eg es com.et fi com.fj fm fr ga ge gg ' +
+		'com.gh com.gi gl gm gr com.gt gy com.hk hn hr ht hu co.id ie co.il ' +
+		'im co.in iq is it je com.jm jo co.jp co.ke com.kh ki kg co.kr com.kw ' +
+		'kz la com.lb li lk co.ls lt lu lv com.ly co.ma md me mg mk ml com.mm ' +
+		'mn com.mt mu mv mw com.mx com.my co.mz com.na com.ng com.ni ne nl no ' +
+		'com.np nr nu co.nz com.om com.pa com.pe com.pg com.ph com.pk pl pn ' +
+		'com.pr ps pt com.py com.qa ro ru rw com.sa com.sb sc se com.sg sh si ' +
+		'sk com.sl sn so sm sr st com.sv td tg co.th com.tj tl tm tn to ' +
+		'com.tr tt com.tw co.tz com.ua co.ug co.uk com.uy co.uz com.vc co.ve ' +
+		'co.vi com.vn vu ws rs co.za co.zm co.zw cat'
+	)
+		.split(' ')
+		.map(function (domain) {
+			return 'google.' + domain;
+		});
 	const MAPS_PATH = /^\/maps(?:\/|$)/;
 	const IFRAME_PREFIX = 'data-iframe-';
+
+	/**
+	 * Player parameters that may stay, per service: the names in the player
+	 * documentation of YouTube and Vimeo, plus "mute" (YouTube) and the private
+	 * video hash "h", the API names and the time range (Vimeo). Others are
+	 * removed, for example the share ID "si" of YouTube.
+	 */
+	const PLAYER_PARAMS = {
+		youtube:
+			'autoplay cc_lang_pref cc_load_policy color controls disablekb enablejsapi end fs hl iv_load_policy list listType loop modestbranding mute origin playlist playsinline rel start',
+		vimeo: 'h airplay api app_id ask_ai audio_track audiotrack autopause autoplay background badge byline cc chapter_id chapters chromecast color colors controls dnt end_time fullscreen initial_quality interactive_markers interactive_params keyboard loop max_quality min_quality muted pip play_button_position player_id playsinline portrait preload progress_bar quality quality_selector responsive skipping_forward speed start_time texttrack thumbnail_id title transcript transparent unmute_button vimeo_logo volume watch_full_video',
+	};
+	const PARAM_VALUE = /^[\w.,:=/~+ -]{0,200}$/;
 
 	/**
 	 * Make a title safe for insertion as HTML. Without "<" no element can be
@@ -55,11 +87,12 @@
 	 * The normalized Google Maps embed URL (always https), or null when the URL
 	 * is not an http(s) URL on a Google host with a /maps path.
 	 *
-	 * @param {string} value   Raw URL.
-	 * @param {string} baseUrl Page URL, for protocol-relative URLs.
+	 * @param {string}   value     Raw URL.
+	 * @param {string}   baseUrl   Page URL, for protocol-relative URLs.
+	 * @param {string[]} [domains] Allowed domains, default GOOGLE_DOMAINS.
 	 * @return {string|null} Normalized URL, or null.
 	 */
-	function normalizeMapUrl(value, baseUrl) {
+	function normalizeMapUrl(value, baseUrl, domains) {
 		let url;
 		try {
 			url = new URL(String(value || '').trim(), baseUrl);
@@ -72,7 +105,8 @@
 		if (url.username || url.password) {
 			return null;
 		}
-		if (!GOOGLE_HOST.test(url.hostname.toLowerCase())) {
+		const host = url.hostname.toLowerCase().replace(/^(?:www|maps)\./, '');
+		if ((domains || GOOGLE_DOMAINS).indexOf(host) === -1) {
 			return null;
 		}
 		if (!MAPS_PATH.test(url.pathname)) {
@@ -86,12 +120,13 @@
 	/**
 	 * The normalized data-id for the service, or null when it is not valid.
 	 *
-	 * @param {string} service Service ID.
-	 * @param {string} id      Raw data-id.
-	 * @param {string} baseUrl Page URL.
+	 * @param {string}   service       Service ID.
+	 * @param {string}   id            Raw data-id.
+	 * @param {string}   baseUrl       Page URL.
+	 * @param {string[]} [mapsDomains] Allowed domains for a map.
 	 * @return {string|null} Normalized ID, or null.
 	 */
-	function normalizeId(service, id, baseUrl) {
+	function normalizeId(service, id, baseUrl, mapsDomains) {
 		const value = String(id || '').trim();
 		if (service === 'youtube') {
 			return YOUTUBE_ID.test(value) ? value : null;
@@ -100,9 +135,34 @@
 			return VIMEO_ID.test(value) ? value : null;
 		}
 		if (service === 'google-maps') {
-			return normalizeMapUrl(value, baseUrl);
+			return normalizeMapUrl(value, baseUrl, mapsDomains);
 		}
 		return null;
+	}
+
+	/**
+	 * The player parameters that may follow the embed URL.
+	 *
+	 * @param {string} service Service ID.
+	 * @param {string} params  Raw data-params.
+	 * @param {string} baseUrl Page URL. "origin" stays only for the page itself.
+	 * @return {string} Query string without "?", empty when nothing is left.
+	 */
+	function normalizeParams(service, params, baseUrl) {
+		const names = (PLAYER_PARAMS[service] || '').split(' ');
+		const result = new URLSearchParams();
+		new URLSearchParams(String(params || '')).forEach(
+			function (value, name) {
+				if (
+					names.indexOf(name) !== -1 &&
+					PARAM_VALUE.test(value) &&
+					(name !== 'origin' || value === new URL(baseUrl).origin)
+				) {
+					result.set(name, value);
+				}
+			}
+		);
+		return result.toString();
 	}
 
 	/**
@@ -130,10 +190,11 @@
 	/**
 	 * Check and clean one placeholder element.
 	 *
-	 * @param {Element} element            Placeholder element.
-	 * @param {Object}  options            Options.
-	 * @param {boolean} options.thumbnails Whether video thumbnails are on.
-	 * @param {string}  options.baseUrl    Page URL.
+	 * @param {Element}  element               Placeholder element.
+	 * @param {Object}   options               Options.
+	 * @param {boolean}  options.thumbnails    Whether video thumbnails are on.
+	 * @param {string}   options.baseUrl       Page URL.
+	 * @param {string[]} [options.mapsDomains] Allowed domains for a map.
 	 * @return {boolean} True when the element stays a placeholder.
 	 */
 	function guard(element, options) {
@@ -153,7 +214,8 @@
 		const id = normalizeId(
 			service,
 			element.getAttribute('data-id'),
-			opts.baseUrl
+			opts.baseUrl,
+			opts.mapsDomains
 		);
 		if (id === null) {
 			element.removeAttribute('data-service');
@@ -165,6 +227,19 @@
 		}
 		if (element.getAttribute('data-id') !== id) {
 			element.setAttribute('data-id', id);
+		}
+
+		if (element.hasAttribute('data-params')) {
+			const params = normalizeParams(
+				service,
+				element.getAttribute('data-params'),
+				opts.baseUrl
+			);
+			if (params) {
+				element.setAttribute('data-params', params);
+			} else {
+				element.removeAttribute('data-params');
+			}
 		}
 
 		if (element.hasAttribute('data-thumbnail')) {
@@ -210,6 +285,7 @@
 		SERVICES: SERVICES.slice(),
 		escapeTitle,
 		normalizeId,
+		normalizeParams,
 		isAllowedThumbnail,
 		guard,
 		guardAll,
