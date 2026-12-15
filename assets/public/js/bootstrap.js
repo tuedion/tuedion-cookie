@@ -897,6 +897,110 @@
 	}
 
 	/**
+	 * Whether the styles of the page take an element out of the normal flow.
+	 *
+	 * @param {HTMLElement} element Element.
+	 * @return {boolean} True for position: absolute.
+	 */
+	function isAbsolute(element) {
+		return window.getComputedStyle(element).position === 'absolute';
+	}
+
+	/**
+	 * The nearest element around a placeholder that absolute positions refer to.
+	 * offsetParent has no value inside a hidden tab.
+	 *
+	 * @param {HTMLElement} placeholder Placeholder element.
+	 * @return {HTMLElement|null} Element below the body, or null.
+	 */
+	function positionedBox(placeholder) {
+		let box = placeholder.parentElement;
+		while (box && box !== document.body) {
+			if (window.getComputedStyle(box).position !== 'static') {
+				return box;
+			}
+			box = box.parentElement;
+		}
+		return null;
+	}
+
+	/**
+	 * Put a placeholder where its iframe would be. Many wrappers keep the ratio
+	 * with padding and position the iframe on top of it (Vimeo embed code,
+	 * Bootstrap, themes). Their styles apply to iframes only, so a placeholder
+	 * would start below the padding. An iframe without an address shows whether
+	 * the page does this. It makes no request and stays in the page only for
+	 * this check.
+	 *
+	 * @param {HTMLElement[]} placeholders Placeholder elements.
+	 */
+	function fillWrappers(placeholders) {
+		const checks = placeholders.filter(function (placeholder) {
+			return !isAbsolute(placeholder) && positionedBox(placeholder);
+		});
+		const frames = checks.map(function (placeholder) {
+			const frame = document.createElement('iframe');
+			frame.className = placeholder.className;
+			frame.classList.remove('tdcc-managed');
+			frame.style.cssText = placeholder.style.cssText;
+			placeholder.parentNode.insertBefore(frame, placeholder);
+			return frame;
+		});
+		const results = frames.map(isAbsolute);
+		checks.forEach(function (placeholder, index) {
+			frames[index].remove();
+			if (results[index]) {
+				placeholder.classList.add('tdcc-fill');
+			}
+		});
+	}
+
+	/**
+	 * Fit the placeholders to the page: the position of the iframe, and enough
+	 * height for the text and the buttons in a small box, for example on a
+	 * phone. The style sheet uses the height only until the embed is loaded.
+	 *
+	 * @param {HTMLElement[]} placeholders Placeholder elements.
+	 */
+	function fitPlaceholders(placeholders) {
+		const hasSelector =
+			!!window.CSS &&
+			!!window.CSS.supports &&
+			window.CSS.supports('selector(:has(*))');
+		const targets = placeholders.filter(function (placeholder) {
+			// The style sheet handles the embed block of WordPress.
+			return !(
+				hasSelector &&
+				placeholder.closest('.wp-embed-responsive .wp-has-aspect-ratio')
+			);
+		});
+		fillWrappers(targets);
+
+		targets
+			.map(function (placeholder) {
+				const text = placeholder.querySelector('.cll .c-t-cn');
+				// The text has 24 pixels of space above and below.
+				const height =
+					text && text.offsetHeight ? text.offsetHeight + 48 : 0;
+				return {
+					height,
+					box: isAbsolute(placeholder)
+						? positionedBox(placeholder)
+						: height > placeholder.offsetHeight && placeholder,
+				};
+			})
+			.forEach(function (item) {
+				if (item.box && item.height) {
+					item.box.classList.add('tdcc-text-box');
+					item.box.style.setProperty(
+						'--tdcc-text-height',
+						item.height + 'px'
+					);
+				}
+			});
+	}
+
+	/**
 	 * Run IframeManager on the placeholders of the page.
 	 * - A placeholder with a loaded embed is left out, so a playing video does
 	 *   not start again or load twice.
@@ -944,6 +1048,7 @@
 				ownCovers.add(cover);
 			}
 		});
+		fitPlaceholders(placeholders);
 	}
 
 	/**

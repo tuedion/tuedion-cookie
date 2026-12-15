@@ -300,6 +300,7 @@ div[data-service].tdcc-managed {
 	position: relative !important;
 	display: block !important;
 	width: 100% !important;
+	min-width: 0;
 	max-width: 100% !important;
 	min-height: 250px;
 	margin-left: auto !important;
@@ -317,7 +318,8 @@ div[data-service].tdcc-managed {
 .elementor-widget-video div[data-service],
 .elementor-video-wrapper div[data-service],
 .elementor-fit-aspect-ratio div[data-service],
-div[data-service].elementor-video {
+div[data-service].elementor-video,
+div[data-service].tdcc-fill {
 	position: absolute !important;
 	top: 0 !important;
 	left: 0 !important;
@@ -336,7 +338,8 @@ div[data-service].elementor-video {
 .elementor-widget-video div[data-service]::before,
 .elementor-video-wrapper div[data-service]::before,
 div[data-service][data-widget]::before,
-div[data-service].elementor-video::before {
+div[data-service].elementor-video::before,
+div[data-service].tdcc-fill::before {
 	display: none !important;
 	padding-top: 0 !important;
 	height: 0 !important;
@@ -402,6 +405,7 @@ div[data-service] .cll .c-nt {
 }
 
 div[data-service] .cll .c-n-c {
+	box-sizing: border-box !important;
 	width: 100% !important;
 	max-width: 520px !important;
 	padding: 24px 20px !important;
@@ -417,6 +421,7 @@ div[data-service] .cll .c-n-c {
 
 /* stylelint-disable-next-line no-descending-specificity -- The state rule above (.c-h-b or .c-h-n) has a higher specificity and both use !important, so the order does not change the result. */
 div[data-service] .cll .c-t-cn {
+	box-sizing: border-box !important;
 	display: flex !important;
 	flex-direction: column !important;
 	align-items: center !important;
@@ -522,6 +527,92 @@ div[data-service] .cll .c-la-b:hover {
 	background: rgba(255, 255, 255, 0.35) !important;
 	border-color: rgba(255, 255, 255, 0.7) !important;
 	transform: translateY(-1px) !important;
+}
+
+/* 5. Wrappers that keep the ratio of an iframe with padding.
+ *
+ * WordPress embed block: the wrapper has a ::before with the padding and the
+ * iframe lies on top of it. The placeholder is in the normal flow, so it would
+ * start below the padding. Here the placeholder has the ratio instead. It grows
+ * when its text needs more space, and has exactly the ratio after consent.
+ * Browsers without :has() use the class tdcc-fill (bootstrap.js).
+ */
+/* stylelint-disable selector-class-pattern -- WordPress uses the class name wp-block-embed__wrapper, which the plugin cannot rename. */
+@supports selector(:has(*)) {
+
+	.wp-has-aspect-ratio {
+		--tdcc-ratio: 50%;
+	}
+
+	.wp-embed-aspect-21-9 {
+		--tdcc-ratio: 42.85%;
+	}
+
+	.wp-embed-aspect-16-9 {
+		--tdcc-ratio: 56.25%;
+	}
+
+	.wp-embed-aspect-4-3 {
+		--tdcc-ratio: 75%;
+	}
+
+	.wp-embed-aspect-1-1 {
+		--tdcc-ratio: 100%;
+	}
+
+	.wp-embed-aspect-9-16 {
+		--tdcc-ratio: 177.77%;
+	}
+
+	.wp-embed-aspect-1-2 {
+		--tdcc-ratio: 200%;
+	}
+
+	.wp-embed-responsive .wp-has-aspect-ratio .wp-block-embed__wrapper:has(> div[data-service].tdcc-managed)::before {
+		display: none;
+	}
+
+	.wp-embed-responsive .wp-has-aspect-ratio .wp-block-embed__wrapper > div[data-service].tdcc-managed {
+		display: grid !important;
+		min-height: 0 !important;
+	}
+
+	.wp-embed-responsive .wp-has-aspect-ratio .wp-block-embed__wrapper > div[data-service].tdcc-managed::before {
+		grid-area: 1 / 1;
+		padding-top: var(--tdcc-ratio);
+	}
+
+	.wp-embed-responsive .wp-has-aspect-ratio .wp-block-embed__wrapper > div[data-service].tdcc-managed .cll {
+		grid-area: 1 / 1;
+		position: relative !important;
+		height: auto !important;
+		min-width: 0;
+	}
+
+	.wp-embed-responsive .wp-has-aspect-ratio .wp-block-embed__wrapper > div[data-service].tdcc-managed .cll .c-nt {
+		position: relative !important;
+	}
+
+	/* Space for the text of the placeholder in a small wrapper (bootstrap.js measures the height). */
+	.tdcc-text-box:has(div[data-service]:not(.c-h-b)) {
+		box-sizing: border-box !important;
+		min-height: var(--tdcc-text-height) !important;
+	}
+}
+/* stylelint-enable selector-class-pattern */
+
+/* The same for a small placeholder in the normal flow. */
+div[data-service].tdcc-text-box:not(.c-h-b) {
+	min-height: var(--tdcc-text-height) !important;
+}
+
+/* 6. Block themes: a placeholder directly in the content is as wide as the text column. */
+.is-layout-constrained > div[data-service].tdcc-managed:not(.alignwide):not(.alignfull):not(.alignleft):not(.alignright) {
+	max-width: min(100%, var(--wp--style--global--content-size, 100%)) !important;
+}
+
+.is-layout-constrained > div[data-service].tdcc-managed.alignwide {
+	max-width: min(100%, var(--wp--style--global--wide-size, 100%)) !important;
 }
 
 /* Thumbnail and gradient overlay */
