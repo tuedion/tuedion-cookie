@@ -614,6 +614,11 @@ final class Cookie_Table_Builder {
 			$core_necessary = array( 'cc_cookie' );
 			if ( ! empty( $settings['advanced']['iframe_blocking'] ) ) {
 				array_push( $core_necessary, 'im_youtube', 'im_vimeo', 'im_google-maps' );
+				// The other embeds only when the site owner has added them.
+				$configured_ids = array_column( (array) ( $settings['services'] ?? array() ), 'id' );
+				foreach ( array_intersect( array_keys( Iframe_Enforcer::get_other_embeds() ), $configured_ids ) as $embed_id ) {
+					$core_necessary[] = 'im_' . $embed_id;
+				}
 			}
 
 			// Strictly Necessary platform cookies (Architecture Rule #19: admin session cookies are never declared to visitors).
@@ -629,7 +634,7 @@ final class Cookie_Table_Builder {
 					continue;
 				}
 				$seen[ $name ] = true;
-				$dict          = self::COOKIE_DICTIONARY[ $name ] ?? null;
+				$dict          = self::COOKIE_DICTIONARY[ $name ] ?? ( str_starts_with( $name, 'im_' ) ? self::EMBED_COOKIE : null );
 				$desc          = $dict['desc'][ $lang ] ?? $dict['desc']['en'] ?? __( 'Essential system cookie.', 'tuedion-cookie' );
 				$dur_key       = $dict['duration'] ?? 'session';
 				$body[]        = array(
@@ -739,6 +744,10 @@ final class Cookie_Table_Builder {
 
 		foreach ( $detected_cookies as $dc ) {
 			if ( ! is_array( $dc ) ) {
+				continue;
+			}
+			// Nobody knows the purpose of this cookie. Results from before 1.6.1 call it "necessary".
+			if ( Cookie_Scanner::UNCLASSIFIED === ( $dc['source'] ?? '' ) ) {
 				continue;
 			}
 			$dc_cat = (string) ( $dc['category'] ?? '' );

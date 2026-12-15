@@ -689,7 +689,6 @@ document.addEventListener('DOMContentLoaded', function () {
 					{
 						service_name: serviceName.trim(),
 						service_category: category,
-						service_domain: domain,
 					},
 					function () {
 						setTimeout(function () {

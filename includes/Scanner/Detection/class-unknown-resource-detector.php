@@ -62,8 +62,8 @@ final class Unknown_Resource_Detector {
 			$domain = strtolower( $domain );
 		}
 
-		// Ignore internal WordPress scripts/domains.
-		if ( $domain === $home_host || str_ends_with( $domain, '.' . $home_host ) ) {
+		// Ignore internal WordPress scripts/domains. An unknown cookie of the own domain still needs a review.
+		if ( self::TYPE_COOKIE !== $type && ( $domain === $home_host || str_ends_with( $domain, '.' . $home_host ) ) ) {
 			return null;
 		}
 
@@ -83,7 +83,7 @@ final class Unknown_Resource_Detector {
 		}
 
 		// Check if known in Service_Registry.
-		if ( $this->is_known_service_domain( $domain ) ) {
+		if ( self::TYPE_COOKIE !== $type && $this->is_known_service_domain( $domain ) ) {
 			return null;
 		}
 
@@ -155,6 +155,17 @@ final class Unknown_Resource_Detector {
 		}
 
 		return array_values( array_filter( $all, static fn( array $item ): bool => ( $item['status'] ?? self::STATUS_PENDING ) === $status_filter ) );
+	}
+
+	/**
+	 * Get one unknown resource.
+	 *
+	 * @param string $id Resource ID.
+	 * @return array<string, mixed>|null
+	 */
+	public function find( string $id ): ?array {
+		$all = get_option( self::OPTION_KEY, array() );
+		return is_array( $all ) && is_array( $all[ $id ] ?? null ) ? $all[ $id ] : null;
 	}
 
 	/**

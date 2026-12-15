@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Tuedion\CookieConsent\Diagnostics;
 
 use Tuedion\CookieConsent\Consent\Cookie_Table_Builder;
+use Tuedion\CookieConsent\Consent\Iframe_Enforcer;
 use Tuedion\CookieConsent\Database\Cookie_Database;
 use Tuedion\CookieConsent\Database\Cookie_Database_Updater;
 use Tuedion\CookieConsent\Detection\Confidence_Scorer;
@@ -30,6 +31,7 @@ use Tuedion\CookieConsent\Scanner\Smart\Change_Watcher;
 use Tuedion\CookieConsent\Scanner\Detection\Unknown_Resource_Detector;
 use Tuedion\CookieConsent\Settings\Compiler;
 use Tuedion\CookieConsent\Settings\Repository;
+use Tuedion\CookieConsent\Settings\Validator;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -41,6 +43,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  * and identifies real active trackers, embedded media iframes, and cookies in use.
  */
 final class Cookie_Scanner {
+
+	/**
+	 * Category and source of a cookie that is in no service and not in the Open Cookie Database.
+	 */
+	public const UNCLASSIFIED = 'unclassified';
 
 	public const OPTION_KEY           = 'tdcc_scanner_results';
 	public const CRON_HOOK            = 'tdcc_scheduled_cookie_scan';
@@ -768,6 +775,12 @@ final class Cookie_Scanner {
 			$seen[ $sc['name'] ] = true;
 		}
 
+		// Other cookies of this plugin. The public cookie table describes them.
+		$seen[ (string) ( Repository::get_settings()['cookie']['name'] ?? '' ) ] = true;
+		foreach ( array( 'youtube', 'vimeo', 'google-maps', ...array_keys( Iframe_Enforcer::get_other_embeds() ) ) as $embed_id ) {
+			$seen[ 'im_' . $embed_id ] = true;
+		}
+
 		// 2. Cookies derived from Detected Services
 		$service_cookie_map = array(
 			'google-analytics'   => array(
@@ -929,11 +942,12 @@ final class Cookie_Scanner {
 				$cookies[] = array(
 					'name'        => $raw_clean,
 					'service'     => __( 'Detected Cookie', 'tuedion-cookie' ),
-					'category'    => 'necessary',
+					// Nobody knows its purpose yet. Visitors see it after the administrator has added it to a service.
+					'category'    => self::UNCLASSIFIED,
 					'domain'      => $site_host,
 					'duration'    => 'Session',
 					'description' => __( 'Detected active on site during scanner audit.', 'tuedion-cookie' ),
-					'source'      => 'unclassified',
+					'source'      => self::UNCLASSIFIED,
 				);
 			}
 		}
@@ -944,9 +958,9 @@ final class Cookie_Scanner {
 	/**
 	 * Synchronize all detected services into the active plugin configuration ($settings['services']).
 	 *
-	 * @return int Number of newly synchronized services.
+	 * @return int|null Number of newly synchronized services, or null when the settings were not saved.
 	 */
-	public static function sync_detected_services_to_settings(): int {
+	public static function sync_detected_services_to_settings(): ?int {
 		$results  = self::get_results();
 		$detected = $results['detected_services'] ?? array();
 		if ( empty( $detected ) ) {
@@ -986,7 +1000,7 @@ final class Cookie_Scanner {
 		if ( $added_count > 0 ) {
 			$settings['services'] = $services;
 			if ( ! Repository::update_settings( $settings ) ) {
-				return 0;
+				return null;
 			}
 		}
 
@@ -1347,11 +1361,11 @@ final class Cookie_Scanner {
 				(string) ( $u_res['domain'] ?? '' )
 			);
 		}
-		foreach ( $raw_cookies_list as $cookie_name ) {
-			if ( Cookie_Database::find( $cookie_name ) === null ) {
+		foreach ( self::build_cookies_catalog( array_keys( $detected_services ), $raw_cookies_list ) as $found_cookie ) {
+			if ( self::UNCLASSIFIED === $found_cookie['source'] ) {
 				$detector->inspect_and_record(
 					Unknown_Resource_Detector::TYPE_COOKIE,
-					$cookie_name,
+					(string) $found_cookie['name'],
 					(string) ( $scanned_urls[0] ?? home_url( '/' ) )
 				);
 			}
@@ -1645,9 +1659,8 @@ final class Cookie_Scanner {
 		}
 
 		if ( 'categorize' === $sub_action ) {
-			$name   = isset( $_POST['service_name'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['service_name'] ) ) : '';
-			$cat    = isset( $_POST['service_category'] ) ? sanitize_key( wp_unslash( (string) $_POST['service_category'] ) ) : 'marketing';
-			$domain = isset( $_POST['service_domain'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['service_domain'] ) ) : '';
+			$name = isset( $_POST['service_name'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['service_name'] ) ) : '';
+			$cat  = isset( $_POST['service_category'] ) ? sanitize_key( wp_unslash( (string) $_POST['service_category'] ) ) : 'marketing';
 
 			if ( '' === $name ) {
 				wp_send_json_error( array( 'message' => __( 'Service name cannot be empty.', 'tuedion-cookie' ) ) );
@@ -1659,15 +1672,32 @@ final class Cookie_Scanner {
 			$settings          = Repository::get_settings();
 			$existing_services = $settings['services'] ?? array();
 			$slug              = sanitize_title( $name );
+			$resource          = $detector->find( $resource_id );
+			$is_cookie         = null !== $resource && Unknown_Resource_Detector::TYPE_COOKIE === $resource['type'];
+			$cookies           = $is_cookie ? array( (string) $resource['identifier'] ) : array();
+			// The plugin blocks the scripts and iframes from this domain from now on.
+			$domains = null !== $resource && ! $is_cookie ? Validator::sanitize_domains( array( $resource['domain'] ) ) : array();
+			if ( $domains && isset( Service_Registry::get_catalogue()[ $slug ] ) ) {
+				// A built-in service keeps its own domains.
+				$slug .= '-custom';
+			}
 
-			$existing_services[] = array(
-				'id'          => $slug,
-				'label'       => $name,
-				'category'    => $cat,
-				'cookies'     => array(),
-				/* translators: %s: Service domain name */
-				'description' => sprintf( __( 'Custom service for %s', 'tuedion-cookie' ), $domain ),
-			);
+			// Several unknown cookies can belong to one service.
+			$index = array_search( $slug, array_map( static fn( $service ) => $service['id'] ?? null, $existing_services ), true );
+			if ( false === $index ) {
+				$existing_services[] = array(
+					'id'          => $slug,
+					'label'       => $name,
+					'category'    => $cat,
+					'cookies'     => $cookies,
+					'domains'     => $domains,
+					/* translators: %s: Service domain name */
+					'description' => sprintf( __( 'Custom service for %s', 'tuedion-cookie' ), $resource['domain'] ?? '' ),
+				);
+			} else {
+				$existing_services[ $index ]['domains'] = array_merge( (array) ( $existing_services[ $index ]['domains'] ?? array() ), $domains );
+				$existing_services[ $index ]['cookies'] = array_values( array_unique( array_merge( (array) ( $existing_services[ $index ]['cookies'] ?? array() ), $cookies ) ) );
+			}
 
 			$settings['services'] = $existing_services;
 			$errors               = Repository::save_settings( $settings );
@@ -1695,7 +1725,7 @@ final class Cookie_Scanner {
 				array(
 					/* translators: %s: Service name */
 					'message' => sprintf( __( 'Service "%s" created and added to preferences.', 'tuedion-cookie' ), $name ),
-					'service' => end( $settings['services'] ),
+					'service' => $existing_services[ false === $index ? array_key_last( $existing_services ) : $index ],
 				)
 			);
 		}
@@ -1873,6 +1903,9 @@ final class Cookie_Scanner {
 		}
 
 		$synced_count = self::sync_detected_services_to_settings();
+		if ( null === $synced_count ) {
+			wp_send_json_error( array( 'message' => __( 'The settings were not saved. Reload the page and try again.', 'tuedion-cookie' ) ) );
+		}
 		/* translators: %d: Number of synchronized services */
 		$sync_message = sprintf( __( '%d services synchronized to cookie preferences.', 'tuedion-cookie' ), $synced_count );
 		wp_send_json_success(
