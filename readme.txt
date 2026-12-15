@@ -26,7 +26,7 @@ Tuedion Cookie gives site owners and enterprise administrators complete control 
 * **Internationalization & RTL Support:** Built-in translations for 9 languages (English, Turkish, German, French, Spanish, Italian, Dutch, Arabic, Russian) with automatic document language detection, long-word hyphenation, and true RTL mirroring.
 * **Consent Records for Audits (GDPR Art. 7(1)):** Minimal, privacy-first consent logging with zero DB writes when disabled, strict IP anonymization (`wp_privacy_anonymize_ip()`), non-reversible User Agent hashing, automated retention cleanup, and CSV export.
 * **WordPress Ecosystem Adapters:**
-  - **WooCommerce:** Strict protection of essential cart/session cookies with zero checkout disruption.
+  - **WooCommerce:** Essential cart and session cookies are never blocked. The order attribution cookies (sbjs_*) wait for marketing consent.
   - **Elementor:** Automatic transformation of Video and Google Maps widgets into consent cards with dynamic popup reactivation.
   - **Form Plugins (CF7, WPForms, Gravity Forms, Fluent Forms):** Anti-spam CAPTCHA challenge protection with accessible consent notices.
   - **Speed & Cache Optimizers:** Built-in delay/defer exclusions and cache flushing for WP Rocket, LiteSpeed, Autoptimize, SiteGround, Perfmatters, FlyingPress, and 6 more engines.
@@ -161,6 +161,7 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 * New: Settings for sites behind a proxy or CDN: select the header with the visitor IP address and enter the addresses of the proxies. The default is off. The header is used only for requests from these addresses. Filter: tuedion_cookie_trusted_proxies. Keep it off when the web server already corrects the visitor address (Apache mod_remoteip, nginx real_ip).
 * New: "Records of One Visitor" on the Consent Logs screen exports or deletes the records of one consent ID. When logging is on, the [tuedion_cookie_declaration] shortcode shows visitors their own consent ID.
 * Fix: The request limit of the log counts in fixed windows of one minute. Before this version, constant traffic from one address could keep the limit closed for longer than a minute.
+* Fix: Scripts that depend on each other now start in the right order on the page where the visitor gives the first consent.
 * Fix: After a withdrawal, the page reload waits up to one second for the log record. Before this version the reload after 0.2 seconds could cancel it.
 * Fix: The CSV export reads the log in batches and has no limit of 50,000 records.
 * Fix: When the server cannot take a log record, the browser sends it again later, up to five times. An unlock of single embeds is no longer recorded as "Accept all".
@@ -176,6 +177,7 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 * Security: Only the consent window and the placeholder buttons that the plugin builds record consent. Other buttons in the page with data-cc="accept-all", data-cc="accept-custom" or data-tdcc-unlock-category now open the preferences window. If your theme has its own accept button, set pageAcceptButtons to true with the filter tuedion_cookie_public_config.
 * Privacy: Full-page blocking now also works when another plugin turns off the WordPress page buffer. Elementor does this on sites with WordPress 6.9 or later. On such a site, earlier versions did not block scripts and iframes that a theme or plugin prints directly into the page. If you use Elementor, update and check your site.
 * Privacy: Elementor: the YouTube and Vimeo player scripts wait for consent. This covers the Video widget, background videos and the lightbox. A YouTube widget without a cover image shows the consent placeholder at once.
+* Privacy: WooCommerce: the order attribution scripts and their cookies (sbjs_*) wait for marketing consent. An order from a visitor without this consent has no source in the order details. To change the category, add the service "WooCommerce Order Attribution" in Categories & Services.
 * Privacy: The script blocker and the iframe blocker read the page with the WordPress HTML API, as the browser does. They find tags without quotes, in upper case, and with unusual attributes, and no longer change code or text that only looks like a tag.
 * Behavior change: The script blocker no longer skips a tracking script because its tag contains "jquery", "cookieconsent" or "data-rocketignore". Tracking code that a plugin attaches to the WordPress handle "jquery" is blocked too. To exclude a script, use the filter tuedion_cookie_immune_script_handles or data-category="necessary".
 * Behavior change: An iframe no longer skips the blocker because of the attribute data-service, the class tdcc-managed, or an element with the class "cll" around it.
