@@ -95,19 +95,19 @@ final class Consent_Logger {
 		$settings = Repository::get_settings();
 		$revision = (int) ( $settings['revision'] ?? 1 );
 
-		// 3. Rate limits. Only the masked IP address is used and stored.
-		$anonymized_ip = Client_Ip::get_anonymized();
-		if ( ! self::is_within_rate_limits( $anonymized_ip ) ) {
-			wp_send_json_error( array( 'message' => 'Rate limit exceeded' ), 429 );
-			return;
-		}
-
 		// Strict UUID v4 check to prevent CSV formula injection & malformed data.
 		$consent_uuid = self::sanitize_uuid( sanitize_text_field( wp_unslash( $_POST['consent_uuid'] ?? '' ) ) );
+		$has_receipt  = '' !== $consent_uuid && Consent_Receipt::verify( $consent_uuid, sanitize_key( wp_unslash( $_POST['receipt'] ?? '' ) ) );
 		if ( '' === $consent_uuid ) {
 			$consent_uuid = wp_generate_uuid4();
 		}
-		$receipt = sanitize_key( wp_unslash( $_POST['receipt'] ?? '' ) );
+
+		// 3. Rate limits. Only the masked IP address is used and stored.
+		$anonymized_ip = Client_Ip::get_anonymized();
+		if ( ! self::is_within_rate_limits( $anonymized_ip, $has_receipt ) ) {
+			wp_send_json_error( array( 'message' => 'Rate limit exceeded' ), 429 );
+			return;
+		}
 
 		// Validate and sanitize actionType against allowlist.
 		$action_raw    = sanitize_key( (string) wp_unslash( $_POST['action_type'] ?? 'consent' ) );
@@ -146,9 +146,11 @@ final class Consent_Logger {
 		$allowed_services = array_unique( $allowed_services );
 		$services         = array_slice( array_values( array_intersect( $sanitized_services, $allowed_services ) ), 0, 50 );
 
-		// Deduplication to avoid duplicate logging of the same event within 15 seconds.
-		$dup_key = 'tdcc_dup_' . md5( $consent_uuid . $action_type . wp_json_encode( $categories ) . wp_json_encode( $services ) );
-		if ( get_transient( $dup_key ) ) {
+		// The same choice twice within 15 seconds is one event. Only the last choice counts: a visitor who
+		// refuses, accepts and refuses again has three records, and the last one is the refusal.
+		$last_choice_key = 'tdcc_last_' . md5( $consent_uuid );
+		$choice          = md5( $action_type . wp_json_encode( $categories ) . wp_json_encode( $services ) );
+		if ( get_transient( $last_choice_key ) === $choice ) {
 			wp_send_json_success(
 				array(
 					'logged'       => true,
@@ -163,10 +165,10 @@ final class Consent_Logger {
 			wp_send_json_error( array( 'message' => 'Consent log is full' ), 503 );
 			return;
 		}
-		set_transient( $dup_key, true, 15 );
+		set_transient( $last_choice_key, $choice, 15 );
 
 		// The first record of an ID gets a receipt. Later records must send it back to count as confirmed.
-		$is_verified = Consent_Receipt::verify( $consent_uuid, $receipt ) || ! self::has_confirmed_record( $consent_uuid );
+		$is_verified = $has_receipt || ! self::has_confirmed_record( $consent_uuid );
 
 		// 4. User agent privacy hash (non-reversible)
 		$raw_ua  = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '';
@@ -188,7 +190,7 @@ final class Consent_Logger {
 		);
 
 		if ( ! $is_stored ) {
-			delete_transient( $dup_key );
+			delete_transient( $last_choice_key );
 			wp_send_json_error( array( 'message' => 'Failed to log consent record' ), 500 );
 			return;
 		}
@@ -259,15 +261,14 @@ final class Consent_Logger {
 	/**
 	 * Count the request against the visitor limit and the site-wide limit.
 	 *
-	 * The visitor limit comes first, so that one blocked visitor cannot use up the site-wide limit.
+	 * The site-wide limit has three separate counters: visitors with a receipt, new visitors, and requests
+	 * that another website sends. A flood of one kind does not stop the records of the other kinds. When the
+	 * site-wide limit is used up, the request ends before it creates a counter for its address.
 	 *
 	 * @param string $anonymized_ip Masked IP address.
+	 * @param bool   $has_receipt   Whether the request has a valid receipt for its consent ID.
 	 */
-	private static function is_within_rate_limits( string $anonymized_ip ): bool {
-		if ( ! Rate_Limiter::allow( 'tdcc_rl_' . md5( $anonymized_ip ), self::VISITOR_LOG_LIMIT ) ) {
-			return false;
-		}
-
+	private static function is_within_rate_limits( string $anonymized_ip, bool $has_receipt ): bool {
 		/**
 		 * Filters the highest number of consent log requests per minute for the whole site.
 		 *
@@ -275,7 +276,26 @@ final class Consent_Logger {
 		 */
 		$site_limit = (int) apply_filters( 'tuedion_cookie_log_site_limit', self::DEFAULT_SITE_LOG_LIMIT );
 
-		return $site_limit <= 0 || Rate_Limiter::allow( 'tdcc_rl_site', $site_limit );
+		$site_key = 'tdcc_rl_site';
+		if ( $has_receipt ) {
+			$site_key = 'tdcc_rl_site_known';
+		} elseif ( isset( $_SERVER['HTTP_SEC_FETCH_SITE'] ) && 'cross-site' === $_SERVER['HTTP_SEC_FETCH_SITE'] ) {
+			$site_key = 'tdcc_rl_site_cross';
+		}
+
+		$is_allowed = $site_limit <= 0 || ! Rate_Limiter::is_used_up( $site_key, $site_limit );
+		if ( $is_allowed ) {
+			// The visitor limit comes first, so that one blocked visitor cannot use up the site-wide limit.
+			if ( ! Rate_Limiter::allow( 'tdcc_rl_' . md5( $anonymized_ip ), self::VISITOR_LOG_LIMIT ) ) {
+				return false;
+			}
+			$is_allowed = $site_limit <= 0 || Rate_Limiter::allow( $site_key, $site_limit );
+		}
+
+		if ( ! $is_allowed && 'tdcc_rl_site_cross' !== $site_key ) {
+			Log_Status::note_site_limit();
+		}
+		return $is_allowed;
 	}
 
 	/**

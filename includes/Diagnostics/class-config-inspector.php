@@ -11,6 +11,8 @@ namespace Tuedion\CookieConsent\Diagnostics;
 
 use Tuedion\CookieConsent\Integrations\Google\Consent_Mode_V2;
 use Tuedion\CookieConsent\Integrations\Google\Gcm_Mapping;
+use Tuedion\CookieConsent\Logs\Client_Ip;
+use Tuedion\CookieConsent\Logs\Consent_Logger;
 use Tuedion\CookieConsent\Settings\Compiler;
 use Tuedion\CookieConsent\Settings\Repository;
 
@@ -76,6 +78,11 @@ final class Config_Inspector {
 					implode( ', ', $ungated_signals )
 				);
 			}
+		}
+
+		// 5. Consent log behind a proxy: every visitor would count as the same address.
+		if ( Consent_Logger::is_logging_enabled() && Client_Ip::is_behind_unknown_proxy() ) {
+			$issues[] = __( 'This site is behind a proxy or CDN, and the consent log sees the address of the proxy for every visitor. All visitors then share one request limit, and records can be missing. Select the header with the visitor IP address in the settings.', 'tuedion-cookie' );
 		}
 
 		$formatted_json = (string) wp_json_encode( $config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );

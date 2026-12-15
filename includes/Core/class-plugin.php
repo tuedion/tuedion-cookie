@@ -100,6 +100,7 @@ final class Plugin {
 		if ( is_admin() ) {
 			Menu::register();
 			Assets::register();
+			\Tuedion\CookieConsent\Logs\Log_Status::register();
 			\Tuedion\CookieConsent\Admin\Pages\Categories_Page::register();
 
 			// Early admin actions before output begins.

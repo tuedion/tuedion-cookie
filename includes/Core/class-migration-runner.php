@@ -24,10 +24,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Migration_Runner {
 
 	/**
+	 * Set for one day after a failed table change, so that not every request tries it again.
+	 */
+	private const RETRY_TRANSIENT = 'tdcc_migration_failed';
+
+	/**
 	 * Initial installation runner.
 	 */
 	public static function install(): void {
 		$current_version = get_option( Schema::SCHEMA_VERSION_OPTION );
+		delete_transient( self::RETRY_TRANSIENT );
 
 		Consent_Log_Table::install();
 
@@ -48,10 +54,11 @@ final class Migration_Runner {
 	 * After an update, the first requests of a busy site arrive at the same time. The settings lock lets
 	 * one of them migrate. The others do not wait, so a slow or broken migration does not slow the site
 	 * down. Code that needs a new table column must therefore also work without it. When the migrating
-	 * request dies, the lock ends after 30 seconds and the next request migrates.
+	 * request dies, the lock ends after 30 seconds and the next request migrates. Each step stores its
+	 * version, so a later attempt does not repeat the steps that are done.
 	 */
 	public static function check_and_migrate(): void {
-		if ( ! self::needs_migration() || ! Repository::lock_settings( 0 ) ) {
+		if ( ! self::needs_migration() || get_transient( self::RETRY_TRANSIENT ) || ! Repository::lock_settings( 0 ) ) {
 			return;
 		}
 
@@ -59,7 +66,6 @@ final class Migration_Runner {
 		wp_cache_delete( Schema::SCHEMA_VERSION_OPTION, 'options' );
 		if ( self::needs_migration() ) {
 			self::run_migrations( (string) get_option( Schema::SCHEMA_VERSION_OPTION, '0.0.0' ) );
-			update_option( Schema::SCHEMA_VERSION_OPTION, TUEDION_COOKIE_SCHEMA_VERSION );
 		}
 
 		Repository::unlock_settings();
@@ -85,6 +91,7 @@ final class Migration_Runner {
 				$settings['languages']['auto_detect'] = 'document';
 				Repository::write_settings( $settings );
 			}
+			update_option( Schema::SCHEMA_VERSION_OPTION, '1.0.1' );
 		}
 
 		// 1.0.2 (plugin 1.6.0): stop writing WP Rocket settings and remove the entries older versions wrote.
@@ -97,11 +104,17 @@ final class Migration_Runner {
 			$settings             = Repository::get_settings();
 			$settings['revision'] = max( 1, (int) ( $settings['revision'] ?? 1 ) ) + 1;
 			Repository::write_settings( $settings );
+			update_option( Schema::SCHEMA_VERSION_OPTION, '1.0.2' );
 		}
 
 		// 1.0.3 (plugin 1.6.1): the consent log table gets the "verified" column. dbDelta() keeps the records.
 		if ( version_compare( $from_version, '1.0.3', '<' ) ) {
-			Consent_Log_Table::install();
+			if ( ! Consent_Log_Table::install() ) {
+				set_transient( self::RETRY_TRANSIENT, true, DAY_IN_SECONDS );
+				return;
+			}
+			Consent_Log_Table::adapt_limit_to_stored_rows();
+			update_option( Schema::SCHEMA_VERSION_OPTION, '1.0.3' );
 		}
 	}
 }

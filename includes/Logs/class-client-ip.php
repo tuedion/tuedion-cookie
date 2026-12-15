@@ -70,6 +70,27 @@ final class Client_Ip {
 	}
 
 	/**
+	 * Check whether this request came through a proxy whose address counts as the visitor.
+	 *
+	 * All visitors then share one request limit. The check is for the Diagnostics screen: it finds a proxy
+	 * header that names another address than the direct connection, while no header is selected.
+	 */
+	public static function is_behind_unknown_proxy(): bool {
+		$settings = Repository::get_settings();
+		if ( '' !== (string) ( $settings['logging']['client_ip_header'] ?? '' ) ) {
+			return false;
+		}
+
+		$remote_addr = self::normalize( isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '' );
+		$forwarded   = array();
+		foreach ( self::HEADERS as $server_key ) {
+			$value     = isset( $_SERVER[ $server_key ] ) ? sanitize_text_field( wp_unslash( $_SERVER[ $server_key ] ) ) : '';
+			$forwarded = array_merge( $forwarded, array_filter( array_map( array( self::class, 'normalize' ), explode( ',', $value ) ) ) );
+		}
+		return array() !== $forwarded && ! in_array( $remote_addr, $forwarded, true );
+	}
+
+	/**
 	 * Get the visitor IP address without its last part (IPv4 /24, IPv6 /64).
 	 */
 	public static function get_anonymized(): string {

@@ -27,7 +27,7 @@ function tdcc_uninstall_single_site(): void {
 		return;
 	}
 
-	// Options (Settings\Schema, Core\Migration_Runner, I18n\Translation_Manager, Diagnostics\Cookie_Scanner, Scanner\*).
+	// Options (Settings\Schema, Core\Migration_Runner, I18n\Translation_Manager, Diagnostics\Cookie_Scanner, Scanner\*, Logs\*).
 	$options = array(
 		'tuedion_cookie_settings',
 		'tuedion_cookie_settings.lock',
@@ -40,6 +40,8 @@ function tdcc_uninstall_single_site(): void {
 		'tdcc_scanner_manual_overrides',
 		'tdcc_scanner_unknown_resources',
 		'tdcc_site_changes_detected',
+		'tuedion_cookie_log_status',
+		'tuedion_cookie_log_raised_limit',
 	);
 	foreach ( $options as $option ) {
 		delete_option( $option );

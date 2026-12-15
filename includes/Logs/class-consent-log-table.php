@@ -28,6 +28,8 @@ final class Consent_Log_Table {
 
 	private const ROW_COUNT_TRANSIENT = 'tdcc_log_row_count';
 
+	private const RAISED_LIMIT_OPTION = 'tuedion_cookie_log_raised_limit';
+
 	/**
 	 * Get prefixed table name.
 	 */
@@ -41,8 +43,11 @@ final class Consent_Log_Table {
 	 *
 	 * Column "verified": 1 = first record of the consent ID or a valid receipt, 0 = the receipt is missing
 	 * or wrong, NULL = stored before version 1.6.1, when the log had no receipts.
+	 *
+	 * @return bool False when the table does not have all columns afterwards, for example because the
+	 *              database user may not change tables.
 	 */
-	public static function install(): void {
+	public static function install(): bool {
 		global $wpdb;
 
 		$table_name      = self::get_table_name();
@@ -68,18 +73,34 @@ final class Consent_Log_Table {
 
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		dbDelta( $sql );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- dbDelta() does not report a failed change.
+		return null !== $wpdb->get_var( $wpdb->prepare( 'SHOW COLUMNS FROM %i LIKE %s', $table_name, 'verified' ) );
+	}
+
+	/**
+	 * Raise the record limit for a site that already stores many records. Version 1.6.0 had no limit,
+	 * and the log must not stop because of the update.
+	 */
+	public static function adapt_limit_to_stored_rows(): void {
+		$count = self::count_rows();
+		if ( $count > self::DEFAULT_MAX_ROWS / 2 ) {
+			update_option( self::RAISED_LIMIT_OPTION, 2 * $count, false );
+		}
 	}
 
 	/**
 	 * Get the highest number of records that the log stores. 0 means no limit.
 	 */
 	public static function get_max_rows(): int {
+		$max_rows = max( self::DEFAULT_MAX_ROWS, (int) get_option( self::RAISED_LIMIT_OPTION, 0 ) );
+
 		/**
 		 * Filters the highest number of consent log records.
 		 *
 		 * @param int $max_rows Number of records. 0 removes the limit.
 		 */
-		return max( 0, (int) apply_filters( 'tuedion_cookie_log_max_rows', self::DEFAULT_MAX_ROWS ) );
+		return max( 0, (int) apply_filters( 'tuedion_cookie_log_max_rows', $max_rows ) );
 	}
 
 	/**
@@ -101,6 +122,7 @@ final class Consent_Log_Table {
 				$count = self::count_rows();
 			}
 			set_transient( self::ROW_COUNT_TRANSIENT, $count, 5 * MINUTE_IN_SECONDS );
+			Log_Status::note_rows( $count, $max_rows );
 		}
 
 		return (int) $count >= $max_rows;
@@ -120,6 +142,7 @@ final class Consent_Log_Table {
 	 */
 	public static function forget_row_count(): void {
 		delete_transient( self::ROW_COUNT_TRANSIENT );
+		Log_Status::note_rows( 0, 0 );
 	}
 
 	/**
