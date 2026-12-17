@@ -105,8 +105,9 @@ final class Audit_Request {
 	 * Print the scanner client as the first script of wp_head().
 	 */
 	public static function print_client(): void {
-		self::$printed_tag = self::build_client_tag();
-		echo self::$printed_tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_get_script_tag() escapes the attributes.
+		$attributes        = self::get_client_attributes();
+		self::$printed_tag = wp_get_script_tag( $attributes );
+		wp_print_script_tag( $attributes );
 	}
 
 	/**
@@ -119,14 +120,16 @@ final class Audit_Request {
 		if ( '' === self::$printed_tag ) {
 			return $html;
 		}
-		$html = str_replace( self::$printed_tag, self::build_client_tag(), $html );
+		$html = str_replace( self::$printed_tag, wp_get_script_tag( self::get_client_attributes() ), $html );
 		return Consent_Mode_V2::move_script_first( $html, self::SCRIPT_ID );
 	}
 
 	/**
-	 * Build the script element of the scanner client with its settings.
+	 * Attributes of the script element of the scanner client, with its settings.
+	 *
+	 * @return array<string, string>
 	 */
-	private static function build_client_tag(): string {
+	private static function get_client_attributes(): array {
 		$path     = TUEDION_COOKIE_PATH . 'assets/public/js/scanner-client.js';
 		$settings = Repository::get_settings();
 		$admin    = wp_parse_url( admin_url() );
@@ -143,14 +146,12 @@ final class Audit_Request {
 			'adminOrigin'   => ( $admin['scheme'] ?? 'http' ) . '://' . ( $admin['host'] ?? '' ) . ( isset( $admin['port'] ) ? ':' . $admin['port'] : '' ),
 		);
 
-		return wp_get_script_tag(
-			array(
-				'id'                => self::SCRIPT_ID,
-				'src'               => add_query_arg( 'ver', is_readable( $path ) ? (string) filemtime( $path ) : TUEDION_COOKIE_VERSION, TUEDION_COOKIE_URL . 'assets/public/js/scanner-client.js' ),
-				'data-cfasync'      => 'false',
-				'data-tdcc-audit'   => (string) wp_json_encode( $config ),
-				'data-rocketignore' => 'true',
-			)
+		return array(
+			'id'                => self::SCRIPT_ID,
+			'src'               => add_query_arg( 'ver', is_readable( $path ) ? (string) filemtime( $path ) : TUEDION_COOKIE_VERSION, TUEDION_COOKIE_URL . 'assets/public/js/scanner-client.js' ),
+			'data-cfasync'      => 'false',
+			'data-tdcc-audit'   => (string) wp_json_encode( $config ),
+			'data-rocketignore' => 'true',
 		);
 	}
 

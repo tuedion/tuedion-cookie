@@ -1021,18 +1021,10 @@ final class Cookie_Scanner {
 			wp_send_json_error( array( 'message' => __( 'Unauthorized permission.', 'tuedion-cookie' ) ), 403 );
 		}
 
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Raw JSON payload size-limited, JSON-decoded and strictly sanitized per-field in process_client_scan().
-		$payload_raw = isset( $_POST['payload'] ) ? wp_unslash( (string) $_POST['payload'] ) : '';
-
-		// Restrict maximum payload size to prevent memory exhaustion / DoS.
-		if ( strlen( $payload_raw ) > 200000 ) {
-			wp_send_json_error( array( 'message' => __( 'Payload size exceeds allowed limit.', 'tuedion-cookie' ) ), 413 );
-		}
-
-		$payload = json_decode( $payload_raw, true );
-
-		if ( json_last_error() !== JSON_ERROR_NONE || ! is_array( $payload ) ) {
-			wp_send_json_error( array( 'message' => __( 'Invalid JSON payload received from client scanner.', 'tuedion-cookie' ) ), 400 );
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON: sanitize_scan_payload() decodes it and sanitizes every field.
+		$payload = self::sanitize_scan_payload( isset( $_POST['payload'] ) && is_string( $_POST['payload'] ) ? wp_unslash( $_POST['payload'] ) : '' );
+		if ( is_wp_error( $payload ) ) {
+			wp_send_json_error( array( 'message' => $payload->get_error_message() ), (int) $payload->get_error_data() );
 		}
 
 		try {
@@ -1046,18 +1038,111 @@ final class Cookie_Scanner {
 	}
 
 	/**
-	 * Process and sanitize the validated JSON payload sent from the client-side scanner.
+	 * Decode the scan data of the browser and sanitize every field with the function for its type.
+	 * Unknown fields are dropped.
 	 *
-	 * @param array<string, mixed> $payload Decoded scan data from the browser.
+	 * @param string $json JSON text from the browser, without slashes.
+	 * @return array{mode: string, started_at: string, duration: int, scanned_urls: list<string>, discovered_urls: list<string>, cookies: list<string>, storage: list<string>, script_urls: list<string>, inline_scripts: list<string>, iframes: list<string>, pixels: list<string>, network: list<string>, settings: array<string, bool|int|string>}|\WP_Error Clean data, or an error with the HTTP status as its data.
+	 */
+	private static function sanitize_scan_payload( string $json ): array|\WP_Error {
+		// A very large payload would need too much memory.
+		if ( strlen( $json ) > 200000 ) {
+			return new \WP_Error( 'tdcc_payload_too_large', __( 'Payload size exceeds allowed limit.', 'tuedion-cookie' ), 413 );
+		}
+
+		$data = json_decode( $json, true );
+		if ( ! is_array( $data ) ) {
+			return new \WP_Error( 'tdcc_payload_invalid', __( 'Invalid JSON payload received from client scanner.', 'tuedion-cookie' ), 400 );
+		}
+
+		$mode          = is_string( $data['mode'] ?? null ) ? sanitize_key( $data['mode'] ) : '';
+		$started_at    = is_string( $data['started_at'] ?? null ) ? sanitize_text_field( $data['started_at'] ) : '';
+		$scanned_urls  = self::clean_page_urls( (array) ( $data['scanned_urls'] ?? array() ) );
+		$scanned_urls  = $scanned_urls ? $scanned_urls : array( home_url( '/' ) );
+		$planned_urls  = self::clean_page_urls( (array) ( $data['discovered_urls'] ?? array() ) );
+		$cookies       = array();
+		$scripts       = array();
+		$inline        = array();
+		$scan_settings = array();
+
+		// Names only, also when the browser sends "name=value" or an object.
+		foreach ( (array) ( $data['cookies'] ?? array() ) as $item ) {
+			$name = is_array( $item ) ? ( $item['name'] ?? '' ) : $item;
+			if ( is_string( $name ) ) {
+				$cookies[] = sanitize_text_field( explode( '=', $name )[0] );
+			}
+		}
+
+		foreach ( (array) ( $data['scripts'] ?? array() ) as $item ) {
+			$value = is_array( $item ) ? ( $item['value'] ?? '' ) : $item;
+			if ( ! is_string( $value ) ) {
+				continue;
+			}
+			if ( is_array( $item ) ? 'src' === ( $item['type'] ?? '' ) : str_starts_with( $value, 'http' ) ) {
+				$scripts[] = esc_url_raw( $value );
+			} else {
+				$inline[] = substr( sanitize_text_field( $value ), 0, 300 );
+			}
+		}
+
+		foreach ( (array) ( $data['settings'] ?? array() ) as $key => $value ) {
+			$key = sanitize_key( (string) $key );
+			if ( '' === $key ) {
+				continue;
+			}
+			if ( is_bool( $value ) ) {
+				$scan_settings[ $key ] = $value;
+			} elseif ( is_numeric( $value ) ) {
+				$scan_settings[ $key ] = (int) $value;
+			} elseif ( is_string( $value ) ) {
+				$scan_settings[ $key ] = sanitize_text_field( $value );
+			}
+		}
+
+		return array(
+			'mode'            => '' !== $mode ? $mode : Scan_Model::MODE_QUICK,
+			'started_at'      => '' !== $started_at ? $started_at : current_time( 'mysql' ),
+			'duration'        => max( 1, is_numeric( $data['duration'] ?? null ) ? (int) $data['duration'] : 1 ),
+			'scanned_urls'    => $scanned_urls,
+			'discovered_urls' => $planned_urls ? $planned_urls : $scanned_urls,
+			'cookies'         => array_values( array_unique( array_filter( $cookies, 'strlen' ) ) ),
+			'storage'         => self::sanitize_string_list( $data['storage'] ?? array(), static fn( string $key ): string => sanitize_text_field( substr( $key, 0, 80 ) ) ),
+			'script_urls'     => array_values( array_filter( $scripts, 'strlen' ) ),
+			'inline_scripts'  => array_values( array_filter( $inline, 'strlen' ) ),
+			'iframes'         => self::sanitize_string_list( $data['iframes'] ?? array(), 'esc_url_raw' ),
+			'pixels'          => self::sanitize_string_list( $data['pixels'] ?? array(), 'esc_url_raw' ),
+			'network'         => self::sanitize_string_list( $data['network'] ?? array(), 'esc_url_raw' ),
+			'settings'        => $scan_settings,
+		);
+	}
+
+	/**
+	 * Sanitize a list of texts. Other types and empty results are dropped.
+	 *
+	 * @param mixed                    $items    List from the browser.
+	 * @param callable(string): string $sanitize Sanitize function for one text.
+	 * @return list<string>
+	 */
+	private static function sanitize_string_list( mixed $items, callable $sanitize ): array {
+		$clean = array();
+		foreach ( (array) $items as $item ) {
+			$value = is_string( $item ) ? $sanitize( $item ) : '';
+			if ( '' !== $value ) {
+				$clean[] = $value;
+			}
+		}
+		return $clean;
+	}
+
+	/**
+	 * Turn the scan data of the browser into scan results and store them.
+	 *
+	 * @param array<string, mixed> $payload Result of sanitize_scan_payload().
 	 * @return array<string, mixed>
 	 */
 	private static function process_client_scan( array $payload ): array {
-		$scanned_urls      = ! empty( $payload['scanned_urls'] ) && is_array( $payload['scanned_urls'] )
-			? self::clean_page_urls( $payload['scanned_urls'] )
-			: array( home_url( '/' ) );
+		$scanned_urls      = $payload['scanned_urls'];
 		$raw_cookies_list  = array();
-		$raw_scripts       = array();
-		$raw_iframes       = array();
 		$unknown_resources = array();
 
 		/**
@@ -1116,132 +1201,80 @@ final class Cookie_Scanner {
 			);
 		}
 
-		// 3. Process Client-Side Cookies (Names only - strictly sanitize)
-		$client_cookies = (array) ( $payload['cookies'] ?? array() );
-		foreach ( $client_cookies as $c_item ) {
-			$c_name = '';
-			if ( is_string( $c_item ) ) {
-				$c_name = trim( explode( '=', $c_item )[0] );
-			} elseif ( is_array( $c_item ) && isset( $c_item['name'] ) && is_string( $c_item['name'] ) ) {
-				$c_name = trim( $c_item['name'] );
-			}
-
-			if ( '' === $c_name ) {
-				continue;
-			}
-
-			$c_name_clean = sanitize_text_field( $c_name );
-			if ( '' === $c_name_clean ) {
-				continue;
-			}
-
-			if ( ! Audit_Request::is_private_cookie( $c_name_clean ) && ! in_array( $c_name_clean, $raw_cookies_list, true ) ) {
-				$raw_cookies_list[] = $c_name_clean;
+		// 3. Cookies of the browser, without the cookies of WordPress itself.
+		foreach ( $payload['cookies'] as $cookie_name ) {
+			if ( ! Audit_Request::is_private_cookie( $cookie_name ) ) {
+				$raw_cookies_list[] = $cookie_name;
 			}
 		}
 
-		// 4. Process Client-Side Scripts (URLs or lightweight signature tokens)
-		$client_scripts = (array) ( $payload['scripts'] ?? array() );
-		foreach ( $client_scripts as $s_item ) {
-			if ( is_string( $s_item ) && ! empty( $s_item ) ) {
-				$raw_scripts[] = array(
-					'type'  => str_starts_with( $s_item, 'http' ) ? 'src' : 'inline',
-					'value' => $s_item,
-				);
-			} elseif ( is_array( $s_item ) && isset( $s_item['value'] ) && is_string( $s_item['value'] ) ) {
-				$raw_scripts[] = array(
-					'type'  => ( $s_item['type'] ?? '' ) === 'src' ? 'src' : 'inline',
-					'value' => $s_item['value'],
-				);
-			}
-		}
-
-		// 5. Process Client-Side Iframes (Sanitized URLs)
-		$client_iframes = (array) ( $payload['iframes'] ?? array() );
-		foreach ( $client_iframes as $i_string ) {
-			if ( is_string( $i_string ) && ! empty( $i_string ) ) {
-				$clean_iframe_url = esc_url_raw( $i_string );
-				if ( '' !== $clean_iframe_url ) {
-					$raw_iframes[] = $clean_iframe_url;
-				}
-			}
-		}
-
-		// 6. Match Client Scripts against Service Registry
+		// 4. Match Client Scripts against Service Registry
 		$site_host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
-		foreach ( $raw_scripts as $script_item ) {
-			$script_val = (string) $script_item['value'];
-			if ( 'src' === $script_item['type'] ) {
-				$clean_url = esc_url_raw( $script_val );
-				if ( '' === $clean_url ) {
-					continue;
-				}
-				$match = Service_Matcher::match_script( '', $clean_url );
-				if ( null !== $match ) {
-					$svc = $match['service'];
-					$key = $svc->id;
-					if ( ! isset( $accumulator[ $key ] ) ) {
-						$accumulator[ $key ] = new Detection_Result(
-							id: $key,
-							name: $svc->name,
-							category: Recipe_Registry::resolve_service_category( $key, $svc->category ),
-							provider: $svc->provider,
-							type: 'script',
-							auto_clear: $svc->auto_clear,
-							is_managed: true
-						);
-					}
-					$accumulator[ $key ]->add_evidence(
-						new Evidence(
-							$match['evidence_type'],
-							$match['matched_value'],
-							$match['weight'],
-							'Client Scan (JS): ' . substr( $clean_url, 0, 60 )
-						)
+		foreach ( $payload['script_urls'] as $clean_url ) {
+			$match = Service_Matcher::match_script( '', $clean_url );
+			if ( null !== $match ) {
+				$svc = $match['service'];
+				$key = $svc->id;
+				if ( ! isset( $accumulator[ $key ] ) ) {
+					$accumulator[ $key ] = new Detection_Result(
+						id: $key,
+						name: $svc->name,
+						category: Recipe_Registry::resolve_service_category( $key, $svc->category ),
+						provider: $svc->provider,
+						type: 'script',
+						auto_clear: $svc->auto_clear,
+						is_managed: true
 					);
-				} else {
-					$script_host = strtolower( (string) wp_parse_url( $clean_url, PHP_URL_HOST ) );
-					if ( '' !== $script_host && $script_host !== $site_host && ! str_ends_with( $script_host, '.' . $site_host ) ) {
-						$unknown_resources[] = array(
-							'type'   => 'script',
-							'url'    => $clean_url,
-							'domain' => $script_host,
-						);
-					}
 				}
+				$accumulator[ $key ]->add_evidence(
+					new Evidence(
+						$match['evidence_type'],
+						$match['matched_value'],
+						$match['weight'],
+						'Client Scan (JS): ' . substr( $clean_url, 0, 60 )
+					)
+				);
 			} else {
-				// Inline Script - strictly cap length and strip tags.
-				$safe_snippet = substr( wp_strip_all_tags( $script_val ), 0, 300 );
-				$match        = Service_Matcher::match_inline( $safe_snippet );
-				if ( null !== $match ) {
-					$svc = $match['service'];
-					$key = $svc->id;
-					if ( ! isset( $accumulator[ $key ] ) ) {
-						$accumulator[ $key ] = new Detection_Result(
-							id: $key,
-							name: $svc->name,
-							category: Recipe_Registry::resolve_service_category( $key, $svc->category ),
-							provider: $svc->provider,
-							type: 'script',
-							auto_clear: $svc->auto_clear,
-							is_managed: true
-						);
-					}
-					$accumulator[ $key ]->add_evidence(
-						new Evidence(
-							'inline_signature',
-							$match['matched_value'],
-							$match['weight'],
-							/* translators: %s: Matched tracking signature */
-							sprintf( __( 'Detected inline tracking snippet: %s', 'tuedion-cookie' ), $match['matched_value'] )
-						)
+				$script_host = strtolower( (string) wp_parse_url( $clean_url, PHP_URL_HOST ) );
+				if ( '' !== $script_host && $script_host !== $site_host && ! str_ends_with( $script_host, '.' . $site_host ) ) {
+					$unknown_resources[] = array(
+						'type'   => 'script',
+						'url'    => $clean_url,
+						'domain' => $script_host,
 					);
 				}
 			}
 		}
+		foreach ( $payload['inline_scripts'] as $snippet ) {
+			$match = Service_Matcher::match_inline( $snippet );
+			if ( null !== $match ) {
+				$svc = $match['service'];
+				$key = $svc->id;
+				if ( ! isset( $accumulator[ $key ] ) ) {
+					$accumulator[ $key ] = new Detection_Result(
+						id: $key,
+						name: $svc->name,
+						category: Recipe_Registry::resolve_service_category( $key, $svc->category ),
+						provider: $svc->provider,
+						type: 'script',
+						auto_clear: $svc->auto_clear,
+						is_managed: true
+					);
+				}
+				$accumulator[ $key ]->add_evidence(
+					new Evidence(
+						'inline_signature',
+						$match['matched_value'],
+						$match['weight'],
+						/* translators: %s: Matched tracking signature */
+						sprintf( __( 'Detected inline tracking snippet: %s', 'tuedion-cookie' ), $match['matched_value'] )
+					)
+				);
+			}
+		}
 
-		// 7. Match Client Iframes against Service Registry
-		foreach ( $raw_iframes as $iframe_src ) {
+		// 5. Match Client Iframes against Service Registry
+		foreach ( $payload['iframes'] as $iframe_src ) {
 			$match = Service_Matcher::match_iframe( $iframe_src );
 			if ( null !== $match ) {
 				$svc = $match['service'];
@@ -1277,44 +1310,26 @@ final class Cookie_Scanner {
 			}
 		}
 
-		// 8. Process Client-Side Pixels and Dynamic Network Requests
-		$raw_pixels = (array) ( $payload['pixels'] ?? array() );
-		foreach ( $raw_pixels as $px_url ) {
-			if ( is_string( $px_url ) && '' !== $px_url ) {
-				$clean_px = esc_url_raw( $px_url );
-				$px_host  = strtolower( (string) wp_parse_url( $clean_px, PHP_URL_HOST ) );
-				if ( '' !== $px_host && $px_host !== $site_host && ! str_ends_with( $px_host, '.' . $site_host ) ) {
+		// 6. Process Client-Side Pixels and Dynamic Network Requests
+		$request_lists = array(
+			Unknown_Resource_Detector::TYPE_PIXEL   => $payload['pixels'],
+			Unknown_Resource_Detector::TYPE_NETWORK => $payload['network'],
+		);
+		foreach ( $request_lists as $request_type => $request_urls ) {
+			foreach ( $request_urls as $request_url ) {
+				$request_host = strtolower( (string) wp_parse_url( $request_url, PHP_URL_HOST ) );
+				if ( '' !== $request_host && $request_host !== $site_host && ! str_ends_with( $request_host, '.' . $site_host ) ) {
 					$unknown_resources[] = array(
-						'type'   => Unknown_Resource_Detector::TYPE_PIXEL,
-						'url'    => $clean_px,
-						'domain' => $px_host,
+						'type'   => $request_type,
+						'url'    => $request_url,
+						'domain' => $request_host,
 					);
 				}
 			}
 		}
 
-		$raw_network = (array) ( $payload['network'] ?? array() );
-		foreach ( $raw_network as $net_url ) {
-			if ( is_string( $net_url ) && '' !== $net_url ) {
-				$clean_net = esc_url_raw( $net_url );
-				$net_host  = strtolower( (string) wp_parse_url( $clean_net, PHP_URL_HOST ) );
-				if ( '' !== $net_host && $net_host !== $site_host && ! str_ends_with( $net_host, '.' . $site_host ) ) {
-					$unknown_resources[] = array(
-						'type'   => Unknown_Resource_Detector::TYPE_NETWORK,
-						'url'    => $clean_net,
-						'domain' => $net_host,
-					);
-				}
-			}
-		}
-
-		// 9. Process Client-Side Storage Keys
-		$client_storage = (array) ( $payload['storage'] ?? array() );
-		foreach ( $client_storage as $s_key ) {
-			if ( ! is_string( $s_key ) || '' === $s_key ) {
-				continue;
-			}
-			$clean_key = sanitize_text_field( substr( $s_key, 0, 80 ) );
+		// 7. Process Client-Side Storage Keys
+		foreach ( $payload['storage'] as $clean_key ) {
 			// Check matching service for storage key.
 			if ( str_starts_with( $clean_key, '_ga' ) || str_starts_with( $clean_key, 'google_' ) ) {
 				if ( isset( $accumulator['google-analytics'] ) ) {
@@ -1331,7 +1346,7 @@ final class Cookie_Scanner {
 			}
 		}
 
-		// 10. Link Detected Cookies as Evidence to Corresponding Services
+		// 8. Link Detected Cookies as Evidence to Corresponding Services
 		foreach ( $raw_cookies_list as $cookie_name ) {
 			$db_cookie = Cookie_Database::find( $cookie_name );
 			if ( null !== $db_cookie ) {
@@ -1351,7 +1366,7 @@ final class Cookie_Scanner {
 			$detected_services[ $key ] = $res->to_array();
 		}
 
-		// 11. Record Unknown Resources into Detector
+		// 9. Record Unknown Resources into Detector
 		$detector = new Unknown_Resource_Detector();
 		foreach ( $unknown_resources as $u_res ) {
 			$detector->inspect_and_record(
@@ -1371,16 +1386,16 @@ final class Cookie_Scanner {
 			}
 		}
 
-		// 12. Apply Manual Administrator Overrides
+		// 10. Apply Manual Administrator Overrides
 		$all_unknowns      = $detector->get_all();
 		$override_result   = Scan_Repository::apply_manual_overrides( $detected_services, $all_unknowns );
 		$detected_services = $override_result['services'];
 		$all_unknowns      = $override_result['unknowns'];
 
-		// 13. Enrich Detected Cookies Catalog
+		// 11. Enrich Detected Cookies Catalog
 		$detected_cookies = self::build_cookies_catalog( array_keys( $detected_services ), $raw_cookies_list );
 
-		// 14. Diff Engine Calculation against baseline
+		// 12. Diff Engine Calculation against baseline
 		$previous_scan     = Scan_Repository::get_latest_scan();
 		$previous_findings = $previous_scan ? $previous_scan->to_array() : null;
 		$current_findings  = array(
@@ -1390,15 +1405,13 @@ final class Cookie_Scanner {
 		);
 		$diff              = Diff_Engine::compute( $current_findings, $previous_findings );
 
-		// 15. Build Stats & Summary
+		// 13. Build Stats & Summary
 		$all_services          = Service_Registry::get_all();
 		$total_catalogue_count = count( $all_services );
 		$detected_count        = count( $detected_services );
 
-		$scan_id    = Scan_Model::generate_id();
-		$mode       = sanitize_key( (string) ( $payload['mode'] ?? Scan_Model::MODE_QUICK ) );
-		$started_at = sanitize_text_field( (string) ( $payload['started_at'] ?? current_time( 'mysql' ) ) );
-		$duration   = max( 1, (int) ( $payload['duration'] ?? 1 ) );
+		$scan_id = Scan_Model::generate_id();
+		$mode    = $payload['mode'];
 
 		$results = array(
 			'scan_id'           => $scan_id,
@@ -1420,47 +1433,21 @@ final class Cookie_Scanner {
 			),
 		);
 
-		// 16. Strictly sanitize discovered_urls and settings before building Scan_Model
-		$raw_discovered = ! empty( $payload['discovered_urls'] ) && is_array( $payload['discovered_urls'] )
-			? $payload['discovered_urls']
-			: $scanned_urls;
-
-		$clean_discovered_urls = self::clean_page_urls( $raw_discovered );
-		if ( empty( $clean_discovered_urls ) ) {
-			$clean_discovered_urls = $scanned_urls;
-		}
-
-		$raw_settings   = (array) ( $payload['settings'] ?? array() );
-		$clean_settings = array();
-		foreach ( $raw_settings as $s_key => $s_val ) {
-			$clean_key = sanitize_key( (string) $s_key );
-			if ( '' === $clean_key ) {
-				continue;
-			}
-			if ( is_bool( $s_val ) ) {
-				$clean_settings[ $clean_key ] = $s_val;
-			} elseif ( is_int( $s_val ) || is_numeric( $s_val ) ) {
-				$clean_settings[ $clean_key ] = (int) $s_val;
-			} elseif ( is_string( $s_val ) ) {
-				$clean_settings[ $clean_key ] = sanitize_text_field( $s_val );
-			}
-		}
-
 		// Persist to Scan_Repository and update backward-compatible option.
 		$scan_model = new Scan_Model(
 			id: $scan_id,
 			mode: $mode,
 			status: Scan_Model::STATUS_COMPLETED,
-			started_at: $started_at,
+			started_at: $payload['started_at'],
 			completed_at: current_time( 'mysql' ),
-			duration_seconds: $duration,
-			discovered_urls: $clean_discovered_urls,
+			duration_seconds: $payload['duration'],
+			discovered_urls: $payload['discovered_urls'],
 			scanned_urls: $scanned_urls,
 			detected_services: $detected_services,
 			detected_cookies: $detected_cookies,
 			unknown_resources: $all_unknowns,
 			diff: $diff,
-			settings: $clean_settings
+			settings: $payload['settings']
 		);
 		Scan_Repository::save_scan( $scan_model );
 
@@ -1500,7 +1487,7 @@ final class Cookie_Scanner {
 			wp_send_json_error( array( 'message' => __( 'Unauthorized permission.', 'tuedion-cookie' ) ), 403 );
 		}
 
-		$mode        = sanitize_key( (string) ( $_POST['mode'] ?? Scan_Model::MODE_QUICK ) );
+		$mode        = sanitize_key( wp_unslash( (string) ( $_POST['mode'] ?? Scan_Model::MODE_QUICK ) ) );
 		$targets     = array();
 		$audit_param = Audit_Request::get_query_param();
 
@@ -1569,9 +1556,9 @@ final class Cookie_Scanner {
 			} else {
 				// Quick Scan using Content_Sampler.
 				$post_types  = isset( $_POST['targets'] ) && is_array( $_POST['targets'] )
-					? array_map( 'sanitize_key', (array) $_POST['targets'] )
+					? array_map( 'sanitize_key', wp_unslash( $_POST['targets'] ) )
 					: array( 'home', 'page', 'post' );
-				$strategy    = sanitize_key( (string) ( $_POST['strategy'] ?? Content_Sampler::STRATEGY_REPRESENTATIVE ) );
+				$strategy    = sanitize_key( wp_unslash( (string) ( $_POST['strategy'] ?? Content_Sampler::STRATEGY_REPRESENTATIVE ) ) );
 				$sample_size = isset( $_POST['sample_size'] ) ? absint( wp_unslash( $_POST['sample_size'] ) ) : 1;
 				$sample_size = max( 1, min( 5, $sample_size ) );
 				$limit       = max( 1, $sample_size * max( 1, count( $post_types ) ) + 1 );
@@ -1631,8 +1618,8 @@ final class Cookie_Scanner {
 			wp_send_json_error( array( 'message' => __( 'Unauthorized permission.', 'tuedion-cookie' ) ), 403 );
 		}
 
-		$sub_action  = sanitize_key( (string) ( $_POST['sub_action'] ?? '' ) );
-		$resource_id = sanitize_key( (string) ( $_POST['resource_id'] ?? '' ) );
+		$sub_action  = sanitize_key( wp_unslash( (string) ( $_POST['sub_action'] ?? '' ) ) );
+		$resource_id = sanitize_key( wp_unslash( (string) ( $_POST['resource_id'] ?? '' ) ) );
 		$detector    = new Unknown_Resource_Detector();
 
 		if ( 'ignore' === $sub_action ) {
@@ -1917,24 +1904,16 @@ final class Cookie_Scanner {
 	}
 
 	/**
-	 * Register weekly and monthly intervals for WP-Cron.
+	 * Register the monthly interval for WP-Cron. WordPress has no such interval of its own.
 	 *
 	 * @param array<string, array{interval: int, display: string}> $schedules Cron schedules.
 	 * @return array<string, array{interval: int, display: string}>
 	 */
 	public static function register_cron_intervals( array $schedules ): array {
-		if ( ! isset( $schedules['weekly'] ) ) {
-			$schedules['weekly'] = array(
-				'interval' => 7 * DAY_IN_SECONDS,
-				'display'  => __( 'Once Weekly', 'tuedion-cookie' ),
-			);
-		}
-		if ( ! isset( $schedules['monthly'] ) ) {
-			$schedules['monthly'] = array(
-				'interval' => 30 * DAY_IN_SECONDS,
-				'display'  => __( 'Once Monthly', 'tuedion-cookie' ),
-			);
-		}
+		$schedules['tdcc_monthly'] = array(
+			'interval' => 30 * DAY_IN_SECONDS,
+			'display'  => __( 'Once Monthly', 'tuedion-cookie' ),
+		);
 		return $schedules;
 	}
 
@@ -1950,6 +1929,9 @@ final class Cookie_Scanner {
 		$scanner  = (array) ( $settings['scanner'] ?? array() );
 		$enabled  = ! empty( $scanner['cron_enabled'] );
 		$schedule = (string) ( $scanner['schedule'] ?? 'weekly' );
+		if ( 'monthly' === $schedule ) {
+			$schedule = 'tdcc_monthly';
+		}
 
 		if ( ! $enabled ) {
 			wp_clear_scheduled_hook( self::CRON_HOOK );

@@ -34,7 +34,7 @@ final class Experience_Page {
 		}
 		$settings = Repository::get_settings();
 
-		$action_type        = sanitize_key( (string) ( $_POST['action_type_btn'] ?? $_POST['action_type'] ?? 'draft' ) );
+		$action_type        = sanitize_key( wp_unslash( (string) ( $_POST['action_type_btn'] ?? $_POST['action_type'] ?? 'draft' ) ) );
 		$is_publish         = ( 'publish' === $action_type );
 		$settings['status'] = $is_publish ? Schema::STATUS_ENABLED : Schema::STATUS_DRAFT;
 
@@ -137,7 +137,7 @@ final class Experience_Page {
 
 		$allowed_tabs = array( 'tab-banner', 'tab-preferences', 'tab-theme', 'tab-trigger', 'tab-revision' );
 		// phpcs:ignore WordPress.Security.NonceVerification -- Read-only: selects the visible tab.
-		$active_tab = sanitize_key( (string) ( $_POST['active_tab'] ?? $_GET['tab'] ?? 'tab-banner' ) );
+		$active_tab = sanitize_key( wp_unslash( (string) ( $_POST['active_tab'] ?? $_GET['tab'] ?? 'tab-banner' ) ) );
 		if ( ! in_array( $active_tab, $allowed_tabs, true ) ) {
 			$active_tab = 'tab-banner';
 		}

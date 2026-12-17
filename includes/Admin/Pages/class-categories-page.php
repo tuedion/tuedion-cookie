@@ -43,7 +43,7 @@ final class Categories_Page {
 			wp_send_json_error( array( 'message' => __( 'Unauthorized permission.', 'tuedion-cookie' ) ), 403 );
 		}
 
-		$preset_key = sanitize_key( (string) ( $_POST['preset_key'] ?? '' ) );
+		$preset_key = sanitize_key( wp_unslash( (string) ( $_POST['preset_key'] ?? '' ) ) );
 		if ( '' === $preset_key ) {
 			wp_send_json_error( array( 'message' => __( 'Invalid service preset identifier.', 'tuedion-cookie' ) ) );
 		}
@@ -159,7 +159,7 @@ final class Categories_Page {
 			wp_send_json_error( array( 'message' => __( 'Unauthorized permission.', 'tuedion-cookie' ) ), 403 );
 		}
 
-		$svc_id = sanitize_key( (string) ( $_POST['service_id'] ?? '' ) );
+		$svc_id = sanitize_key( wp_unslash( (string) ( $_POST['service_id'] ?? '' ) ) );
 		if ( '' === $svc_id ) {
 			wp_send_json_error( array( 'message' => __( 'Invalid service identifier.', 'tuedion-cookie' ) ) );
 		}
@@ -282,7 +282,7 @@ final class Categories_Page {
 		// 2. Handle Delete Category
 		if ( $is_get && isset( $_GET['action'], $_GET['cat_id'] ) && 'delete_cat' === $_GET['action'] ) {
 			check_admin_referer( 'tuedion_delete_category' );
-			$del_id = sanitize_key( $_GET['cat_id'] );
+			$del_id = sanitize_key( wp_unslash( $_GET['cat_id'] ) );
 
 			if ( 'necessary' === $del_id ) {
 				return array( esc_html__( 'The "necessary" category is strictly required by consent regulations and cannot be deleted.', 'tuedion-cookie' ), 'error' );
@@ -353,7 +353,7 @@ final class Categories_Page {
 		// 4. Handle Delete Service
 		if ( $is_get && isset( $_GET['action'], $_GET['svc_id'] ) && 'delete_svc' === $_GET['action'] ) {
 			check_admin_referer( 'tuedion_delete_service' );
-			$del_svc_id           = sanitize_key( $_GET['svc_id'] );
+			$del_svc_id           = sanitize_key( wp_unslash( $_GET['svc_id'] ) );
 			$settings             = Repository::get_settings();
 			$settings['services'] = array_values( array_filter( $settings['services'], fn( $s ) => $s['id'] !== $del_svc_id ) );
 			$result               = self::save_with_notice( $settings, esc_html__( 'Service deleted successfully.', 'tuedion-cookie' ) );
@@ -995,7 +995,7 @@ final class Categories_Page {
 									<div class="tdcc-checkbox-group">
 										<label>
 											<input type="checkbox" id="tdcc-smart-sitemap" name="smart_sitemap" value="1" checked>
-											<?php echo esc_html__( 'XML Sitemaps (/wp-sitemap.xml)', 'tuedion-cookie' ); ?>
+											<?php echo esc_html__( 'XML Sitemaps', 'tuedion-cookie' ); ?>
 										</label>
 										<label>
 											<input type="checkbox" id="tdcc-smart-menus" name="smart_menus" value="1" checked>

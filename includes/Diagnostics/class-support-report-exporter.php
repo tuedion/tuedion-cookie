@@ -151,8 +151,6 @@ final class Support_Report_Exporter {
 			ob_end_clean();
 		}
 
-		$package  = self::compile_package();
-		$json     = wp_json_encode( $package, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
 		$filename = 'tuedion-support-report-' . gmdate( 'Y-m-d' ) . '.json';
 
 		header( 'Content-Description: File Transfer' );
@@ -162,10 +160,8 @@ final class Support_Report_Exporter {
 		header( 'Expires: 0' );
 		header( 'Cache-Control: must-revalidate, post-check=0, pre-check=0, no-cache' );
 		header( 'Pragma: public' );
-		header( 'Content-Length: ' . strlen( $json ) );
 
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Direct JSON stream for file download.
-		echo $json;
+		echo wp_json_encode( self::compile_package(), JSON_PRETTY_PRINT );
 		exit;
 	}
 }

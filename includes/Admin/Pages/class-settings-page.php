@@ -52,8 +52,7 @@ final class Settings_Page {
 			ob_end_clean();
 		}
 
-		$export_json = Translation_Manager::export_to_json();
-		$filename    = 'tuedion-cookie-translations-' . gmdate( 'Y-m-d' ) . '.json';
+		$filename = 'tuedion-cookie-translations-' . gmdate( 'Y-m-d' ) . '.json';
 
 		header( 'Content-Description: File Transfer' );
 		header( 'Content-Type: application/octet-stream' );
@@ -62,10 +61,8 @@ final class Settings_Page {
 		header( 'Expires: 0' );
 		header( 'Cache-Control: must-revalidate, post-check=0, pre-check=0, no-cache' );
 		header( 'Pragma: public' );
-		header( 'Content-Length: ' . strlen( $export_json ) );
 
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Direct JSON stream for file download.
-		echo $export_json;
+		echo wp_json_encode( Translation_Manager::get_export_data(), JSON_PRETTY_PRINT );
 		exit;
 	}
 
@@ -218,11 +215,16 @@ final class Settings_Page {
 
 		// Handle JSON Import.
 		if ( isset( $_POST['tuedion_cookie_import_translations'] ) && check_admin_referer( 'tuedion_cookie_import_nonce', 'tuedion_cookie_nonce' ) ) {
-			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated via JSON importer below.
-			$raw_json      = isset( $_POST['translation_json'] ) && is_string( $_POST['translation_json'] ) ? wp_unslash( $_POST['translation_json'] ) : '';
-			$import_result = Translation_Manager::import_from_json( $raw_json );
-			$notice        = $import_result['message'];
-			$notice_type   = $import_result['success'] ? 'success' : 'error';
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON: sanitize_import() decodes it and sanitizes every text.
+			$translations = Translation_Manager::sanitize_import( isset( $_POST['translation_json'] ) && is_string( $_POST['translation_json'] ) ? wp_unslash( $_POST['translation_json'] ) : '' );
+			if ( is_wp_error( $translations ) ) {
+				$notice      = $translations->get_error_message();
+				$notice_type = 'error';
+			} else {
+				$import_result = Translation_Manager::save_import( $translations );
+				$notice        = $import_result['message'];
+				$notice_type   = $import_result['success'] ? 'success' : 'error';
+			}
 		}
 
 		// Handle Reset Custom Translations to Defaults.

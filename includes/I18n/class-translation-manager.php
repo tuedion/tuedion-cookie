@@ -119,12 +119,12 @@ final class Translation_Manager {
 	}
 
 	/**
-	 * Export translations to JSON string.
+	 * Collect the translations for the JSON export.
 	 *
 	 * @param string|null $specific_lang Optional specific language code to export.
-	 * @return string
+	 * @return array{generator: string, exported_at: string, translations: array<string, mixed>}
 	 */
-	public static function export_to_json( ?string $specific_lang = null ): string {
+	public static function get_export_data( ?string $specific_lang = null ): array {
 		$settings   = Repository::get_settings();
 		$categories = $settings['categories'] ?? array();
 		$all_packs  = Language_Packs::get_all( $categories );
@@ -160,15 +160,13 @@ final class Translation_Manager {
 		}
 		unset( $pack );
 
-		$payload = array(
+		return array(
 			'generator'    => 'Tuedion Cookie v' . TUEDION_COOKIE_VERSION,
 			'exported_at'  => gmdate( 'c' ),
 			'translations' => ( null !== $specific_lang && isset( $all_packs[ $specific_lang ] ) )
 				? array( $specific_lang => $all_packs[ $specific_lang ] )
 				: $all_packs,
 		);
-
-		return (string) wp_json_encode( $payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
 	}
 
 	/**
@@ -209,49 +207,33 @@ final class Translation_Manager {
 	}
 
 	/**
-	 * Import custom translations from JSON string.
+	 * Decode a translation import and sanitize every text with the function for its type.
+	 * Unknown languages and fields are dropped.
 	 *
-	 * @param string $json JSON text with the translations.
-	 * @return array{success: bool, message: string, imported_count: int}
+	 * @param string $json JSON text from the administrator, without slashes.
+	 * @return array<string, array<string, mixed>>|\WP_Error Clean texts by language code.
 	 */
-	public static function import_from_json( string $json ): array {
-		if ( empty( $json ) ) {
-			return array(
-				'success'        => false,
-				'message'        => __( 'Uploaded JSON content is empty.', 'tuedion-cookie' ),
-				'imported_count' => 0,
-			);
+	public static function sanitize_import( string $json ): array|\WP_Error {
+		if ( '' === trim( $json ) ) {
+			return new \WP_Error( 'tdcc_import_empty', __( 'Uploaded JSON content is empty.', 'tuedion-cookie' ) );
 		}
 
 		if ( strlen( $json ) > self::MAX_IMPORT_BYTES ) {
-			return array(
-				'success'        => false,
-				/* translators: %s: Maximum size, for example "1 MB" */
-				'message'        => sprintf( __( 'The file is too large. The limit is %s.', 'tuedion-cookie' ), (string) size_format( self::MAX_IMPORT_BYTES ) ),
-				'imported_count' => 0,
-			);
+			/* translators: %s: Maximum size, for example "1 MB" */
+			return new \WP_Error( 'tdcc_import_too_large', sprintf( __( 'The file is too large. The limit is %s.', 'tuedion-cookie' ), (string) size_format( self::MAX_IMPORT_BYTES ) ) );
 		}
 
 		$decoded = json_decode( $json, true, 32 );
 		if ( ! is_array( $decoded ) ) {
-			return array(
-				'success'        => false,
-				'message'        => __( 'Invalid JSON format.', 'tuedion-cookie' ),
-				'imported_count' => 0,
-			);
+			return new \WP_Error( 'tdcc_import_invalid', __( 'Invalid JSON format.', 'tuedion-cookie' ) );
 		}
 
 		$translations = $decoded['translations'] ?? $decoded;
 		if ( ! is_array( $translations ) ) {
-			return array(
-				'success'        => false,
-				'message'        => __( 'No valid translations dictionary found in payload.', 'tuedion-cookie' ),
-				'imported_count' => 0,
-			);
+			return new \WP_Error( 'tdcc_import_invalid', __( 'No valid translations dictionary found in payload.', 'tuedion-cookie' ) );
 		}
 
 		$sanitized = array();
-		$count     = 0;
 
 		foreach ( $translations as $lang_code => $pack ) {
 			if ( ! is_string( $lang_code ) || ! is_array( $pack ) ) {
@@ -326,21 +308,24 @@ final class Translation_Manager {
 
 			if ( ! empty( $clean_pack ) ) {
 				$sanitized[ $code ] = $clean_pack;
-				++$count;
 			}
 		}
 
-		if ( 0 === $count ) {
-			return array(
-				'success'        => false,
-				'message'        => __( 'No valid language objects could be extracted.', 'tuedion-cookie' ),
-				'imported_count' => 0,
-			);
+		if ( array() === $sanitized ) {
+			return new \WP_Error( 'tdcc_import_empty', __( 'No valid language objects could be extracted.', 'tuedion-cookie' ) );
 		}
+		return $sanitized;
+	}
 
-		// Save custom translations.
+	/**
+	 * Add imported translations to the saved custom translations.
+	 *
+	 * @param array<string, array<string, mixed>> $translations Result of sanitize_import().
+	 * @return array{success: bool, message: string, imported_count: int}
+	 */
+	public static function save_import( array $translations ): array {
 		$existing = get_option( self::CUSTOM_TRANSLATIONS_OPTION, array() );
-		$merged   = is_array( $existing ) ? array_replace_recursive( $existing, $sanitized ) : $sanitized;
+		$merged   = is_array( $existing ) ? array_replace_recursive( $existing, $translations ) : $translations;
 		if ( count( $merged ) > self::MAX_LANGUAGES ) {
 			return array(
 				'success'        => false,
@@ -357,8 +342,8 @@ final class Translation_Manager {
 		return array(
 			'success'        => true,
 			/* translators: %d: Number of imported language translations */
-			'message'        => sprintf( __( 'Successfully imported %d language translation(s).', 'tuedion-cookie' ), $count ),
-			'imported_count' => $count,
+			'message'        => sprintf( __( 'Successfully imported %d language translation(s).', 'tuedion-cookie' ), count( $translations ) ),
+			'imported_count' => count( $translations ),
 		);
 	}
 }
