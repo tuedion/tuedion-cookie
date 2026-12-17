@@ -1040,6 +1040,25 @@
 		const adminData = window.tuedionCookieAdminData || {};
 		const strings = adminData.strings || {};
 
+		/**
+		 * Send a request to admin-ajax.php. Only WordPress knows the address (admin_url() in class-assets.php).
+		 * Without it the request fails, and the caller shows an error.
+		 *
+		 * @param {Object} data Fields of the request.
+		 * @return {Object} jQuery promise.
+		 */
+		function postAjax(data) {
+			if (!adminData.ajaxUrl) {
+				return $.Deferred().reject().promise();
+			}
+			return $.ajax({
+				url: adminData.ajaxUrl,
+				type: 'POST',
+				dataType: 'json',
+				data: $.extend({ nonce: adminData.nonce }, data),
+			});
+		}
+
 		// 1. Handle Asynchronous Preset Add (+ Add Service & + Add to Preferences)
 		$(document).on('submit', '.tdcc-add-preset-form', function (e) {
 			e.preventDefault();
@@ -1064,15 +1083,9 @@
 					(strings.adding || 'Adding...')
 			);
 
-			$.ajax({
-				url: adminData.ajaxUrl || 'admin-ajax.php',
-				type: 'POST',
-				dataType: 'json',
-				data: {
-					action: 'tdcc_add_preset_service',
-					preset_key: presetKey,
-					nonce: adminData.nonce,
-				},
+			postAjax({
+				action: 'tdcc_add_preset_service',
+				preset_key: presetKey,
 			})
 				.done(function (res) {
 					if (res && res.success) {
@@ -1160,15 +1173,9 @@
 			const $row = $btn.closest('tr');
 			$row.css({ opacity: '0.4', pointerEvents: 'none' });
 
-			$.ajax({
-				url: adminData.ajaxUrl || 'admin-ajax.php',
-				type: 'POST',
-				dataType: 'json',
-				data: {
-					action: 'tdcc_delete_service',
-					service_id: svcId,
-					nonce: adminData.nonce,
-				},
+			postAjax({
+				action: 'tdcc_delete_service',
+				service_id: svcId,
 			})
 				.done(function (res) {
 					if (res && res.success) {
@@ -1239,14 +1246,8 @@
 					(strings.syncing || 'Syncing services...')
 			);
 
-			$.ajax({
-				url: adminData.ajaxUrl || 'admin-ajax.php',
-				type: 'POST',
-				dataType: 'json',
-				data: {
-					action: 'tdcc_sync_scanned_services',
-					nonce: adminData.nonce,
-				},
+			postAjax({
+				action: 'tdcc_sync_scanned_services',
 			})
 				.done(function (res) {
 					$btn.prop('disabled', false).html(origHtml);

@@ -78,10 +78,14 @@ final class Url_Discovery {
 	 * @return list<string>
 	 */
 	public function discover_sitemap_urls(): array {
-		$candidate_sitemaps = array(
-			home_url( '/wp-sitemap.xml' ),       // Core WP 5.5+.
-			home_url( '/sitemap_index.xml' ),    // Yoast / RankMath.
-			home_url( '/sitemap.xml' ),          // Standard fallback.
+		$candidate_sitemaps = array_filter(
+			array(
+				// The sitemap of WordPress. The address depends on the permalink settings.
+				get_sitemap_url( 'index' ),
+				// Sitemaps of SEO plugins. WordPress has no function for their addresses.
+				home_url( '/sitemap_index.xml' ),
+				home_url( '/sitemap.xml' ),
+			)
 		);
 
 		$urls           = array();

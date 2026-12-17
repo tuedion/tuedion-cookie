@@ -1,10 +1,11 @@
 <?php
 /**
- * PHPStan bootstrap: constants that the main plugin file defines at runtime.
+ * PHPStan bootstrap: constants that WordPress and the main plugin file define at runtime.
  *
  * @package TuedionCookie
  */
 
+define( 'WPINC', 'wp-includes' );
 define( 'TUEDION_COOKIE_VERSION', '0.0.0' );
 define( 'TUEDION_COOKIE_FILE', __DIR__ . '/../tuedion-cookie.php' );
 define( 'TUEDION_COOKIE_PATH', __DIR__ . '/../' );

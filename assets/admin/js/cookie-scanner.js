@@ -1,4 +1,3 @@
-/* global ajaxurl */
 /* eslint-disable no-alert -- Admin screen: the browser alert, confirm and prompt dialogs report scan results and ask before a destructive action. */
 /**
  * Tuedion Cookie - Admin Cookie Scanner Controller v3.0
@@ -14,9 +13,6 @@ document.addEventListener('DOMContentLoaded', function () {
 		return;
 	}
 
-	const ajaxUrl =
-		config.ajaxUrl ||
-		(typeof ajaxurl !== 'undefined' ? ajaxurl : '/wp-admin/admin-ajax.php');
 	const nonce = config.nonce || '';
 	const strings = config.strings || {
 		scanningPages: 'Scanning pages...',
@@ -28,6 +24,32 @@ document.addEventListener('DOMContentLoaded', function () {
 		noTargetsSelected:
 			'Please select at least one page or post type to scan.',
 	};
+
+	/**
+	 * Send a request to admin-ajax.php. Only WordPress knows the address (admin_url() in class-assets.php).
+	 * Without it the request fails, and the caller shows an error.
+	 *
+	 * @param {URLSearchParams} params Fields of the request.
+	 * @return {Promise<Response>} Response.
+	 */
+	function postAjax(params) {
+		if (!config.ajaxUrl) {
+			return Promise.reject(
+				new Error(
+					strings.noAjaxUrl ||
+						'The admin-ajax.php address is missing.'
+				)
+			);
+		}
+		return fetch(config.ajaxUrl, {
+			method: 'POST',
+			headers: {
+				'Content-Type':
+					'application/x-www-form-urlencoded; charset=UTF-8',
+			},
+			body: params.toString(),
+		});
+	}
 
 	// 1. Mode Cards Selector and Dynamic Panel Switching
 	const modeCards = document.querySelectorAll('.tdcc-mode-card');
@@ -218,14 +240,7 @@ document.addEventListener('DOMContentLoaded', function () {
 			let onScanMessage = null;
 			const scannedUrls = [];
 
-			fetch(ajaxUrl, {
-				method: 'POST',
-				headers: {
-					'Content-Type':
-						'application/x-www-form-urlencoded; charset=UTF-8',
-				},
-				body: planFd.toString(),
-			})
+			postAjax(planFd)
 				.then(function (res) {
 					if (!res.ok) {
 						throw new Error('Server returned HTTP ' + res.status);
@@ -422,14 +437,7 @@ document.addEventListener('DOMContentLoaded', function () {
 					fd.append('nonce', btnNonce);
 					fd.append('payload', JSON.stringify(combinedData));
 
-					fetch(ajaxUrl, {
-						method: 'POST',
-						headers: {
-							'Content-Type':
-								'application/x-www-form-urlencoded; charset=UTF-8',
-						},
-						body: fd.toString(),
-					})
+					postAjax(fd)
 						.then(function (res) {
 							if (!res.ok) {
 								throw new Error(
@@ -522,14 +530,7 @@ document.addEventListener('DOMContentLoaded', function () {
 			}
 		}
 
-		fetch(ajaxUrl, {
-			method: 'POST',
-			headers: {
-				'Content-Type':
-					'application/x-www-form-urlencoded; charset=UTF-8',
-			},
-			body: fd.toString(),
-		})
+		postAjax(fd)
 			.then(function (res) {
 				return res.json();
 			})
@@ -715,14 +716,7 @@ document.addEventListener('DOMContentLoaded', function () {
 			uFd.append('action', 'tdcc_update_cookie_database');
 			uFd.append('nonce', uNonce);
 
-			fetch(ajaxUrl, {
-				method: 'POST',
-				headers: {
-					'Content-Type':
-						'application/x-www-form-urlencoded; charset=UTF-8',
-				},
-				body: uFd.toString(),
-			})
+			postAjax(uFd)
 				.then(function (res) {
 					return res.json();
 				})
@@ -781,14 +775,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		rFd.append('action', 'tdcc_reset_scan_results');
 		rFd.append('nonce', rNonce);
 
-		fetch(ajaxUrl, {
-			method: 'POST',
-			headers: {
-				'Content-Type':
-					'application/x-www-form-urlencoded; charset=UTF-8',
-			},
-			body: rFd.toString(),
-		})
+		postAjax(rFd)
 			.then(function (res) {
 				return res.json();
 			})

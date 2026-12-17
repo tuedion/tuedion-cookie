@@ -102,7 +102,7 @@ final class Script_Inventory {
 			$handle_str = (string) $handle;
 
 			// 1. Core check
-			if ( in_array( $handle_str, self::CORE_HANDLES, true ) || str_contains( $src, '/wp-includes/js/' ) ) {
+			if ( in_array( $handle_str, self::CORE_HANDLES, true ) || str_contains( $src, '/' . WPINC . '/js/' ) ) {
 				$core[] = array(
 					'handle' => $handle_str,
 					'src'    => $src,

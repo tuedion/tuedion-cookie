@@ -142,6 +142,10 @@ msgid "Error occurred during scan."
 msgstr ""
 
 #: includes/Admin/class-assets.php:127
+msgid "The address of the WordPress AJAX endpoint is missing. Reload the page."
+msgstr ""
+
+#: includes/Admin/class-assets.php:128
 msgid "Please select at least one page or post type to scan."
 msgstr ""
 
@@ -805,7 +809,7 @@ msgid "URL Discovery Sources:"
 msgstr ""
 
 #: includes/Admin/Pages/class-categories-page.php:998
-msgid "XML Sitemaps (/wp-sitemap.xml)"
+msgid "XML Sitemaps"
 msgstr ""
 
 #: includes/Admin/Pages/class-categories-page.php:1002
@@ -3269,10 +3273,6 @@ msgstr ""
 #: includes/Diagnostics/class-cookie-scanner.php:1910
 #, php-format
 msgid "%d services synchronized to cookie preferences."
-msgstr ""
-
-#: includes/Diagnostics/class-cookie-scanner.php:1929
-msgid "Once Weekly"
 msgstr ""
 
 #: includes/Diagnostics/class-cookie-scanner.php:1935

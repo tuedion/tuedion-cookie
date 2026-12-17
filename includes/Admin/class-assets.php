@@ -124,6 +124,7 @@ final class Assets {
 						'pagesSkipped'      => esc_html__( '%d page(s) did not answer and were skipped.', 'tuedion-cookie' ),
 						'networkError'      => esc_html__( 'Network error during scan processing.', 'tuedion-cookie' ),
 						'genericError'      => esc_html__( 'Error occurred during scan.', 'tuedion-cookie' ),
+						'noAjaxUrl'         => esc_html__( 'The address of the WordPress AJAX endpoint is missing. Reload the page.', 'tuedion-cookie' ),
 						'noTargetsSelected' => esc_html__( 'Please select at least one page or post type to scan.', 'tuedion-cookie' ),
 						'confirmReset'      => esc_html__( 'Are you sure you want to clear all discovered cookies, scanned services, and scan history?', 'tuedion-cookie' ),
 						'resetSuccess'      => esc_html__( 'All scan findings, cookies, and history cleared successfully.', 'tuedion-cookie' ),
