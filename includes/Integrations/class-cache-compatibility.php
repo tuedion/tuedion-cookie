@@ -47,43 +47,14 @@ final class Cache_Compatibility {
 		'tuedion-cookie-public',
 		'tuedion-cookie-gcm',
 		'google-consent-mode.js',
+		'debug-report.js',
 		'tuedion-cookie-consent-scope',
 		'consent-scope.js',
-		'consent-scope.min.js',
+		'consent-mode-head.min.js',
 		'tdccConsentScope',
 		'tuedion-cookie-placeholder-guard',
 		'placeholder-guard.js',
 		'tdccPlaceholderGuard',
-		'tuedionCookieConfig',
-		'tuedionGcmConfig',
-		'cc_cookie',
-	);
-
-	/**
-	 * The exact entries that versions before 1.6.0 wrote into wp_rocket_settings (union of all releases).
-	 * Used only to remove them again. Do not change: it must match what was written.
-	 */
-	private const LEGACY_ROCKET_PATTERNS = array(
-		'tuedion',
-		'tuedion-cookie',
-		'tuedion-cookie.bundle.min.js',
-		'tuedion-cookie.bundle.min.css',
-		'tuedion-cookie-bundle',
-		'cookieconsent',
-		'cookieconsent.umd.js',
-		'cookieconsent-vendor',
-		'iframemanager',
-		'iframemanager.js',
-		'iframemanager.css',
-		'iframemanager-vendor',
-		'tdcc-managed',
-		'tuedion-cookie-bootstrap',
-		'tuedion-cookie-elementor-bridge',
-		'tuedion-cookie-event-bridge',
-		'tuedion-cookie-persistent-trigger',
-		'tuedion-cookie-public',
-		'tuedion-cookie-gcm',
-		'google-consent-mode.js',
 		'tuedionCookieConfig',
 		'tuedionGcmConfig',
 		'cc_cookie',
@@ -172,44 +143,6 @@ final class Cache_Compatibility {
 		}
 
 		return $load;
-	}
-
-	/**
-	 * Remove the exclusion entries that versions before 1.6.0 wrote into WP Rocket's saved settings.
-	 *
-	 * Those versions merged LEGACY_ROCKET_PATTERNS into the delay_js_exclusions and exclude_js
-	 * lists of the wp_rocket_settings option. The plugin now uses only the rocket_* filters, which
-	 * change nothing in the database. This removes exact matches of the old entries; every other
-	 * entry stays. Runs once from Migration_Runner (schema 1.0.2) and on a fresh install.
-	 */
-	public static function remove_legacy_wp_rocket_exclusions(): void {
-		$rocket_options = get_option( 'wp_rocket_settings' );
-		if ( ! is_array( $rocket_options ) ) {
-			return;
-		}
-
-		$dirty = false;
-		foreach ( array( 'delay_js_exclusions', 'exclude_js' ) as $list_key ) {
-			if ( ! isset( $rocket_options[ $list_key ] ) || ! is_array( $rocket_options[ $list_key ] ) ) {
-				continue;
-			}
-
-			$kept = array_values(
-				array_filter(
-					$rocket_options[ $list_key ],
-					static fn( mixed $entry ): bool => ! in_array( $entry, self::LEGACY_ROCKET_PATTERNS, true )
-				)
-			);
-
-			if ( count( $kept ) !== count( $rocket_options[ $list_key ] ) ) {
-				$rocket_options[ $list_key ] = $kept;
-				$dirty                       = true;
-			}
-		}
-
-		if ( $dirty ) {
-			update_option( 'wp_rocket_settings', $rocket_options );
-		}
 	}
 
 	/**

@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Tuedion\CookieConsent\Core;
 
-use Tuedion\CookieConsent\Integrations\Cache_Compatibility;
+use Tuedion\CookieConsent\Diagnostics\Cookie_Scanner;
 use Tuedion\CookieConsent\Logs\Consent_Log_Table;
 use Tuedion\CookieConsent\Settings\Schema;
 use Tuedion\CookieConsent\Settings\Repository;
@@ -47,8 +47,6 @@ final class Migration_Runner {
 			Repository::initialize_defaults();
 			add_option( Schema::SCHEMA_VERSION_OPTION, TUEDION_COOKIE_SCHEMA_VERSION, '', 'no' );
 			add_option( 'tuedion_cookie_activated_at', current_time( 'mysql' ), '', 'no' );
-			// A site may still hold entries from an old version that was deleted without its data.
-			Cache_Compatibility::remove_legacy_wp_rocket_exclusions();
 		} else {
 			self::check_and_migrate();
 		}
@@ -108,10 +106,8 @@ final class Migration_Runner {
 			update_option( Schema::SCHEMA_VERSION_OPTION, '1.0.1' );
 		}
 
-		// 1.0.2 (plugin 1.6.0): stop writing WP Rocket settings and remove the entries older versions wrote.
+		// 1.0.2 (plugin 1.6.0): ask every visitor for consent once again.
 		if ( version_compare( $from_version, '1.0.2', '<' ) ) {
-			Cache_Compatibility::remove_legacy_wp_rocket_exclusions();
-
 			// Privacy fix: before 1.6.0, a click on a video or map placeholder stored consent for the whole
 			// marketing category. A new consent revision makes CookieConsent ask every visitor once again.
 			// write_settings() also clears the compiled configuration and the page caches.
@@ -129,6 +125,14 @@ final class Migration_Runner {
 				set_transient( self::RETRY_TRANSIENT, true, DAY_IN_SECONDS );
 			}
 			Consent_Log_Table::unlock_changes();
+		}
+
+		// 1.0.4 (plugin 1.6.2): the interval of the monthly scan has the name "tdcc_monthly", before it was "monthly".
+		// Without this step WordPress would not plan the next scan. It needs a successful 1.0.3 step.
+		if ( '1.0.3' === get_option( Schema::SCHEMA_VERSION_OPTION ) ) {
+			// On "init" the interval is registered and translations are allowed. wp-cron.php reads its tasks later.
+			add_action( 'init', array( Cookie_Scanner::class, 'sync_cron_from_settings' ), 10, 0 );
+			update_option( Schema::SCHEMA_VERSION_OPTION, '1.0.4' );
 		}
 	}
 }
