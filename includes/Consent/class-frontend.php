@@ -27,11 +27,28 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Frontend {
 
 	/**
+	 * Handles of the scripts that this plugin loads on the front end.
+	 */
+	private const SCRIPT_HANDLES = array(
+		'tuedion-cookie-cookieconsent',
+		'tuedion-cookie-iframemanager',
+		'tuedion-cookie-consent-scope',
+		'tuedion-cookie-placeholder-guard',
+		'tuedion-cookie-event-bridge',
+		'tuedion-cookie-bootstrap',
+		'tuedion-cookie-elementor-bridge',
+		'tuedion-cookie-persistent-trigger',
+		'tuedion-cookie-gcm',
+		'tuedion-cookie-debug-report',
+	);
+
+	/**
 	 * Register the front-end hooks.
 	 */
 	public static function register(): void {
 		Profiler::init();
 		add_action( 'wp_enqueue_scripts', array( self::class, 'enqueue_assets' ) );
+		add_filter( 'wp_script_attributes', array( self::class, 'add_script_attributes' ) );
 		// Just before core starts the buffer (priority 1000).
 		add_action( 'wp_before_include_template', array( self::class, 'request_page_buffer' ), 999 );
 		Persistent_Trigger::register();
@@ -119,7 +136,7 @@ final class Frontend {
 				array(),
 				TUEDION_COOKIE_VERSION
 			);
-			wp_add_inline_style( 'tuedion-cookie-public', $theme_css );
+			wp_add_inline_style( 'tuedion-cookie-public', wp_strip_all_tags( $theme_css ) );
 
 			// Register dummy styles for backwards compatibility with plugins checking vendor handles.
 			wp_register_style( 'tuedion-cookie-cookieconsent', false, array( 'tuedion-cookie-public' ), TUEDION_COOKIE_COOKIECONSENT_VERSION );
@@ -133,10 +150,6 @@ final class Frontend {
 				TUEDION_COOKIE_VERSION,
 				$defer_strategy_args
 			);
-
-			if ( function_exists( 'wp_script_add_data' ) ) {
-				wp_script_add_data( 'tuedion-cookie-bootstrap', 'strategy', 'defer' );
-			}
 
 			// Register aliases/dummy scripts for vendor handles so Elementor and theme scripts don't break or double-enqueue.
 			wp_register_script( 'tuedion-cookie-cookieconsent', false, array( 'tuedion-cookie-bootstrap' ), TUEDION_COOKIE_COOKIECONSENT_VERSION, true );
@@ -175,7 +188,7 @@ final class Frontend {
 				array( 'tuedion-cookie-cookieconsent', 'tuedion-cookie-iframemanager' ),
 				TUEDION_COOKIE_VERSION
 			);
-			wp_add_inline_style( 'tuedion-cookie-public', $theme_css );
+			wp_add_inline_style( 'tuedion-cookie-public', wp_strip_all_tags( $theme_css ) );
 
 			// 3. Vendor CookieConsent UMD JS
 			wp_enqueue_script(
@@ -185,9 +198,6 @@ final class Frontend {
 				TUEDION_COOKIE_COOKIECONSENT_VERSION,
 				$defer_strategy_args
 			);
-			if ( function_exists( 'wp_script_add_data' ) ) {
-				wp_script_add_data( 'tuedion-cookie-cookieconsent', 'strategy', 'defer' );
-			}
 
 			// 3.5 IframeManager JS
 			wp_enqueue_script(
@@ -197,9 +207,6 @@ final class Frontend {
 				TUEDION_COOKIE_IFRAMEMANAGER_VERSION,
 				$defer_strategy_args
 			);
-			if ( function_exists( 'wp_script_add_data' ) ) {
-				wp_script_add_data( 'tuedion-cookie-iframemanager', 'strategy', 'defer' );
-			}
 
 			// 3.8 Consent rules shared by the bootstrap and Google Consent Mode.
 			wp_enqueue_script(
@@ -209,9 +216,6 @@ final class Frontend {
 				TUEDION_COOKIE_VERSION,
 				$defer_strategy_args
 			);
-			if ( function_exists( 'wp_script_add_data' ) ) {
-				wp_script_add_data( 'tuedion-cookie-consent-scope', 'strategy', 'defer' );
-			}
 
 			// 3.9 Placeholder guard: checks embed placeholder attributes before IframeManager runs.
 			wp_enqueue_script(
@@ -221,9 +225,6 @@ final class Frontend {
 				TUEDION_COOKIE_VERSION,
 				$defer_strategy_args
 			);
-			if ( function_exists( 'wp_script_add_data' ) ) {
-				wp_script_add_data( 'tuedion-cookie-placeholder-guard', 'strategy', 'defer' );
-			}
 
 			// 4. Tuedion Event Bridge JS
 			wp_enqueue_script(
@@ -233,9 +234,6 @@ final class Frontend {
 				TUEDION_COOKIE_VERSION,
 				$defer_strategy_args
 			);
-			if ( function_exists( 'wp_script_add_data' ) ) {
-				wp_script_add_data( 'tuedion-cookie-event-bridge', 'strategy', 'defer' );
-			}
 
 			// 5. Tuedion Bootstrap JS
 			wp_enqueue_script(
@@ -245,9 +243,6 @@ final class Frontend {
 				TUEDION_COOKIE_VERSION,
 				$defer_strategy_args
 			);
-			if ( function_exists( 'wp_script_add_data' ) ) {
-				wp_script_add_data( 'tuedion-cookie-bootstrap', 'strategy', 'defer' );
-			}
 
 			// 6. Persistent Privacy Trigger JS
 			wp_enqueue_script(
@@ -255,7 +250,10 @@ final class Frontend {
 				TUEDION_COOKIE_URL . 'assets/public/js/persistent-trigger.js',
 				array( 'tuedion-cookie-cookieconsent', 'tuedion-cookie-event-bridge' ),
 				TUEDION_COOKIE_VERSION,
-				true // in footer.
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
 			);
 
 			// 7. Google Consent Mode v2 JS
@@ -267,14 +265,8 @@ final class Frontend {
 					TUEDION_COOKIE_VERSION,
 					$defer_strategy_args
 				);
-				if ( function_exists( 'wp_script_add_data' ) ) {
-					wp_script_add_data( 'tuedion-cookie-gcm', 'strategy', 'defer' );
-				}
 			}
 		}
-
-		// Apply script loader tag filter to guarantee defer and immunity attributes.
-		add_filter( 'script_loader_tag', array( self::class, 'exclude_scripts_from_optimization' ), 10, 2 );
 
 		// 8. Compile and inject deterministic runtime configuration
 		$config                   = Compiler::compile();
@@ -293,44 +285,21 @@ final class Frontend {
 		}
 		$config['embeds'] = (object) Iframe_Enforcer::get_other_embeds();
 
-		$inline_script = sprintf(
-			'window.tuedionCookieConfig = %s;',
-			wp_json_encode( $config, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP )
-		);
-
-		wp_add_inline_script( 'tuedion-cookie-bootstrap', $inline_script, 'before' );
+		wp_add_inline_script( 'tuedion-cookie-bootstrap', 'window.tuedionCookieConfig = ' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
 	}
 
 	/**
-	 * Prevent caching/optimization plugins (like WP Rocket, Autoptimize, Litespeed)
-	 * from delaying or breaking the core consent logic while guaranteeing defer.
+	 * Keep the scripts of this plugin out of the script delay of Cloudflare and PageSpeed.
 	 *
-	 * @param string $tag    Script tag HTML.
-	 * @param string $handle Script handle.
+	 * @param array<string, string|bool> $attributes Attributes of a script element. WordPress sets the ID "{handle}-js".
+	 * @return array<string, string|bool>
 	 */
-	public static function exclude_scripts_from_optimization( string $tag, string $handle ): string {
-		$our_scripts = array(
-			'tuedion-cookie-cookieconsent',
-			'tuedion-cookie-iframemanager',
-			'tuedion-cookie-consent-scope',
-			'tuedion-cookie-placeholder-guard',
-			'tuedion-cookie-event-bridge',
-			'tuedion-cookie-bootstrap',
-			'tuedion-cookie-elementor-bridge',
-			'tuedion-cookie-persistent-trigger',
-			'tuedion-cookie-gcm',
-		);
-
-		if ( in_array( $handle, $our_scripts, true ) ) {
-			// Ensure defer attribute is explicitly present so PageSpeed and all browsers treat it as non-blocking.
-			if ( ! str_contains( $tag, ' defer' ) ) {
-				$tag = str_replace( '<script ', '<script defer ', $tag );
-			}
-
-			// Exclude from Cloudflare Rocket Loader and WP Rocket delay, but allow browser defer.
-			return str_replace( '<script ', '<script data-cfasync="false" data-pagespeed-no-defer="false" ', $tag );
+	public static function add_script_attributes( array $attributes ): array {
+		$id = (string) ( $attributes['id'] ?? '' );
+		if ( str_ends_with( $id, '-js' ) && in_array( substr( $id, 0, -3 ), self::SCRIPT_HANDLES, true ) ) {
+			$attributes['data-cfasync']            = 'false';
+			$attributes['data-pagespeed-no-defer'] = 'false';
 		}
-
-		return $tag;
+		return $attributes;
 	}
 }

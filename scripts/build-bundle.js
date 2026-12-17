@@ -5,8 +5,8 @@
  * Builds the two production files that the plugin loads when debug mode is off:
  *   assets/public/js/tuedion-cookie.bundle.min.js
  *   assets/public/css/tuedion-cookie.bundle.min.css
- * and the minified consent rules that the Google Consent Mode head script prints inline:
- *   assets/public/js/consent-scope.min.js
+ * and the minified inline script for the page head (Google Consent Mode):
+ *   assets/public/js/consent-mode-head.min.js
  *
  * Every input is shipped, readable, inside the plugin:
  *   - assets/vendor/cookieconsent/<version>/  upstream dist files, copied byte for byte
@@ -33,7 +33,8 @@ const MAIN_FILE = 'tuedion-cookie.php';
 const OUT_JS = 'assets/public/js/tuedion-cookie.bundle.min.js';
 const OUT_CSS = 'assets/public/css/tuedion-cookie.bundle.min.css';
 const SCOPE_SRC = 'assets/public/js/consent-scope.js';
-const OUT_SCOPE = 'assets/public/js/consent-scope.min.js';
+const HEAD_SRC = 'assets/public/js/consent-mode-head.js';
+const OUT_HEAD = 'assets/public/js/consent-mode-head.min.js';
 
 // The minifier must not introduce newer syntax than the sources use.
 const JS_TARGET = 'es2017';
@@ -142,8 +143,8 @@ function build() {
     const cssBanner = '/*! Tuedion Cookie Unified Stylesheet v' + v.plugin + ' | (c) Tuedion | ' + credits + ' | ' + sourceNote + ' */';
     const css = [cssBanner].concat(cssParts).join('\n') + '\n';
 
-    const scopeBanner = '/*! Tuedion Cookie consent rules v' + v.plugin + ' | Readable source: ' + SCOPE_SRC + ' | Build: scripts/build-bundle.js */';
-    const scope = scopeBanner + '\n' + minifyJs(readText(SCOPE_SRC).trim(), SCOPE_SRC) + '\n';
+    const headBanner = '/*! Tuedion Cookie consent rules v' + v.plugin + ' | Readable sources: ' + SCOPE_SRC + ', ' + HEAD_SRC + ' | Build: scripts/build-bundle.js */';
+    const head = [headBanner, minifyJs(readText(SCOPE_SRC).trim(), SCOPE_SRC), minifyJs(readText(HEAD_SRC).trim(), HEAD_SRC)].join('\n') + '\n';
 
     return {
         versions: v,
@@ -151,7 +152,7 @@ function build() {
         outputs: [
             { file: OUT_JS, content: js },
             { file: OUT_CSS, content: css },
-            { file: OUT_SCOPE, content: scope },
+            { file: OUT_HEAD, content: head },
         ],
     };
 }
@@ -185,7 +186,7 @@ function watch() {
             writeOutputs(result);
             watched.forEach(function (w) { w.close(); });
             watched = result.lists.js.concat(result.lists.css).map(function (src) { return src.file; })
-                .concat([MAIN_FILE])
+                .concat([MAIN_FILE, HEAD_SRC])
                 .map(function (file) {
                     return fs.watch(path.join(ROOT, file), function () {
                         clearTimeout(timer);

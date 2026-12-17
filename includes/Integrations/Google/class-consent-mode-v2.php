@@ -225,50 +225,15 @@ final class Consent_Mode_V2 {
 			'analyticsServices' => Gcm_Mapping::get_analytics_services( $gcm_settings ),
 		);
 
-		// Format early inline JavaScript.
-		$json_states = (string) wp_json_encode( $default_states, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
-		$json_config = (string) wp_json_encode( $client_config, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP );
-
-		// The consent rules (consent-scope.js) come first, so the early restore below uses the same rules as the bundle.
-		$inline_js  = self::get_consent_scope_script() . "\n";
-		$inline_js .= "window.dataLayer = window.dataLayer || [];\n";
-		$inline_js .= "function gtag(){dataLayer.push(arguments);}\n";
-		$inline_js .= "gtag('consent', 'default', {$json_states});\n";
-
-		if ( $ads_data_redaction ) {
-			$inline_js .= "gtag('set', 'ads_data_redaction', true);\n";
-		}
-
-		if ( $url_passthrough ) {
-			$inline_js .= "gtag('set', 'url_passthrough', true);\n";
-		}
-
-		$inline_js .= "window.tuedionGcmConfig = {$json_config};\n";
-
-		// Zero-latency early consent hydration for returning visitors. A record from another revision is ignored.
-		$inline_js .= "(function(){\n";
-		$inline_js .= "    try {\n";
-		$inline_js .= "        var scope = window.tdccConsentScope, cfg = window.tuedionGcmConfig;\n";
-		$inline_js .= "        if (!scope || !cfg) { return; }\n";
-		$inline_js .= "        var consent = scope.read(cfg.cookieName, cfg.revision);\n";
-		$inline_js .= "        if (!consent) { return; }\n";
-		$inline_js .= "        var defs = scope.withEmbedServices(cfg.categoryServices || {});\n";
-		$inline_js .= "        var u = scope.gcmSignals(consent, cfg.mapping, defs, cfg.adServices, cfg.analyticsServices);\n";
-		$inline_js .= "        gtag('consent', 'update', u);\n";
-		$inline_js .= "        var event = scope.updateEvent(consent, 'early_head_restore', defs, u);\n";
-		$inline_js .= "        window.dataLayer.push(event);\n";
-		// google-consent-mode.js sends the event again only when the consent is different.
-		$inline_js .= "        cfg.lastEventKey = scope.eventKey(event);\n";
-		$inline_js .= "    } catch (e) {}\n";
-		$inline_js .= "})();\n";
-
-		if ( $debug_mode ) {
-			$inline_js .= "console.log('[Tuedion Cookie] GCM v2 Early Default State Injected (Cache-Immune Denied Default):', {$json_states});\n";
-		}
-
-		// Output script tag with Cloudflare and PageSpeed immunity attributes using core function.
+		// The script must run before every Google tag, so it is inline in the head. The attributes keep it out of
+		// the delay of Cloudflare, PageSpeed and WP Rocket.
 		wp_print_inline_script_tag(
-			$inline_js,
+			"window.dataLayer = window.dataLayer || [];\nfunction gtag(){dataLayer.push(arguments);}\n"
+			. "gtag('consent', 'default', " . wp_json_encode( $default_states, JSON_HEX_TAG | JSON_HEX_AMP ) . ");\n"
+			. ( $ads_data_redaction ? "gtag('set', 'ads_data_redaction', true);\n" : '' )
+			. ( $url_passthrough ? "gtag('set', 'url_passthrough', true);\n" : '' )
+			. 'window.tuedionGcmConfig = ' . wp_json_encode( $client_config, JSON_HEX_TAG | JSON_HEX_AMP ) . ";\n"
+			. self::get_head_script(),
 			array(
 				'id'                      => self::DEFAULT_SCRIPT_ID,
 				'data-cfasync'            => 'false',
@@ -298,15 +263,15 @@ final class Consent_Mode_V2 {
 	}
 
 	/**
-	 * The minified consent-scope.js (built by scripts/build-bundle.js) for the inline head script.
-	 * When the file is missing, the early restore does nothing and the denied defaults stay.
+	 * The minified consent-scope.js and consent-mode-head.js (built by scripts/build-bundle.js) for the inline
+	 * head script. When the file is missing, there is no early restore and the denied defaults stay.
 	 */
-	private static function get_consent_scope_script(): string {
+	private static function get_head_script(): string {
 		static $code = null;
 		if ( null === $code ) {
 			$code = '';
-			if ( is_readable( plugin_dir_path( TUEDION_COOKIE_FILE ) . 'assets/public/js/consent-scope.min.js' ) ) {
-				$code = (string) file_get_contents( plugin_dir_path( TUEDION_COOKIE_FILE ) . 'assets/public/js/consent-scope.min.js' );
+			if ( is_readable( plugin_dir_path( TUEDION_COOKIE_FILE ) . 'assets/public/js/consent-mode-head.min.js' ) ) {
+				$code = (string) file_get_contents( plugin_dir_path( TUEDION_COOKIE_FILE ) . 'assets/public/js/consent-mode-head.min.js' );
 			}
 		}
 		return $code;

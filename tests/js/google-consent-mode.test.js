@@ -58,6 +58,10 @@ function startPage(stored) {
 	const cookie = stored
 		? 'cc_cookie=' + encodeURIComponent(JSON.stringify(stored))
 		: '';
+	// The head script of class-consent-mode-v2.php defines gtag().
+	window.gtag = function () {
+		window.dataLayer.push(arguments);
+	};
 	const context = { window, document: { cookie } };
 	vm.createContext(context);
 	const run = (file) =>
@@ -69,29 +73,7 @@ function startPage(stored) {
 
 	run('consent-scope.js');
 
-	// The same steps as the head script in class-consent-mode-v2.php.
-	const scope = window.tdccConsentScope;
-	const cfg = window.tuedionGcmConfig;
-	const consent = scope.read(cfg.cookieName, cfg.revision);
-	if (consent) {
-		const defs = scope.withEmbedServices(cfg.categoryServices);
-		const signals = scope.gcmSignals(
-			consent,
-			cfg.mapping,
-			defs,
-			cfg.adServices,
-			cfg.analyticsServices
-		);
-		const event = scope.updateEvent(
-			consent,
-			'early_head_restore',
-			defs,
-			signals
-		);
-		window.dataLayer.push(event);
-		cfg.lastEventKey = scope.eventKey(event);
-	}
-
+	run('consent-mode-head.js');
 	run('google-consent-mode.js');
 
 	return {

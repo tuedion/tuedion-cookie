@@ -44,6 +44,7 @@ final class Script_Enforcer {
 		'tuedion-cookie-elementor-bridge',
 		'tuedion-cookie-persistent-trigger',
 		'tuedion-cookie-gcm',
+		'tuedion-cookie-debug-report',
 		'admin-bar',
 		'jquery',
 		'jquery-core',
@@ -83,6 +84,16 @@ final class Script_Enforcer {
 		'tawkto'            => array( 'Tawk_API' ),
 		'crisp'             => array( '$crisp' ),
 		'intercom'          => array( 'widget.intercom.io', 'intercomSettings' ),
+	);
+
+	/**
+	 * Attributes that keep a script out of the delay of Cloudflare, PageSpeed and cache plugins.
+	 */
+	private const IMMUNE_ATTRIBUTES = array(
+		'data-cfasync'            => 'false',
+		'data-pagespeed-no-defer' => true,
+		'data-no-defer'           => '1',
+		'data-rocketignore'       => 'true',
 	);
 
 	/**
@@ -185,31 +196,18 @@ final class Script_Enforcer {
 
 		// Protect core plugin scripts from third-party minifiers/delayers (WP Rocket, Cloudflare, PageSpeed, NitroPack).
 		if ( in_array( $handle, self::get_immune_handles(), true ) ) {
-			// Apply immunity attributes to ALL script tags in this snippet (e.g. before-inline + main script).
-			$tag = (string) preg_replace_callback(
-				'/<script(?=[\s>])([^>]*)>/i',
-				static function ( array $m ): string {
-					$attrs = $m[1];
-					if ( ! str_contains( $attrs, 'data-cfasync=' ) ) {
-						$attrs .= ' data-cfasync="false"';
+			// WordPress passes the inline scripts of the handle with it. They get the same attributes.
+			$tags = new Html_Tags( $tag );
+			while ( $tags->next_element( 'SCRIPT' ) ) {
+				foreach ( self::IMMUNE_ATTRIBUTES as $name => $value ) {
+					if ( null === $tags->get_attribute( $name ) ) {
+						$tags->set_attribute( $name, $value );
 					}
-					if ( ! str_contains( $attrs, 'data-pagespeed-no-defer' ) ) {
-						$attrs .= ' data-pagespeed-no-defer';
-					}
-					if ( ! str_contains( $attrs, 'data-no-defer=' ) ) {
-						$attrs .= ' data-no-defer="1"';
-					}
-					// WP Rocket: prevent Delay JS and Defer JS from touching immune scripts.
-					if ( ! str_contains( $attrs, 'data-rocketignore' ) ) {
-						$attrs .= ' data-rocketignore="true"';
-					}
-					return '<script' . $attrs . '>';
-				},
-				$tag
-			);
+				}
+			}
 
 			Profiler::record_script( $handle, $src, 'IMMUNE', 'necessary', null );
-			return $tag;
+			return $tags->get_updated_html();
 		}
 
 		// Check if author already provided data-category manually. The inline scripts of the handle follow it.
@@ -250,7 +248,7 @@ final class Script_Enforcer {
 		// Transform script tag safely.
 		$transformed_tag = self::transform_tag( $tag, $category, $data_service );
 
-		// Record for diagnostics & telemetry.
+		// Record for the diagnostics.
 		self::$enforced_scripts[ $handle ] = array(
 			'handle'   => $handle,
 			'src'      => $src,
@@ -324,31 +322,7 @@ final class Script_Enforcer {
 	 * @return string
 	 */
 	public static function script_tag( string $category, string $src, ?string $service = null, array $attributes = array() ): string {
-		$attr_string = '';
-		foreach ( $attributes as $key => $val ) {
-			$key_lower = strtolower( trim( (string) $key ) );
-			if ( ! in_array( $key_lower, self::ALLOWED_ATTRIBUTES, true ) ) {
-				continue;
-			}
-
-			if ( true === $val ) {
-				$attr_string .= ' ' . esc_attr( $key_lower );
-			} elseif ( false !== $val && null !== $val ) {
-				$attr_string .= sprintf( ' %s="%s"', esc_attr( $key_lower ), esc_attr( (string) $val ) );
-			}
-		}
-
-		$service_attr = null !== $service ? sprintf( ' data-service="%s"', esc_attr( $service ) ) : '';
-
-		// phpcs:disable WordPress.WP.EnqueuedResources.NonEnqueuedScript -- Helpers generating consent-blocked plain text script tags.
-		return sprintf(
-			'<script type="text/plain" data-category="%s"%s src="%s"%s></script>',
-			esc_attr( $category ),
-			$service_attr,
-			esc_url( $src ),
-			$attr_string
-		);
-		// phpcs:enable WordPress.WP.EnqueuedResources.NonEnqueuedScript
+		return wp_get_script_tag( array( 'src' => esc_url_raw( $src ) ) + self::get_blocked_attributes( $category, $service, $attributes ) );
 	}
 
 	/**
@@ -361,22 +335,6 @@ final class Script_Enforcer {
 	 * @return string
 	 */
 	public static function wrap_inline_script( string $category, string $code, ?string $service = null, array $attributes = array() ): string {
-		$attr_string = '';
-		foreach ( $attributes as $key => $val ) {
-			$key_lower = strtolower( trim( (string) $key ) );
-			if ( ! in_array( $key_lower, self::ALLOWED_ATTRIBUTES, true ) ) {
-				continue;
-			}
-
-			if ( true === $val ) {
-				$attr_string .= ' ' . esc_attr( $key_lower );
-			} elseif ( false !== $val && null !== $val ) {
-				$attr_string .= sprintf( ' %s="%s"', esc_attr( $key_lower ), esc_attr( (string) $val ) );
-			}
-		}
-
-		$service_attr = null !== $service ? sprintf( ' data-service="%s"', esc_attr( $service ) ) : '';
-
 		// "<script" and "</script" in the code can change where the browser ends this element. The Unicode
 		// escape keeps the same text in strings, regular expressions and JSON (as the WordPress HTML API does).
 		$safe_code = (string) preg_replace_callback(
@@ -385,15 +343,32 @@ final class Script_Enforcer {
 			$code
 		);
 
-		// phpcs:disable WordPress.WP.EnqueuedResources.NonEnqueuedScript -- Helpers generating consent-blocked plain text script tags.
-		return sprintf(
-			'<script type="text/plain" data-category="%s"%s%s>%s</script>',
-			esc_attr( $category ),
-			$service_attr,
-			$attr_string,
-			$safe_code
+		return wp_get_inline_script_tag( $safe_code, self::get_blocked_attributes( $category, $service, $attributes ) );
+	}
+
+	/**
+	 * Attributes of a script element that waits for consent.
+	 *
+	 * @param string                     $category   Consent category.
+	 * @param string|null                $service    Service ID, or null.
+	 * @param array<string, string|bool> $attributes Extra attributes. Names that are not in ALLOWED_ATTRIBUTES are dropped.
+	 * @return array<string, string|bool>
+	 */
+	private static function get_blocked_attributes( string $category, ?string $service, array $attributes ): array {
+		$result = array(
+			'type'          => 'text/plain',
+			'data-category' => $category,
 		);
-		// phpcs:enable WordPress.WP.EnqueuedResources.NonEnqueuedScript
+		if ( null !== $service ) {
+			$result['data-service'] = $service;
+		}
+		foreach ( $attributes as $name => $value ) {
+			$name = strtolower( trim( (string) $name ) );
+			if ( null !== $value && in_array( $name, self::ALLOWED_ATTRIBUTES, true ) ) {
+				$result[ $name ] = is_bool( $value ) ? $value : (string) $value;
+			}
+		}
+		return $result;
 	}
 
 	/**

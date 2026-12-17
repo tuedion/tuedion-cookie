@@ -20,7 +20,7 @@
 	if (config.disableModal) {
 		// eslint-disable-next-line no-console -- Debug switch ?tdcc_disable_modal=1: tell the developer why no banner shows.
 		console.warn(
-			'[Tuedion Cookie Telemetry] Modal & CookieConsent execution bypassed (?tdcc_disable_modal=1).'
+			'[Tuedion Cookie] Modal & CookieConsent execution bypassed (?tdcc_disable_modal=1).'
 		);
 		return;
 	}
@@ -1948,7 +1948,7 @@
 				if (config.debug) {
 					// eslint-disable-next-line no-console -- Debug mode only.
 					console.log(
-						'[Tuedion Cookie Telemetry] Invoking CookieConsent.run() with config:',
+						'[Tuedion Cookie] Invoking CookieConsent.run() with config:',
 						processedConfig
 					);
 				}

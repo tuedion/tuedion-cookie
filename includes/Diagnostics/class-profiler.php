@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Tuedion Cookie — Enterprise Telemetry Profiler & Parametric Isolation Engine.
+ * Tuedion Cookie — debug report and switches to turn parts of the plugin off.
  *
  * Provides granular URL-based subsystem isolation:
  * - ?tdcc_safe=1             => Complete frontend bypass (zero assets/hooks)
@@ -26,7 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * - ?tdcc_disable_gcm=1      => Disables Google Consent Mode v2 head injection
  * - ?tdcc_disable_modal=1    => Disables CookieConsent.run() execution in browser
  * - ?tdcc_disable_trigger=1  => Disables Persistent Privacy Trigger button
- * - ?tdcc_debug=1            => Injects live floating HUD and console telemetry
+ * - ?tdcc_debug=1            => Injects a debug panel and a report in the browser console
  */
 final class Profiler {
 
@@ -67,6 +67,7 @@ final class Profiler {
 		}
 
 		if ( self::is_debug_active() && ! is_admin() ) {
+			add_action( 'wp_enqueue_scripts', array( self::class, 'enqueue_debug_report' ) );
 			add_action( 'wp_footer', array( self::class, 'render_debug_overlay' ), 9999 );
 			add_action( 'send_headers', array( self::class, 'inject_debug_headers' ) );
 			if ( ! headers_sent() ) {
@@ -156,7 +157,7 @@ final class Profiler {
 	}
 
 	/**
-	 * Check if telemetry / debug HUD is active.
+	 * Check whether the debug report is active.
 	 */
 	public static function is_debug_active(): bool {
 		if ( ! self::can_debug() ) {
@@ -268,12 +269,27 @@ final class Profiler {
 	}
 
 	/**
+	 * Enqueue the script that writes the debug report to the browser console.
+	 */
+	public static function enqueue_debug_report(): void {
+		wp_enqueue_script(
+			'tuedion-cookie-debug-report',
+			TUEDION_COOKIE_URL . 'assets/public/js/debug-report.js',
+			array(),
+			TUEDION_COOKIE_VERSION,
+			array(
+				'strategy'  => 'defer',
+				'in_footer' => false,
+			)
+		);
+	}
+
+	/**
 	 * Render the floating Live Diagnostic HUD at the bottom-right of the frontend.
 	 */
 	public static function render_debug_overlay(): void {
 		$summary       = self::get_summary();
 		$cache_plugins = ! empty( $summary['cache_plugins'] ) ? implode( ', ', $summary['cache_plugins'] ) : 'None Detected';
-		$json_data     = wp_json_encode( $summary, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
 
 		$server_host = isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : '';
 		$server_uri  = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
@@ -285,11 +301,11 @@ final class Profiler {
 		}
 
 		?>
-		<!-- TUEDION COOKIE PRO DIAGNOSTIC HUD -->
+		<!-- TUEDION COOKIE DEBUG REPORT -->
 		<div id="tdcc-debug-hud" style="position:fixed;bottom:16px;right:16px;z-index:9999999;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12px;line-height:1.4;background:#0f172a;color:#f8fafc;border:1px solid #38bdf8;border-radius:10px;box-shadow:0 20px 25px -5px rgba(0,0,0,0.5),0 8px 10px -6px rgba(0,0,0,0.5);max-width:440px;width:calc(100vw - 32px);">
 			<div style="background:#1e293b;padding:10px 14px;border-top-left-radius:9px;border-top-right-radius:9px;border-bottom:1px solid #334155;display:flex;align-items:center;justify-content:space-between;cursor:pointer;" onclick="var b=document.getElementById('tdcc-debug-body');b.style.display=b.style.display==='none'?'block':'none';">
 				<span style="font-weight:700;color:#38bdf8;display:flex;align-items:center;gap:6px;">
-					<span style="font-size:14px;">🛡️</span> Tuedion Pro Telemetry
+					<span style="font-size:14px;">🛡️</span> Tuedion Cookie Debug Report
 				</span>
 				<div style="display:flex;align-items:center;gap:8px;">
 					<span style="background:#0284c7;color:#fff;padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600;"><?php echo esc_html( (string) $summary['elapsed_ms'] ); ?> ms</span>
@@ -368,53 +384,12 @@ final class Profiler {
 			</div>
 		</div>
 		<?php
-		$telemetry_js = sprintf(
-			'(function() {
-                var summary = %s;
-                console.group("🛡️ [Tuedion Cookie Pro Telemetry]");
-                console.log("⚡ Execution Time:", summary.elapsed_ms + " ms");
-                console.log("💾 Peak PHP Memory:", summary.peak_memory_mb + " MB");
-                console.log("🚀 Cache Plugins:", summary.cache_plugins);
-                console.log("🚫 Scripts Blocked:", summary.scripts_blocked, "of", summary.scripts_total);
-                console.table(summary.script_events);
-                if (summary.iframe_events && summary.iframe_events.length > 0) {
-                    console.log("🖼️ Iframes Blocked:", summary.iframes_blocked);
-                    console.table(summary.iframe_events);
-                }
-                console.groupEnd();
-
-                window.addEventListener("load", function() {
-                    var nav = performance.getEntriesByType("navigation")[0];
-                    if (nav) {
-                        console.log("⏱️ [Browser Navigation Timings]", {
-                            "TTFB (Response Start)": Math.round(nav.responseStart) + "ms",
-                            "DOM Interactive": Math.round(nav.domInteractive) + "ms",
-                            "DOM Complete": Math.round(nav.domComplete) + "ms",
-                            "Load Event End": Math.round(nav.loadEventEnd) + "ms"
-                        });
-                    }
-                });
-
-                window.addEventListener("error", function(err) {
-                    var hudBody = document.getElementById("tdcc-debug-body");
-                    if (hudBody) {
-                        var errDiv = document.createElement("div");
-                        errDiv.style.cssText = "background:#7f1d1d;color:#fecaca;padding:8px;border-radius:6px;margin-top:8px;font-size:11px;word-break:break-word;";
-                        errDiv.textContent = "❌ Uncaught JS Error: " + (err.message || "Unknown Error") + " (" + (err.filename || "") + ":" + (err.lineno || "") + ")";
-                        hudBody.prepend(errDiv);
-                    }
-                });
-            })();',
-			(string) wp_json_encode( $summary )
-		);
-
+		// debug-report.js writes this data to the browser console.
 		wp_print_inline_script_tag(
-			$telemetry_js,
+			(string) wp_json_encode( $summary, JSON_HEX_TAG | JSON_HEX_AMP ),
 			array(
-				'id'                      => 'tuedion-cookie-profiler-telemetry',
-				'data-cfasync'            => 'false',
-				'data-pagespeed-no-defer' => '',
-				'data-rocketignore'       => 'true',
+				'id'   => 'tuedion-cookie-debug-data',
+				'type' => 'application/json',
 			)
 		);
 	}

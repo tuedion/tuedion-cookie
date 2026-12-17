@@ -29,7 +29,7 @@ const MINIFIED = path.join(
 	'assets',
 	'public',
 	'js',
-	'consent-scope.min.js'
+	'consent-mode-head.min.js'
 );
 
 function load(file, cookie) {
