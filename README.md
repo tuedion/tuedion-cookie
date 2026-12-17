@@ -2,7 +2,7 @@
 
 [![WordPress Version](https://img.shields.io/badge/WordPress-%3E%3D%206.9-blue.svg?style=flat-square&logo=wordpress)](https://wordpress.org)
 [![PHP Version](https://img.shields.io/badge/PHP-%3E%3D%208.2-777bb4.svg?style=flat-square&logo=php)](https://php.net)
-[![Stable Release](https://img.shields.io/badge/version-1.6.1-success.svg?style=flat-square)](https://github.com/tuedion/tuedion-cookie)
+[![Stable Release](https://img.shields.io/badge/version-1.6.2-success.svg?style=flat-square)](https://github.com/tuedion/tuedion-cookie)
 [![Accessibility](https://img.shields.io/badge/WCAG-2.2%20AA%20criteria-green.svg?style=flat-square)](https://www.w3.org/WAI/standards-guidelines/wcag/)
 [![Google Consent Mode](https://img.shields.io/badge/Google%20Consent%20Mode-v2%20Ready-F4B400.svg?style=flat-square&logo=google)](https://developers.google.com/tag-platform/security/guides/consent)
 [![License](https://img.shields.io/badge/License-GPLv2%20or%20later-orange.svg?style=flat-square)](https://www.gnu.org/licenses/gpl-2.0.html)
@@ -113,7 +113,7 @@ tuedion-cookie/
 │   ├── admin/             # Scripts and styles of the admin screens
 │   ├── public/
 │   │   ├── css/           # tuedion-cookie.css (theme overrides & Elementor rules) + built bundle
-│   │   └── js/            # bootstrap.js, event-bridge.js, google-consent-mode.js, persistent-trigger.js + built bundle
+│   │   └── js/            # bootstrap.js, event-bridge.js, google-consent-mode.js, persistent-trigger.js + built files (*.min.js)
 │   └── vendor/
 │       ├── cookieconsent/ # Upstream Orest Bida CookieConsent v3.3.1 (unmodified release files)
 │       └── iframemanager/ # Upstream Orest Bida IframeManager v1.3.0 (unmodified release files)
@@ -144,7 +144,7 @@ Requirements: Node.js 18 or later and Git.
 
 ```sh
 npm install            # installs esbuild, ESLint and stylelint (dev only)
-npm run build          # rebuilds assets/public/js/tuedion-cookie.bundle.min.js and assets/public/css/tuedion-cookie.bundle.min.css
+npm run build          # rebuilds the two bundles and assets/public/js/consent-mode-head.min.js
 npm run check:bundle   # fails if the committed bundles differ from a fresh build
 npm run zip            # writes tuedion-cookie.zip from the last commit (HEAD)
 npm run lint           # lint:js and lint:css (Node.js 22.13 or later)
@@ -294,6 +294,19 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 ---
 
 ## 📝 Changelog
+
+### = 1.6.2 =
+* **Behavior change:** The translation export writes letters such as "ş" or "é" as \u codes. The import reads old and new files.
+* **Behavior change:** If you use the monthly scheduled scan, one scan runs about one hour after the update. After that it runs monthly again. The WP-Cron interval has the new name tdcc_monthly (before: monthly), and the plugin no longer registers "weekly", which WordPress has itself.
+* **Behavior change:** The scanner finds the sitemaps of SEO plugins through the "Sitemap:" lines of robots.txt and does not guess file names. It skips the admin, login, REST API, XML-RPC and WP-Cron addresses that WordPress reports for the site.
+* **Behavior change:** The plugin no longer reads or changes the settings of WP Rocket (wp_rocket_settings). The cleanup of entries from before 1.6.0 ran in 1.6.0 and 1.6.1. On a site that skipped these versions, old entries can stay in the WP Rocket exclusion lists; they do no harm.
+* **Standards:** The scan data and the translation import have one sanitizer each, and it runs where the input is read. JSON, CSS and script output is escaped where it is printed.
+* **Standards:** Script elements are built with WordPress functions. The attributes for cache plugins come from the filter wp_script_attributes and the HTML API, not from text replacement.
+* **Standards:** The admin scripts have no fallback address for admin-ajax.php.
+* **Developers:** The head script of Google Consent Mode is in consent-mode-head.js (built: consent-mode-head.min.js, replaces consent-scope.min.js). The console report of the debug mode is in debug-report.js (handle tuedion-cookie-debug-report).
+* **Developers:** Script_Enforcer::script_tag() and Script_Enforcer::wrap_inline_script() use wp_get_script_tag() and wp_get_inline_script_tag(). Their result ends with a line break.
+* **Developers:** Translation_Manager::export_to_json() and import_from_json() are replaced by get_export_data(), sanitize_import() and save_import().
+* **Fix:** The links to the terms and privacy pages of the external services in readme.txt open the right pages.
 
 ### = 1.6.1 =
 * **Security:** The consent log has a limit for the whole site (600 requests per minute) and a record limit (1,000,000), in addition to the limit per visitor. At the record limit the log stops and the Consent Logs screen shows a warning; it does not delete records. Filters: tuedion_cookie_log_site_limit, tuedion_cookie_log_max_rows.

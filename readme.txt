@@ -5,7 +5,7 @@ Tags: cookie, consent, gdpr, privacy, cookieconsent
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.6.1
+Stable tag: 1.6.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -158,6 +158,14 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 
 The full list of changes of every version: https://github.com/tuedion/tuedion-cookie#readme
 
+= 1.6.2 =
+* Changes for the WordPress.org plugin review: input is sanitized where it is read, output is escaped where it is printed, and script elements are built with WordPress functions.
+* Behavior change: The translation export writes letters such as "ş" or "é" as \u codes. The import reads old and new files.
+* Behavior change: If you use the monthly scheduled scan, one scan runs about one hour after the update. After that it runs monthly again.
+* Behavior change: The scanner finds the sitemaps of SEO plugins through the "Sitemap:" lines of robots.txt.
+* The plugin no longer reads or changes the settings of WP Rocket.
+* Fix: The links to the terms and privacy pages of the external services open the right pages.
+
 = 1.6.1 =
 * Privacy: Blocking also works when another plugin turns off the WordPress page buffer, as Elementor does. If you use Elementor, update and check your site.
 * Privacy: The YouTube and Vimeo player scripts of Elementor wait for consent.
@@ -187,6 +195,9 @@ The full list of changes of every version: https://github.com/tuedion/tuedion-co
 * Requires WordPress 6.9. CookieConsent 3.3.1 and IframeManager 1.3.0.
 
 == Upgrade Notice ==
+
+= 1.6.2 =
+Changes for the WordPress.org plugin review. If you use the monthly scheduled scan, one scan runs about one hour after the update.
 
 = 1.6.1 =
 Privacy and security fixes. Important for sites with Elementor: scripts and embeds now wait for consent there too. Check your site after the update. Tracking code attached to "jquery" and WooCommerce order attribution now wait for consent.
