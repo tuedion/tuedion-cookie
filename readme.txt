@@ -88,7 +88,7 @@ Tuedion Cookie runs on your own WordPress server. It contacts an external servic
 * **YouTube thumbnail images** (Google LLC; i.ytimg.com), optional
   - What it is used for: Shows the video's cover image inside the consent placeholder of a blocked YouTube embed.
   - When it is used: Only when the site owner turns on "YouTube Thumbnails Before Consent" (Settings, "Advanced & Data Governance"). It is off by default. No other embed shows a thumbnail before consent.
-  - What data is sent: The visitor's browser requests the image `https://i.ytimg.com/vi/<video id>/hqdefault.jpg` before the visitor gives consent. Google receives the visitor's IP address, browser user agent and the page address (referrer), as with any image request.
+  - What data is sent: The visitor's browser requests the cover image (`hqdefault.jpg`) of the video from i.ytimg.com before the visitor gives consent. Google receives the visitor's IP address, browser user agent and the page address (referrer), as with any image request.
   - YouTube Terms of Service: https://www.youtube.com/t/terms
   - Google Privacy Policy: https://policies.google.com/privacy
 
@@ -107,7 +107,7 @@ Not blocked by default, because a map or form of the site would not work without
 Examples:
 
 * **Intercom Messenger** (Intercom, Inc.; widget.intercom.io), category: functionality.
-  - Terms of Service: https://www.intercom.com/legal
+  - Terms of Service: https://www.intercom.com/legal/terms-and-policies
   - Privacy Policy: https://www.intercom.com/legal/privacy
 * **Tawk.to Live Chat** (Tawk.to Inc.; embed.tawk.to), category: functionality.
   - Terms of Service: https://www.tawk.to/terms-of-service/
@@ -125,21 +125,22 @@ Examples:
   - Privacy Policy: https://www.facebook.com/privacy/policy/
 * **Microsoft Clarity** (Microsoft Corporation; clarity.ms), category: analytics.
   - Terms of Use: https://clarity.microsoft.com/terms
-  - Privacy Statement: https://privacy.microsoft.com/privacystatement
+  - Privacy Statement: https://www.microsoft.com/en-us/privacy/privacystatement
 * **Hotjar** (Hotjar Ltd, part of Contentsquare; hotjar.com), category: analytics.
-  - Terms of Service: https://www.hotjar.com/legal/policies/terms-of-service/
-  - Privacy Policy: https://www.hotjar.com/legal/policies/privacy/
+  - Terms of Service: https://contentsquare.com/legal/terms-conditions/
+  - Privacy Policy: https://contentsquare.com/privacy-policy/
 * **YouTube** (Google LLC; youtube.com) and **Vimeo** (Vimeo.com, Inc.; vimeo.com) embedded videos. The plugin replaces the embed with a local placeholder card. The video player loads only after the visitor clicks the consent button on the card. By default the card loads no image from YouTube or Vimeo; see "YouTube thumbnail images" above for the optional YouTube cover image.
   - YouTube Terms of Service: https://www.youtube.com/t/terms
   - Google Privacy Policy: https://policies.google.com/privacy
-  - Vimeo Terms of Service: https://vimeo.com/terms
+  - Vimeo Terms of Service: https://vimeo.com/legal/
   - Vimeo Privacy Policy: https://vimeo.com/legal/privacy/policy
 
 == Source code and build ==
 
-The two minified production files are built from readable files that ship with the plugin:
+The three minified production files are built from readable files that ship with the plugin:
 
 * `assets/public/js/tuedion-cookie.bundle.min.js` and `assets/public/css/tuedion-cookie.bundle.min.css` (loaded when debug mode is off).
+* `assets/public/js/consent-mode-head.min.js` (printed in the page head when Google Consent Mode is on), from `consent-scope.js` and `consent-mode-head.js`.
 * Sources: `assets/vendor/cookieconsent/` and `assets/vendor/iframemanager/` hold the unmodified upstream release files of CookieConsent (https://github.com/orestbida/cookieconsent) and IframeManager (https://github.com/orestbida/iframemanager). `assets/public/js/` and `assets/public/css/tuedion-cookie.css` hold the plugin's own unminified JavaScript and CSS.
 * Build tool: `scripts/build-bundle.js` (esbuild) in the public development repository https://github.com/tuedion/tuedion-cookie. To rebuild, run `npm install` and then `npm run build`.
 
@@ -200,14 +201,14 @@ This plugin incorporates and bundles open-source software under separate copyrig
 * CookieConsent (vanilla-cookieconsent) v3.3.1
   * Author: Orest Bida
   * Source: https://github.com/orestbida/cookieconsent
-  * License: MIT License (https://opensource.org/licenses/MIT)
+  * License: MIT License (https://opensource.org/license/mit)
   * Copyright (c) 2020-2025 Orest Bida
   * Bundled files: assets/vendor/cookieconsent/3.3.1/
 
 * IframeManager v1.3.0
   * Author: Orest Bida
   * Source: https://github.com/orestbida/iframemanager
-  * License: MIT License (https://opensource.org/licenses/MIT)
+  * License: MIT License (https://opensource.org/license/mit)
   * Copyright (c) 2021-2023 Orest Bida
   * Bundled files: assets/vendor/iframemanager/1.3.0/
 
