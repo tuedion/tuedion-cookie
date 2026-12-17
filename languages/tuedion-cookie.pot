@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-15T22:29:16+00:00\n"
+"POT-Creation-Date: 2026-12-17T12:51:58+00:00\n"
 "Project-Id-Version: Tuedion Cookie 1.6.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tuedion-cookie\n"
 "X-Domain: tuedion-cookie\n"
@@ -149,19 +149,19 @@ msgstr ""
 msgid "Please select at least one page or post type to scan."
 msgstr ""
 
-#: includes/Admin/class-assets.php:128
+#: includes/Admin/class-assets.php:129
 msgid "Are you sure you want to clear all discovered cookies, scanned services, and scan history?"
 msgstr ""
 
-#: includes/Admin/class-assets.php:129
+#: includes/Admin/class-assets.php:130
 msgid "All scan findings, cookies, and history cleared successfully."
 msgstr ""
 
-#: includes/Admin/class-assets.php:130
+#: includes/Admin/class-assets.php:131
 msgid "Clearing scan results..."
 msgstr ""
 
-#: includes/Admin/class-assets.php:131
+#: includes/Admin/class-assets.php:132
 msgid "Failed to clear scan results."
 msgstr ""
 
@@ -240,7 +240,7 @@ msgstr ""
 #: includes/Admin/Pages/class-diagnostics-page.php:58
 #: includes/Admin/Pages/class-experience-page.php:132
 #: includes/Admin/Pages/class-settings-page.php:36
-#: includes/Admin/Pages/class-settings-page.php:213
+#: includes/Admin/Pages/class-settings-page.php:210
 #: includes/Admin/Pages/class-wizard-page.php:88
 msgid "You do not have sufficient permissions to access this page."
 msgstr ""
@@ -303,11 +303,11 @@ msgstr ""
 #: includes/Admin/Pages/class-categories-page.php:159
 #: includes/Database/class-cookie-database-updater.php:56
 #: includes/Diagnostics/class-cookie-scanner.php:1021
-#: includes/Diagnostics/class-cookie-scanner.php:1500
-#: includes/Diagnostics/class-cookie-scanner.php:1631
-#: includes/Diagnostics/class-cookie-scanner.php:1743
-#: includes/Diagnostics/class-cookie-scanner.php:1764
-#: includes/Diagnostics/class-cookie-scanner.php:1897
+#: includes/Diagnostics/class-cookie-scanner.php:1491
+#: includes/Diagnostics/class-cookie-scanner.php:1622
+#: includes/Diagnostics/class-cookie-scanner.php:1734
+#: includes/Diagnostics/class-cookie-scanner.php:1755
+#: includes/Diagnostics/class-cookie-scanner.php:1888
 msgid "Unauthorized permission."
 msgstr ""
 
@@ -599,7 +599,7 @@ msgid "WP Rocket, LiteSpeed, Autoptimize, FlyingPress, Perfmatters & Cloudflare 
 msgstr ""
 
 #: includes/Admin/Pages/class-categories-page.php:744
-#: includes/Admin/Pages/class-settings-page.php:858
+#: includes/Admin/Pages/class-settings-page.php:864
 msgid "Daily"
 msgstr ""
 
@@ -609,7 +609,7 @@ msgid "Weekly"
 msgstr ""
 
 #: includes/Admin/Pages/class-categories-page.php:746
-#: includes/Admin/Pages/class-settings-page.php:860
+#: includes/Admin/Pages/class-settings-page.php:866
 msgid "Monthly"
 msgstr ""
 
@@ -736,7 +736,7 @@ msgid "Smart Scan"
 msgstr ""
 
 #: includes/Admin/Pages/class-categories-page.php:910
-#: includes/Admin/Pages/class-settings-page.php:535
+#: includes/Admin/Pages/class-settings-page.php:541
 msgid "Recommended"
 msgstr ""
 
@@ -1445,18 +1445,18 @@ msgstr ""
 #: includes/Admin/Pages/class-dashboard-page.php:147
 #: includes/Admin/Pages/class-dashboard-page.php:157
 #: includes/Admin/Pages/class-dashboard-page.php:167
-#: includes/Admin/Pages/class-settings-page.php:542
-#: includes/Admin/Pages/class-settings-page.php:571
-#: includes/Admin/Pages/class-settings-page.php:601
+#: includes/Admin/Pages/class-settings-page.php:548
+#: includes/Admin/Pages/class-settings-page.php:577
+#: includes/Admin/Pages/class-settings-page.php:607
 msgid "Copied!"
 msgstr ""
 
 #: includes/Admin/Pages/class-dashboard-page.php:148
 #: includes/Admin/Pages/class-dashboard-page.php:158
 #: includes/Admin/Pages/class-dashboard-page.php:168
-#: includes/Admin/Pages/class-settings-page.php:544
-#: includes/Admin/Pages/class-settings-page.php:573
-#: includes/Admin/Pages/class-settings-page.php:603
+#: includes/Admin/Pages/class-settings-page.php:550
+#: includes/Admin/Pages/class-settings-page.php:579
+#: includes/Admin/Pages/class-settings-page.php:609
 msgid "Copy"
 msgstr ""
 
@@ -2163,17 +2163,17 @@ msgid "These URLs are embedded in the consent modal footer and legal notices."
 msgstr ""
 
 #: includes/Admin/Pages/class-experience-page.php:567
-#: includes/Admin/Pages/class-settings-page.php:481
+#: includes/Admin/Pages/class-settings-page.php:487
 msgid "Privacy Policy Title"
 msgstr ""
 
 #: includes/Admin/Pages/class-experience-page.php:569
-#: includes/Admin/Pages/class-settings-page.php:439
+#: includes/Admin/Pages/class-settings-page.php:445
 msgid "Privacy Policy"
 msgstr ""
 
 #: includes/Admin/Pages/class-experience-page.php:573
-#: includes/Admin/Pages/class-settings-page.php:482
+#: includes/Admin/Pages/class-settings-page.php:488
 msgid "Privacy Policy URL"
 msgstr ""
 
@@ -2186,7 +2186,7 @@ msgid "Cookie / Terms Title"
 msgstr ""
 
 #: includes/Admin/Pages/class-experience-page.php:582
-#: includes/Admin/Pages/class-settings-page.php:458
+#: includes/Admin/Pages/class-settings-page.php:464
 msgid "Terms of Service"
 msgstr ""
 
@@ -2230,540 +2230,540 @@ msgstr ""
 msgid "Isolated preview. No real cookies are modified."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:205
+#: includes/Admin/Pages/class-settings-page.php:202
 msgid "Settings updated successfully."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:233
+#: includes/Admin/Pages/class-settings-page.php:239
 msgid "Custom translation overrides removed. Built-in language packs restored."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:285
+#: includes/Admin/Pages/class-settings-page.php:291
 msgid "Off: use the address of the direct connection"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:307
+#: includes/Admin/Pages/class-settings-page.php:313
 msgid "Tuedion Cookie — Settings"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:318
+#: includes/Admin/Pages/class-settings-page.php:324
 msgid "Google Site Kit Warning:"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:324
+#: includes/Admin/Pages/class-settings-page.php:330
 msgid "General"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:325
+#: includes/Admin/Pages/class-settings-page.php:331
 msgid "Languages & i18n"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:326
+#: includes/Admin/Pages/class-settings-page.php:332
 msgid "Legal Documents"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:329
+#: includes/Admin/Pages/class-settings-page.php:335
 msgid "Shortcodes"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:331
+#: includes/Admin/Pages/class-settings-page.php:337
 msgid "Google Consent Mode v2"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:332
+#: includes/Admin/Pages/class-settings-page.php:338
 msgid "Consent Records (Audit)"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:335
+#: includes/Admin/Pages/class-settings-page.php:341
 msgid "Scheduled Scanner"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:337
+#: includes/Admin/Pages/class-settings-page.php:343
 msgid "Advanced & Scripts"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:345
+#: includes/Admin/Pages/class-settings-page.php:351
 msgid "General Configuration"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:350
+#: includes/Admin/Pages/class-settings-page.php:356
 msgid "Operation Mode"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:355
+#: includes/Admin/Pages/class-settings-page.php:361
 msgid "Draft (Preview only in admin)"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:358
+#: includes/Admin/Pages/class-settings-page.php:364
 msgid "Enabled (Active on frontend)"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:361
+#: includes/Admin/Pages/class-settings-page.php:367
 msgid "Disabled (Completely halted)"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:365
+#: includes/Admin/Pages/class-settings-page.php:371
 msgid "In Draft mode, consent banners and scripts can be safely previewed in admin before publishing."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:375
+#: includes/Admin/Pages/class-settings-page.php:381
 msgid "Languages & Internationalization (i18n)"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:377
+#: includes/Admin/Pages/class-settings-page.php:383
 msgid "Tuedion Cookie includes native support for 9 world languages, automated RTL layout mirroring for Arabic, and seamless WPML/Polylang/TranslatePress synchronization."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:383
+#: includes/Admin/Pages/class-settings-page.php:389
 msgid "Detected Translation Engine"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:391
+#: includes/Admin/Pages/class-settings-page.php:397
 msgid "Active Language Packs"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:405
+#: includes/Admin/Pages/class-settings-page.php:411
 msgid "Language is automatically resolved at runtime based on current page language, WPML/Polylang language switcher, or browser locale."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:412
+#: includes/Admin/Pages/class-settings-page.php:418
 msgid "Translation Dictionary Import & Export"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:414
+#: includes/Admin/Pages/class-settings-page.php:420
 msgid "Export language strings to JSON for external localization bureaus, or import custom translation overrides."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:420
+#: includes/Admin/Pages/class-settings-page.php:426
 msgid "Export Translations (JSON)"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:427
+#: includes/Admin/Pages/class-settings-page.php:433
 msgid "Legal Compliance URLs & Titles (Privacy Policy & Terms)"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:429
+#: includes/Admin/Pages/class-settings-page.php:435
 msgid "Configure links and display titles for your Privacy Policy and Terms & Conditions. These links and titles are automatically injected into the consent banner and preferences modal footer."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:436
+#: includes/Admin/Pages/class-settings-page.php:442
 msgid "Default Privacy Policy Title"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:444
+#: includes/Admin/Pages/class-settings-page.php:450
 msgid "Default Privacy Policy URL"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:449
+#: includes/Admin/Pages/class-settings-page.php:455
 msgid "Primary fallback URL. If left empty, WordPress's native privacy policy page is used automatically."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:455
+#: includes/Admin/Pages/class-settings-page.php:461
 msgid "Default Terms & Conditions Title"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:463
+#: includes/Admin/Pages/class-settings-page.php:469
 msgid "Default Terms & Conditions URL"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:473
+#: includes/Admin/Pages/class-settings-page.php:479
 msgid "Language-Specific Titles & URL Overrides"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:475
+#: includes/Admin/Pages/class-settings-page.php:481
 msgid "Translate the link titles and specify dedicated policy URLs for each language. Note: If Polylang or WPML is active, translated policy pages are automatically detected when URLs are left blank."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:480
+#: includes/Admin/Pages/class-settings-page.php:486
 msgid "Language"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:483
+#: includes/Admin/Pages/class-settings-page.php:489
 msgid "Terms Title"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:484
+#: includes/Admin/Pages/class-settings-page.php:490
 msgid "Terms of Service URL"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:522
+#: includes/Admin/Pages/class-settings-page.php:528
 msgid "Compliance Shortcodes & Policy Page Integration"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:524
+#: includes/Admin/Pages/class-settings-page.php:530
 msgid "Integrate dynamic, real-time cookie declaration tables, category lists, or a preferences modal trigger button directly into your Privacy Policy, Cookie Policy, or custom compliance pages."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:534
+#: includes/Admin/Pages/class-settings-page.php:540
 msgid "Full Cookie Declaration Table"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:538
+#: includes/Admin/Pages/class-settings-page.php:544
 msgid "Outputs an all-in-one compliance section: categorized tables (Name, Domain, Lifespan/Duration, Purpose) for all active cookies and a \"Change your consent\" modal opener button."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:548
+#: includes/Admin/Pages/class-settings-page.php:554
 msgid "Available Parameters & Examples"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:550
+#: includes/Admin/Pages/class-settings-page.php:556
 msgid "Toggle \"Change your consent\" button (default: true)."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:551
+#: includes/Admin/Pages/class-settings-page.php:557
 msgid "Toggle introductory explanation text (default: true)."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:552
+#: includes/Admin/Pages/class-settings-page.php:558
 msgid "Force a specific language (default: auto-detected)."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:554
+#: includes/Admin/Pages/class-settings-page.php:560
 msgid "Example:"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:563
+#: includes/Admin/Pages/class-settings-page.php:569
 msgid "Single Category Table"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:564
+#: includes/Admin/Pages/class-settings-page.php:570
 msgid "Granular"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:567
+#: includes/Admin/Pages/class-settings-page.php:573
 msgid "Outputs an isolated table showing cookies for a single specific category (e.g. Analytics, Marketing, or Necessary). Ideal for custom accordion layouts."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:577
+#: includes/Admin/Pages/class-settings-page.php:583
 msgid "Available Parameters & Categories"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:583
+#: includes/Admin/Pages/class-settings-page.php:589
 msgid "Optional language code override."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:593
+#: includes/Admin/Pages/class-settings-page.php:599
 msgid "Preferences Modal Trigger"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:594
+#: includes/Admin/Pages/class-settings-page.php:600
 msgid "Reversible Consent"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:597
+#: includes/Admin/Pages/class-settings-page.php:603
 msgid "Generates an accessible button that opens the Cookie Preferences modal when clicked by a visitor. Meets GDPR Art. 7(3) right to withdraw consent."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:607
+#: includes/Admin/Pages/class-settings-page.php:613
 msgid "HTML Attribute Alternative:"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:608
+#: includes/Admin/Pages/class-settings-page.php:614
 msgid "Add this attribute to any link or button in your theme, footer or Elementor:"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:618
+#: includes/Admin/Pages/class-settings-page.php:624
 msgid "Google Consent Mode v2 (GCM v2)"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:620
+#: includes/Admin/Pages/class-settings-page.php:626
 msgid "Standardized Google consent signaling for Google Analytics 4, Google Ads, and Google Tag Manager."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:626
+#: includes/Admin/Pages/class-settings-page.php:632
 msgid "Enable GCM v2"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:630
+#: includes/Admin/Pages/class-settings-page.php:636
 msgid "Inject early default consent state in <head> and dispatch dynamic updates on consent."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:636
+#: includes/Admin/Pages/class-settings-page.php:642
 msgid "Wait for Update (ms)"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:640
+#: includes/Admin/Pages/class-settings-page.php:646
 msgid "Time Google tags wait for consent state update before firing default ping (recommended: 500ms)."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:644
+#: includes/Admin/Pages/class-settings-page.php:650
 msgid "Ads Data Redaction"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:648
+#: includes/Admin/Pages/class-settings-page.php:654
 msgid "Redact ad click identifiers (e.g. GCLID) when ad_storage is denied."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:653
+#: includes/Admin/Pages/class-settings-page.php:659
 msgid "URL Passthrough"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:657
+#: includes/Admin/Pages/class-settings-page.php:663
 msgid "Pass ad click identifiers through URL query parameters when cookies are denied."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:662
+#: includes/Admin/Pages/class-settings-page.php:668
 msgid "Google Tag Manager Container"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:666
+#: includes/Admin/Pages/class-settings-page.php:672
 msgid "Block the inline Google Tag Manager snippet until the visitor gives consent."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:669
+#: includes/Admin/Pages/class-settings-page.php:675
 msgid "Off: the browser loads the container from Google before consent, and the tags in it read the consent signals. On: nothing in the container runs before the visitor accepts Google Tag Manager or its category. Check the rules that apply to your site. This needs script blocking to be on."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:676
+#: includes/Admin/Pages/class-settings-page.php:682
 msgid "GCM v2 Signal to Category Mapping"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:678
+#: includes/Admin/Pages/class-settings-page.php:684
 msgid "Map the 7 standardized Google signals to your plugin consent categories."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:684
+#: includes/Admin/Pages/class-settings-page.php:690
 msgid "Google Signal"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:685
+#: includes/Admin/Pages/class-settings-page.php:691
 msgid "Assigned Category"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:703
+#: includes/Admin/Pages/class-settings-page.php:709
 msgid "Always Granted"
 msgstr ""
 
 #. translators: %s: Comma-separated list of Google Consent Mode signals
-#: includes/Admin/Pages/class-settings-page.php:726
+#: includes/Admin/Pages/class-settings-page.php:732
 #, php-format
 msgid "Granted before consent, because they are mapped to \"necessary\": %s. Map them to a category that the visitor can refuse."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:731
+#: includes/Admin/Pages/class-settings-page.php:737
 msgid "Google Advertising Services"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:733
+#: includes/Admin/Pages/class-settings-page.php:739
 msgid "ad_storage, ad_user_data and ad_personalization are granted only when the visitor accepts one of these services, or accepts the whole category that these signals are mapped to. Consent for another advertiser, for example the Meta Pixel, keeps them denied."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:736
-#: includes/Admin/Pages/class-settings-page.php:751
+#: includes/Admin/Pages/class-settings-page.php:742
+#: includes/Admin/Pages/class-settings-page.php:757
 msgid "Service IDs, separated by commas:"
 msgstr ""
 
 #. translators: %s: Default service ID list, for example "google-ads".
 #. translators: %s: Default service ID list, for example "google-analytics".
-#: includes/Admin/Pages/class-settings-page.php:742
-#: includes/Admin/Pages/class-settings-page.php:757
+#: includes/Admin/Pages/class-settings-page.php:748
+#: includes/Admin/Pages/class-settings-page.php:763
 #, php-format
 msgid "Default: %s. Diagnostics > Google Consent Mode shows which consent grants each signal."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:746
+#: includes/Admin/Pages/class-settings-page.php:752
 msgid "Google Analytics Services"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:748
+#: includes/Admin/Pages/class-settings-page.php:754
 msgid "analytics_storage is granted only when the visitor accepts one of these services, or accepts the whole category that this signal is mapped to. Consent for another analytics tool, for example Hotjar, keeps it denied."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:764
+#: includes/Admin/Pages/class-settings-page.php:770
 msgid "Consent Records & Audit Logging (GDPR Art. 7(1))"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:766
+#: includes/Admin/Pages/class-settings-page.php:772
 msgid "Under GDPR Art. 7(1), site operators may be required to demonstrate valid consent. By default, logging is OFF (zero database writes)."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:771
+#: includes/Admin/Pages/class-settings-page.php:777
 msgid "Enable Consent Logging"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:775
+#: includes/Admin/Pages/class-settings-page.php:781
 msgid "Log minimal, anonymized proof of consent (masked IP, revision, choices, timestamp)."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:778
+#: includes/Admin/Pages/class-settings-page.php:784
 msgid "IP addresses are strictly anonymized using wp_privacy_anonymize_ip (raw IPs are never stored)."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:784
+#: includes/Admin/Pages/class-settings-page.php:790
 msgid "Data Retention (Days)"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:788
+#: includes/Admin/Pages/class-settings-page.php:794
 msgid "Days before logs are automatically pruned by daily cleanup cron (recommended: 90 days)."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:793
+#: includes/Admin/Pages/class-settings-page.php:799
 msgid "Visitor IP Header"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:802
+#: includes/Admin/Pages/class-settings-page.php:808
 msgid "Select a header only when a proxy or CDN (for example Cloudflare) is in front of this site. Without it, all visitors share the address of the proxy and the request limit of the log. Keep this off when the web server already corrects the visitor address, for example with Apache mod_remoteip or the nginx real_ip module."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:808
+#: includes/Admin/Pages/class-settings-page.php:814
 msgid "Trusted Proxy Addresses"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:813
+#: includes/Admin/Pages/class-settings-page.php:819
 msgid "One IP address or range (CIDR) per line. The header is used only for requests from these addresses, because any visitor can send a false header. Your CDN publishes its address list. Invalid lines are removed when you save."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:817
+#: includes/Admin/Pages/class-settings-page.php:823
 msgid "A header is selected but the address list is empty, so the header is not used."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:823
+#: includes/Admin/Pages/class-settings-page.php:829
 msgid "Audit Viewer"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:826
+#: includes/Admin/Pages/class-settings-page.php:832
 msgid "Open Consent Logs & CSV Export"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:837
+#: includes/Admin/Pages/class-settings-page.php:843
 msgid "Scheduled Cookie Scanner & Drift Detection"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:839
+#: includes/Admin/Pages/class-settings-page.php:845
 msgid "Enterprise CMPs require continuous auditing to catch unauthorized cookie drift or new trackers installed by plugins or marketing tags."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:844
+#: includes/Admin/Pages/class-settings-page.php:850
 msgid "Automated Scanning"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:848
+#: includes/Admin/Pages/class-settings-page.php:854
 msgid "Enable automated background site crawl via WP-Cron."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:854
+#: includes/Admin/Pages/class-settings-page.php:860
 msgid "Scan Frequency"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:859
+#: includes/Admin/Pages/class-settings-page.php:865
 msgid "Weekly (Recommended)"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:862
+#: includes/Admin/Pages/class-settings-page.php:868
 msgid "How often the background worker analyzes live HTML and active scripts for unclassified cookies."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:867
+#: includes/Admin/Pages/class-settings-page.php:873
 msgid "Security Alert Email"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:871
+#: includes/Admin/Pages/class-settings-page.php:877
 msgid "Receive instant email notification if newly introduced or unclassified cookies are discovered. Leave blank to use site admin email."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:876
+#: includes/Admin/Pages/class-settings-page.php:882
 msgid "Scan Scope & Content Types"
 msgstr ""
 
 #. translators: %d: Number of published posts or items
-#: includes/Admin/Pages/class-settings-page.php:897
+#: includes/Admin/Pages/class-settings-page.php:903
 #, php-format
 msgid "%d items"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:905
+#: includes/Admin/Pages/class-settings-page.php:911
 msgid "Select which content types (built-in and custom post types) the background crawler audits. The homepage is always scanned."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:910
+#: includes/Admin/Pages/class-settings-page.php:916
 msgid "Manual Scanner"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:913
+#: includes/Admin/Pages/class-settings-page.php:919
 msgid "Open Live Scanner Console"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:923
+#: includes/Admin/Pages/class-settings-page.php:929
 msgid "Advanced & Data Governance"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:927
+#: includes/Admin/Pages/class-settings-page.php:933
 msgid "Script Enforcement"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:931
+#: includes/Admin/Pages/class-settings-page.php:937
 msgid "Enable Deny-Before-Consent script blocking (rewrites and pauses third-party scripts)."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:936
+#: includes/Admin/Pages/class-settings-page.php:942
 msgid "Iframe / Video Blocking"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:940
+#: includes/Admin/Pages/class-settings-page.php:946
 msgid "Replace embeds (YouTube, Vimeo, Google Maps and others) with consent placeholders before the page is sent."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:943
+#: includes/Admin/Pages/class-settings-page.php:949
 msgid "Recommended. When off, only the script in the visitor's browser replaces the embeds. It runs after the page has loaded, so the provider of an embed receives the visitor's IP address before the visitor gives consent."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:948
+#: includes/Admin/Pages/class-settings-page.php:954
 msgid "YouTube Thumbnails Before Consent"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:952
+#: includes/Admin/Pages/class-settings-page.php:958
 msgid "Show the YouTube video thumbnail in the consent placeholder."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:955
+#: includes/Admin/Pages/class-settings-page.php:961
 msgid "Off by default. When on, the visitor's browser loads the thumbnail image from i.ytimg.com (Google) before the visitor gives consent, so Google receives the visitor's IP address. Other embeds never show a thumbnail before consent."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:960
+#: includes/Admin/Pages/class-settings-page.php:966
 msgid "Reload on Revoke"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:964
+#: includes/Admin/Pages/class-settings-page.php:970
 msgid "Reload page when visitor revokes consent (purges third-party tracking scripts from browser memory)."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:969
+#: includes/Admin/Pages/class-settings-page.php:975
 msgid "Uninstall Cleanup"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:973
+#: includes/Admin/Pages/class-settings-page.php:979
 msgid "Completely remove all settings and database tables when plugin is uninstalled."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:976
+#: includes/Admin/Pages/class-settings-page.php:982
 msgid "If unchecked, your settings and the consent log table stay in the database after the plugin is deleted. The automatic deletion of old log records stops at that moment, so delete the log yourself when you no longer need it."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:981
+#: includes/Admin/Pages/class-settings-page.php:987
 msgid "Diagnostics / Debug"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:985
+#: includes/Admin/Pages/class-settings-page.php:991
 msgid "Enable console debugging for consent lifecycle and GCM v2 events."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:994
+#: includes/Admin/Pages/class-settings-page.php:1000
 msgid "Save Settings"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:1000
+#: includes/Admin/Pages/class-settings-page.php:1006
 msgid "Import Custom Translations"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:1002
+#: includes/Admin/Pages/class-settings-page.php:1008
 msgid "Paste JSON translation dictionary to override or add custom translations."
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:1010
+#: includes/Admin/Pages/class-settings-page.php:1016
 msgid "Import JSON Translations"
 msgstr ""
 
-#: includes/Admin/Pages/class-settings-page.php:1011
+#: includes/Admin/Pages/class-settings-page.php:1017
 msgid "Reset Custom Translations to Defaults"
 msgstr ""
 
@@ -3195,98 +3195,98 @@ msgstr ""
 msgid "Detected active on site during scanner audit."
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1029
-msgid "Payload size exceeds allowed limit."
-msgstr ""
-
-#: includes/Diagnostics/class-cookie-scanner.php:1035
-msgid "Invalid JSON payload received from client scanner."
-msgstr ""
-
-#: includes/Diagnostics/class-cookie-scanner.php:1044
+#: includes/Diagnostics/class-cookie-scanner.php:1040
 msgid "The scan results could not be processed. Turn on WP_DEBUG_LOG to see the details."
 msgstr ""
 
+#: includes/Diagnostics/class-cookie-scanner.php:1054
+msgid "Payload size exceeds allowed limit."
+msgstr ""
+
+#: includes/Diagnostics/class-cookie-scanner.php:1059
+msgid "Invalid JSON payload received from client scanner."
+msgstr ""
+
 #. translators: %s: Matched tracking signature
-#: includes/Diagnostics/class-cookie-scanner.php:1236
+#: includes/Diagnostics/class-cookie-scanner.php:1274
 #, php-format
 msgid "Detected inline tracking snippet: %s"
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1596
+#: includes/Diagnostics/class-cookie-scanner.php:1587
 msgid "Page"
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1610
+#: includes/Diagnostics/class-cookie-scanner.php:1601
 msgid "Front Page"
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1641
+#: includes/Diagnostics/class-cookie-scanner.php:1632
 msgid "Resource marked as ignored."
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1647
+#: includes/Diagnostics/class-cookie-scanner.php:1638
 msgid "Resource restored to pending."
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1653
+#: includes/Diagnostics/class-cookie-scanner.php:1644
 msgid "Resource deleted."
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1658
+#: includes/Diagnostics/class-cookie-scanner.php:1649
 msgid "Unknown resources cleared."
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1666
+#: includes/Diagnostics/class-cookie-scanner.php:1657
 msgid "Service name cannot be empty."
 msgstr ""
 
 #. translators: %s: Service domain name
-#: includes/Diagnostics/class-cookie-scanner.php:1695
+#: includes/Diagnostics/class-cookie-scanner.php:1686
 #, php-format
 msgid "Custom service for %s"
 msgstr ""
 
 #. translators: %s: Service name
-#: includes/Diagnostics/class-cookie-scanner.php:1727
+#: includes/Diagnostics/class-cookie-scanner.php:1718
 #, php-format
 msgid "Service \"%s\" created and added to preferences."
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1733
+#: includes/Diagnostics/class-cookie-scanner.php:1724
 msgid "Invalid action specified."
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1866
+#: includes/Diagnostics/class-cookie-scanner.php:1857
 msgid "All scan findings cleared."
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1885
+#: includes/Diagnostics/class-cookie-scanner.php:1876
 msgid "All scan results, discovered cookies, and history have been cleared successfully."
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1907
+#: includes/Diagnostics/class-cookie-scanner.php:1898
 msgid "The settings were not saved. Reload the page and try again."
 msgstr ""
 
 #. translators: %d: Number of synchronized services
-#: includes/Diagnostics/class-cookie-scanner.php:1910
+#: includes/Diagnostics/class-cookie-scanner.php:1901
 #, php-format
 msgid "%d services synchronized to cookie preferences."
 msgstr ""
 
-#: includes/Diagnostics/class-cookie-scanner.php:1935
+#: includes/Diagnostics/class-cookie-scanner.php:1919
 msgid "Once Monthly"
 msgstr ""
 
 #. translators: %s: site name
-#: includes/Diagnostics/class-cookie-scanner.php:2028
+#: includes/Diagnostics/class-cookie-scanner.php:2014
 #, php-format
 msgid "[%s] Alert: New Cookies Detected by Tuedion Cookie Scanner"
 msgstr ""
 
 #. translators: 1: site name, 2: count of cookies, 3: cookie list, 4: review url
-#: includes/Diagnostics/class-cookie-scanner.php:2042
+#: includes/Diagnostics/class-cookie-scanner.php:2028
 #, php-format
 msgid ""
 "Hello,\n"
@@ -3305,36 +3305,36 @@ msgstr ""
 msgid "Unauthorized."
 msgstr ""
 
-#: includes/I18n/class-translation-manager.php:221
+#: includes/I18n/class-translation-manager.php:218
 msgid "Uploaded JSON content is empty."
 msgstr ""
 
 #. translators: %s: Maximum size, for example "1 MB"
-#: includes/I18n/class-translation-manager.php:230
+#: includes/I18n/class-translation-manager.php:223
 #, php-format
 msgid "The file is too large. The limit is %s."
 msgstr ""
 
-#: includes/I18n/class-translation-manager.php:239
+#: includes/I18n/class-translation-manager.php:228
 msgid "Invalid JSON format."
 msgstr ""
 
-#: includes/I18n/class-translation-manager.php:248
+#: includes/I18n/class-translation-manager.php:233
 msgid "No valid translations dictionary found in payload."
 msgstr ""
 
-#: includes/I18n/class-translation-manager.php:336
+#: includes/I18n/class-translation-manager.php:315
 msgid "No valid language objects could be extracted."
 msgstr ""
 
 #. translators: %d: Maximum number of languages
-#: includes/I18n/class-translation-manager.php:348
+#: includes/I18n/class-translation-manager.php:333
 #, php-format
 msgid "Too many languages. The limit is %d."
 msgstr ""
 
 #. translators: %d: Number of imported language translations
-#: includes/I18n/class-translation-manager.php:360
+#: includes/I18n/class-translation-manager.php:345
 #, php-format
 msgid "Successfully imported %d language translation(s)."
 msgstr ""
