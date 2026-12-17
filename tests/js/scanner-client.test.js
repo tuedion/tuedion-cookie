@@ -131,8 +131,13 @@ test('reports names only, once, and only to the admin origin', () => {
 				script: [
 					{ src: 'https://t.test/a.js' },
 					{ src: 'https://t.test/a.js' },
-					{ src: '', textContent: 'fbq("init", 1)' },
-					{ src: '', textContent: 'var unrelated = 1;' },
+					{ id: '', src: '', textContent: 'fbq("init", 1)' },
+					{ id: '', src: '', textContent: 'var unrelated = 1;' },
+					{
+						id: 'tuedion-cookie-gcm-default',
+						src: '',
+						textContent: "gtag('consent', 'default', {});",
+					},
 				],
 			},
 		}

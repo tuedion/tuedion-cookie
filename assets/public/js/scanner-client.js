@@ -205,7 +205,11 @@
 		document.querySelectorAll('script').forEach(function (element) {
 			if (element.src) {
 				addOnce(sources, element.src);
-			} else if (signatures.test(element.textContent)) {
+			} else if (
+				// The consent code of this plugin calls gtag() too, but it is not a tracker.
+				element.id.indexOf('tuedion-cookie-') !== 0 &&
+				signatures.test(element.textContent)
+			) {
 				addOnce(inline, element.textContent.slice(0, 300));
 			}
 		});
