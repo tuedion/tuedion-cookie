@@ -326,12 +326,15 @@ final class Consent_Logger {
 	public static function get_export_batch( int $before_id, int $limit, string $consent_uuid = '' ): array {
 		global $wpdb;
 		$table_name = Consent_Log_Table::get_table_name();
-		$query      = '' === $consent_uuid
-			? $wpdb->prepare( 'SELECT * FROM %i WHERE id < %d ORDER BY id DESC LIMIT %d', $table_name, $before_id, $limit )
-			: $wpdb->prepare( 'SELECT * FROM %i WHERE consent_uuid = %s AND id < %d ORDER BY id DESC LIMIT %d', $table_name, $consent_uuid, $before_id, $limit );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom log table; both queries are prepared above.
-		return array_values( (array) $wpdb->get_results( $query, ARRAY_A ) );
+		if ( '' === $consent_uuid ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom log table; an export must be current.
+			$records = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE id < %d ORDER BY id DESC LIMIT %d', $table_name, $before_id, $limit ), ARRAY_A );
+		} else {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom log table; an export must be current.
+			$records = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE consent_uuid = %s AND id < %d ORDER BY id DESC LIMIT %d', $table_name, $consent_uuid, $before_id, $limit ), ARRAY_A );
+		}
+		return array_values( (array) $records );
 	}
 
 	/**
@@ -351,43 +354,41 @@ final class Consent_Logger {
 		$action   = sanitize_key( (string) ( $args['action'] ?? '' ) );
 		$revision = isset( $args['revision'] ) && '' !== $args['revision'] ? (int) $args['revision'] : null;
 
-		$where  = array( '1=1' );
-		$params = array();
+		$wildcard = '%' . $wpdb->esc_like( $search ) . '%';
 
-		if ( '' !== $search ) {
-			$where[]  = '(consent_uuid LIKE %s OR anonymized_ip LIKE %s)';
-			$wildcard = '%' . $wpdb->esc_like( $search ) . '%';
-			$params[] = $wildcard;
-			$params[] = $wildcard;
-		}
+		// "%d = 0" turns a filter off that the administrator did not set.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom log table; the list must be current.
+		$total = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT COUNT(*) FROM %i WHERE ( %d = 0 OR consent_uuid LIKE %s OR anonymized_ip LIKE %s ) AND ( %d = 0 OR action = %s ) AND ( %d = 0 OR revision = %d )',
+				$table_name,
+				'' !== $search ? 1 : 0,
+				$wildcard,
+				$wildcard,
+				'' !== $action ? 1 : 0,
+				$action,
+				null !== $revision ? 1 : 0,
+				(int) $revision
+			)
+		);
 
-		if ( '' !== $action ) {
-			$where[]  = 'action = %s';
-			$params[] = $action;
-		}
-
-		if ( null !== $revision ) {
-			$where[]  = 'revision = %d';
-			$params[] = $revision;
-		}
-
-		$where_clause = implode( ' AND ', $where );
-
-		// Count total matching.
-		$count_sql = "SELECT COUNT(*) FROM {$table_name} WHERE {$where_clause}";
-		if ( ! empty( $params ) ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom log table; SQL is built from fixed fragments with placeholders and values are bound by prepare(); the table name is $wpdb->prefix plus a constant.
-			$total = (int) $wpdb->get_var( $wpdb->prepare( $count_sql, $params ) );
-		} else {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom log table; SQL is built from fixed fragments with placeholders and values are bound by prepare(); the table name is $wpdb->prefix plus a constant.
-			$total = (int) $wpdb->get_var( $count_sql );
-		}
-
-		// Fetch paginated items.
-		$data_sql     = "SELECT * FROM {$table_name} WHERE {$where_clause} ORDER BY id DESC LIMIT %d OFFSET %d";
-		$fetch_params = array_merge( $params, array( $per_page, $offset ) );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom log table; SQL is built from fixed fragments with placeholders and values are bound by prepare(); the table name is $wpdb->prefix plus a constant.
-		$items = (array) $wpdb->get_results( $wpdb->prepare( $data_sql, $fetch_params ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom log table; the list must be current.
+		$items = (array) $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT * FROM %i WHERE ( %d = 0 OR consent_uuid LIKE %s OR anonymized_ip LIKE %s ) AND ( %d = 0 OR action = %s ) AND ( %d = 0 OR revision = %d ) ORDER BY id DESC LIMIT %d OFFSET %d',
+				$table_name,
+				'' !== $search ? 1 : 0,
+				$wildcard,
+				$wildcard,
+				'' !== $action ? 1 : 0,
+				$action,
+				null !== $revision ? 1 : 0,
+				(int) $revision,
+				$per_page,
+				$offset
+			),
+			ARRAY_A
+		);
 
 		return array(
 			'items' => $items,

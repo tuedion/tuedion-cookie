@@ -303,6 +303,7 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 * **Standards:** The scan data and the translation import have one sanitizer each, and it runs where the input is read. JSON, CSS and script output is escaped where it is printed.
 * **Standards:** Script elements are built with WordPress functions. The attributes for cache plugins come from the filter wp_script_attributes and the HTML API, not from text replacement.
 * **Standards:** The admin scripts have no fallback address for admin-ajax.php.
+* **Standards:** Every query of the consent log goes through $wpdb->prepare(), with %i for the table name.
 * **Developers:** The head script of Google Consent Mode is in consent-mode-head.js (built: consent-mode-head.min.js, replaces consent-scope.min.js). The console report of the debug mode is in debug-report.js (handle tuedion-cookie-debug-report).
 * **Developers:** Script_Enforcer::script_tag() and Script_Enforcer::wrap_inline_script() use wp_get_script_tag() and wp_get_inline_script_tag(). Their result ends with a line break.
 * **Developers:** Translation_Manager::export_to_json() and import_from_json() are replaced by get_export_data(), sanitize_import() and save_import().

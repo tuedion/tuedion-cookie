@@ -71,9 +71,8 @@ function tdcc_uninstall_single_site(): void {
 		);
 
 		// Consent logs table (Logs\Consent_Log_Table).
-		$table_name = esc_sql( $wpdb->prefix . 'tuedion_consent_logs' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name escaped and cannot be parameterized in SQL.
-		$wpdb->query( "DROP TABLE IF EXISTS {$table_name}" );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Removes the custom log table; no WordPress API exists for it.
+		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'tuedion_consent_logs' ) );
 	}
 
 	tdcc_uninstall_delete_storage_dir();

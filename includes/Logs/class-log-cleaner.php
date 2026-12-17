@@ -58,13 +58,9 @@ final class Log_Cleaner {
 		$cutoff_date = gmdate( 'Y-m-d H:i:s', time() - ( $retention_days * DAY_IN_SECONDS ) );
 
 		global $wpdb;
-		$table_name = esc_sql( Consent_Log_Table::get_table_name() );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name escaped and cannot be parameterized in SQL.
-		$deleted = $wpdb->query(
-			$wpdb->prepare( "DELETE FROM {$table_name} WHERE created_at < %s", $cutoff_date )
-		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom log table; no WordPress API exists for it.
+		$deleted = $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE created_at < %s', Consent_Log_Table::get_table_name(), $cutoff_date ) );
 
 		if ( $deleted > 0 ) {
 			Consent_Log_Table::forget_row_count();
@@ -80,10 +76,9 @@ final class Log_Cleaner {
 	 */
 	public static function purge_all_logs(): bool {
 		global $wpdb;
-		$table_name = esc_sql( Consent_Log_Table::get_table_name() );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name escaped and cannot be parameterized in SQL.
-		$result = $wpdb->query( "TRUNCATE TABLE {$table_name}" );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom log table; no WordPress API exists for it.
+		$result = $wpdb->query( $wpdb->prepare( 'TRUNCATE TABLE %i', Consent_Log_Table::get_table_name() ) );
 
 		Consent_Log_Table::forget_row_count();
 
@@ -97,14 +92,9 @@ final class Log_Cleaner {
 	 */
 	public static function get_log_stats(): array {
 		global $wpdb;
-		$table_name = esc_sql( Consent_Log_Table::get_table_name() );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name escaped and cannot be parameterized in SQL.
-		$row = $wpdb->get_row(
-			"SELECT COUNT(*) as total, MIN(created_at) as oldest, MAX(created_at) as newest FROM {$table_name}",
-			ARRAY_A
-		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom log table; the numbers must be current.
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT COUNT(*) as total, MIN(created_at) as oldest, MAX(created_at) as newest FROM %i', Consent_Log_Table::get_table_name() ), ARRAY_A );
 
 		return array(
 			'total_count' => (int) ( $row['total'] ?? 0 ),
