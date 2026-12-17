@@ -73,25 +73,15 @@ final class Url_Discovery {
 	}
 
 	/**
-	 * Discovers URLs from standard WordPress and SEO plugin sitemaps.
+	 * Discovers URLs from the sitemaps of WordPress and SEO plugins.
 	 *
 	 * @return list<string>
 	 */
 	public function discover_sitemap_urls(): array {
-		$candidate_sitemaps = array_filter(
-			array(
-				// The sitemap of WordPress. The address depends on the permalink settings.
-				get_sitemap_url( 'index' ),
-				// Sitemaps of SEO plugins. WordPress has no function for their addresses.
-				home_url( '/sitemap_index.xml' ),
-				home_url( '/sitemap.xml' ),
-			)
-		);
-
 		$urls           = array();
 		$this->deadline = microtime( true ) + self::MAX_SITEMAP_SECONDS;
 
-		foreach ( $candidate_sitemaps as $sitemap_url ) {
+		foreach ( $this->get_sitemap_addresses() as $sitemap_url ) {
 			if ( microtime( true ) >= $this->deadline ) {
 				break;
 			}
@@ -130,6 +120,40 @@ final class Url_Discovery {
 		}
 
 		return array_values( array_unique( array_slice( $urls, 0, self::MAX_SITEMAP_URLS ) ) );
+	}
+
+	/**
+	 * Find the sitemaps of this site: the "Sitemap:" lines of robots.txt, where SEO plugins name their
+	 * sitemaps, and the sitemap of WordPress.
+	 *
+	 * @return list<string>
+	 */
+	private function get_sitemap_addresses(): array {
+		$addresses = array();
+
+		// robots.txt is always at the root of the host, also when WordPress is in a folder.
+		$response = Site_Request::get(
+			\WP_Http::make_absolute_url( '/robots.txt', home_url( '/' ) ),
+			array(
+				'timeout'    => 5,
+				'sslverify'  => (bool) apply_filters( 'tuedion_cookie_crawler_ssl_verify', true ),
+				'user-agent' => 'TuedionCookieScanner/3.0; ' . home_url(),
+			)
+		);
+		if ( ! is_wp_error( $response ) && 200 === (int) wp_remote_retrieve_response_code( $response )
+			&& preg_match_all( '/^\s*sitemap\s*:\s*(\S+)/im', wp_remote_retrieve_body( $response ), $matches )
+		) {
+			// On a site in a folder, the file can also name the sitemaps of the other sites on the host.
+			$home_path = (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH );
+			foreach ( $matches[1] as $address ) {
+				if ( Site_Request::is_own_url( $address ) && str_starts_with( (string) wp_parse_url( $address, PHP_URL_PATH ), $home_path ) ) {
+					$addresses[] = $address;
+				}
+			}
+		}
+
+		$addresses[] = (string) get_sitemap_url( 'index' );
+		return array_values( array_unique( array_filter( $addresses ) ) );
 	}
 
 	/**

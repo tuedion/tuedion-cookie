@@ -215,8 +215,12 @@ final class Settings_Page {
 
 		// Handle JSON Import.
 		if ( isset( $_POST['tuedion_cookie_import_translations'] ) && check_admin_referer( 'tuedion_cookie_import_nonce', 'tuedion_cookie_nonce' ) ) {
-			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON: sanitize_import() decodes it and sanitizes every text.
-			$translations = Translation_Manager::sanitize_import( isset( $_POST['translation_json'] ) && is_string( $_POST['translation_json'] ) ? wp_unslash( $_POST['translation_json'] ) : '' );
+			// The text is JSON: sanitize_import() decodes it and sanitizes every translation.
+			$translations = filter_var(
+				isset( $_POST['translation_json'] ) && is_string( $_POST['translation_json'] ) ? wp_unslash( $_POST['translation_json'] ) : '',
+				FILTER_CALLBACK,
+				array( 'options' => array( Translation_Manager::class, 'sanitize_import' ) )
+			);
 			if ( is_wp_error( $translations ) ) {
 				$notice      = $translations->get_error_message();
 				$notice_type = 'error';

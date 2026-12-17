@@ -22,9 +22,7 @@ final class Crawl_Planner {
 	 * Dangerous URL patterns or keywords that should NEVER be crawled to avoid state modification.
 	 */
 	private const FORBIDDEN_PATTERNS = array(
-		'wp-login.php',
-		'xmlrpc.php',
-		'wp-cron.php',
+		'rest_route=',
 		'action=logout',
 		'action=delete',
 		'action=trash',
@@ -91,6 +89,13 @@ final class Crawl_Planner {
 		'mc_eid',
 		'ref',
 	);
+
+	/**
+	 * Result of get_blocked_paths(), or null before the first call.
+	 *
+	 * @var list<string>|null
+	 */
+	private ?array $blocked_paths = null;
 
 	/**
 	 * Create a crawl planner.
@@ -239,27 +244,47 @@ final class Crawl_Planner {
 	}
 
 	/**
-	 * Check whether a URL contains one of the FORBIDDEN_PATTERNS.
+	 * Check whether a URL contains one of the FORBIDDEN_PATTERNS or has one of the paths of get_blocked_paths().
 	 *
 	 * @param string $url URL to check.
 	 * @return bool True when the URL must not be crawled.
 	 */
 	private function is_forbidden( string $url ): bool {
-		$lower    = strtolower( $url );
-		$patterns = array(
-			...self::FORBIDDEN_PATTERNS,
-			// The admin screens and the REST API can have other addresses than usual.
-			strtolower( untrailingslashit( (string) wp_parse_url( admin_url(), PHP_URL_PATH ) ) ),
-			'/' . strtolower( rest_get_url_prefix() ),
-			'rest_route=',
-		);
-		foreach ( $patterns as $pattern ) {
-			if ( strlen( $pattern ) > 1 && str_contains( $lower, $pattern ) ) {
+		$lower = strtolower( $url );
+		foreach ( self::FORBIDDEN_PATTERNS as $pattern ) {
+			if ( str_contains( $lower, $pattern ) ) {
+				return true;
+			}
+		}
+
+		$path = (string) wp_parse_url( $lower, PHP_URL_PATH );
+		foreach ( $this->get_blocked_paths() as $blocked ) {
+			if ( $path === $blocked || str_starts_with( $path, $blocked . '/' ) ) {
 				return true;
 			}
 		}
 
 		return false;
+	}
+
+	/**
+	 * Paths of the admin screens, the login page, the REST API, XML-RPC and WP-Cron on this site.
+	 *
+	 * @return list<string> Paths in lower case, without a slash at the end.
+	 */
+	private function get_blocked_paths(): array {
+		if ( null === $this->blocked_paths ) {
+			$this->blocked_paths = array();
+			foreach ( array( admin_url(), wp_login_url(), rest_url(), site_url( 'xmlrpc.php' ), site_url( 'wp-cron.php' ) ) as $address ) {
+				$parts = wp_parse_url( $address );
+				$path  = strtolower( untrailingslashit( (string) ( $parts['path'] ?? '' ) ) );
+				// An address with a query, such as "/?rest_route=/", has the path of another page.
+				if ( '' !== $path && empty( $parts['query'] ) ) {
+					$this->blocked_paths[] = $path;
+				}
+			}
+		}
+		return $this->blocked_paths;
 	}
 
 	/**

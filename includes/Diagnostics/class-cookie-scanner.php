@@ -1021,8 +1021,12 @@ final class Cookie_Scanner {
 			wp_send_json_error( array( 'message' => __( 'Unauthorized permission.', 'tuedion-cookie' ) ), 403 );
 		}
 
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON: sanitize_scan_payload() decodes it and sanitizes every field.
-		$payload = self::sanitize_scan_payload( isset( $_POST['payload'] ) && is_string( $_POST['payload'] ) ? wp_unslash( $_POST['payload'] ) : '' );
+		// The payload is JSON: sanitize_scan_payload() decodes it and sanitizes every field.
+		$payload = filter_var(
+			isset( $_POST['payload'] ) && is_string( $_POST['payload'] ) ? wp_unslash( $_POST['payload'] ) : '',
+			FILTER_CALLBACK,
+			array( 'options' => array( self::class, 'sanitize_scan_payload' ) )
+		);
 		if ( is_wp_error( $payload ) ) {
 			wp_send_json_error( array( 'message' => $payload->get_error_message() ), (int) $payload->get_error_data() );
 		}

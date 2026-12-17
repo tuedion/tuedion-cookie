@@ -94,7 +94,7 @@ Tuedion Cookie runs on your own WordPress server. It contacts an external servic
 
 = Cookie scanner requests =
 
-The cookie scanner sends HTTP requests only to your own site: the home page, the posts and pages you select, and sitemap files on the same host. It does not follow links, sitemaps or redirects to other hosts and does not contact any external service. Only an administrator can start a scan or turn on the scheduled scan. One scheduled scan reads at most 20 pages in about 60 seconds; a scan from the Categories screen opens at most 100 pages.
+The cookie scanner sends HTTP requests only to your own site: the home page, the posts and pages you select, robots.txt, and sitemap files on the same host. It does not follow links, sitemaps or redirects to other hosts and does not contact any external service. Only an administrator can start a scan or turn on the scheduled scan. One scheduled scan reads at most 20 pages in about 60 seconds; a scan from the Categories screen opens at most 100 pages.
 
 A scan from the Categories screen opens the pages in a hidden frame of your browser, as a visitor who is not logged in. The third-party scripts of a page run there as on a normal visit, with the cookie consent that you gave on your own site. While the plugin status is "Draft", visitors have no consent banner, so the scripts of the page run without one. The frame is isolated: the page cannot reach the admin screen, your login cookies or the storage of your site. Scripts with type="module" and content that a page loads with AJAX from your own server do not run in this frame, so the scanner does not see what they add.
 
