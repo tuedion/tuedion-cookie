@@ -78,6 +78,11 @@ final class Url_Discovery {
 	 * @return list<string>
 	 */
 	public function discover_sitemap_urls(): array {
+		// The PHP extension SimpleXML is optional. Without it the scan uses the menus and the important pages.
+		if ( ! function_exists( 'simplexml_load_string' ) ) {
+			return array();
+		}
+
 		$urls           = array();
 		$this->deadline = microtime( true ) + self::MAX_SITEMAP_SECONDS;
 
