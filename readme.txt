@@ -5,7 +5,7 @@ Tags: cookie, consent, gdpr, privacy, cookieconsent
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.6.2
+Stable tag: 1.6.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -158,6 +158,13 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 
 The full list of changes of every version: https://github.com/tuedion/tuedion-cookie#readme
 
+= 1.6.3 =
+* Fix: When the database refuses to create the table of the consent log, the plugin tries again every hour and shows a notice. Before, it never tried again. The update repairs affected sites.
+* Fix: The activation prints no database errors. They go to the error log only.
+* Fix: The scheduled scan is planned again after you deactivate and activate the plugin.
+* Fix: With WP-CLI, the first "wp plugin" command after an activation works.
+* Fix: The scan also works on servers without the PHP extension SimpleXML. It then reads no sitemap.
+
 = 1.6.2 =
 * Changes for the WordPress.org plugin review: input is sanitized where it is read, output is escaped where it is printed, and script elements are built with WordPress functions.
 * Behavior change: The translation export writes letters such as "ş" or "é" as \u codes. The import reads old and new files.
@@ -195,6 +202,9 @@ The full list of changes of every version: https://github.com/tuedion/tuedion-co
 * Requires WordPress 6.9. CookieConsent 3.3.1 and IframeManager 1.3.0.
 
 == Upgrade Notice ==
+
+= 1.6.3 =
+Fixes the activation when the database refuses to create the table of the consent log. If you use consent logging, open the Consent Logs screen once after the update and check that there is no error notice.
 
 = 1.6.2 =
 Changes for the WordPress.org plugin review. If you use the monthly scheduled scan, one scan runs about one hour after the update.

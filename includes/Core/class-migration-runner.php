@@ -139,7 +139,7 @@ final class Migration_Runner {
 		}
 
 		// 1.0.3 (plugin 1.6.1): the consent log table gets the "verified" column. dbDelta() keeps the records.
-		// 1.0.5: check the table once again. Until then a new installation stored the newest version also
+		// 1.0.5 (plugin 1.6.3): check the table once again. Until then a new installation stored the newest version also
 		// when the database had refused to create the table.
 		$is_table_ready = Consent_Log_Table::install();
 		Consent_Log_Table::unlock_changes();

@@ -2,7 +2,7 @@
 
 [![WordPress Version](https://img.shields.io/badge/WordPress-%3E%3D%206.9-blue.svg?style=flat-square&logo=wordpress)](https://wordpress.org)
 [![PHP Version](https://img.shields.io/badge/PHP-%3E%3D%208.2-777bb4.svg?style=flat-square&logo=php)](https://php.net)
-[![Stable Release](https://img.shields.io/badge/version-1.6.2-success.svg?style=flat-square)](https://github.com/tuedion/tuedion-cookie)
+[![Stable Release](https://img.shields.io/badge/version-1.6.3-success.svg?style=flat-square)](https://github.com/tuedion/tuedion-cookie)
 [![Accessibility](https://img.shields.io/badge/WCAG-2.2%20AA%20criteria-green.svg?style=flat-square)](https://www.w3.org/WAI/standards-guidelines/wcag/)
 [![Google Consent Mode](https://img.shields.io/badge/Google%20Consent%20Mode-v2%20Ready-F4B400.svg?style=flat-square&logo=google)](https://developers.google.com/tag-platform/security/guides/consent)
 [![License](https://img.shields.io/badge/License-GPLv2%20or%20later-orange.svg?style=flat-square)](https://www.gnu.org/licenses/gpl-2.0.html)
@@ -294,6 +294,16 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 ---
 
 ## 📝 Changelog
+
+### = 1.6.3 =
+* **Fix:** The plugin stores the schema version only after the table of the consent log is found in the database. Before, a new installation stored the newest version also when the database refused to create the table, and the plugin never tried again. Now it tries again after one hour, in an admin screen, a scheduled task or WP-CLI. Schema 1.0.5 checks the table once on every site and repairs affected sites.
+* **Fix:** While the table is missing, administrators see a notice and the plugin sends no query to the table. A consent record is answered with the status 503, and the browser sends it again later.
+* **Fix:** The activation prints no database errors. They go to the error log only.
+* **Fix:** A migration step that cannot save the settings is tried again. Before, it counted as done.
+* **Fix:** The scheduled scan is planned again after the plugin is deactivated and activated.
+* **Fix:** The redirect to the setup wizard does not run in WP-CLI. Before, it ended the first "wp plugin" command after an activation without a message.
+* **Fix:** The scanner checks for the PHP extension SimpleXML before it reads a sitemap.
+* **Developers:** Admin_Bar_Debugger::enqueue_reset_script() is removed. It was empty.
 
 ### = 1.6.2 =
 * **Behavior change:** The translation export writes letters such as "ş" or "é" as \u codes. The import reads old and new files.
