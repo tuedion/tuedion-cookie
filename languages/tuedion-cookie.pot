@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-17T12:51:58+00:00\n"
-"Project-Id-Version: Tuedion Cookie 1.6.2\n"
+"POT-Creation-Date: 2026-12-23T11:36:45+00:00\n"
+"Project-Id-Version: Tuedion Cookie 1.6.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tuedion-cookie\n"
 "X-Domain: tuedion-cookie\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -1180,7 +1180,7 @@ msgid "Go to Settings"
 msgstr ""
 
 #: includes/Admin/Pages/class-consent-logs-page.php:143
-#: includes/Logs/class-log-status.php:97
+#: includes/Logs/class-log-status.php:133
 msgid "The consent log is full and does not store new records."
 msgstr ""
 
@@ -3015,36 +3015,36 @@ msgid "Weak Signal"
 msgstr ""
 
 #. translators: %s: Comma-separated list of accepted categories
-#: includes/Diagnostics/class-admin-bar-debugger.php:45
+#: includes/Diagnostics/class-admin-bar-debugger.php:43
 #, php-format
 msgid "Consent: %s"
 msgstr ""
 
-#: includes/Diagnostics/class-admin-bar-debugger.php:47
+#: includes/Diagnostics/class-admin-bar-debugger.php:45
 msgid "Consent: Not Set / Pending"
 msgstr ""
 
 #. translators: %s: Truncated consent UUID
-#: includes/Diagnostics/class-admin-bar-debugger.php:64
+#: includes/Diagnostics/class-admin-bar-debugger.php:62
 #, php-format
 msgid "UUID: %s"
 msgstr ""
 
 #. translators: %d: Policy revision number
-#: includes/Diagnostics/class-admin-bar-debugger.php:78
+#: includes/Diagnostics/class-admin-bar-debugger.php:76
 #, php-format
 msgid "Policy Revision: v%d"
 msgstr ""
 
-#: includes/Diagnostics/class-admin-bar-debugger.php:94
+#: includes/Diagnostics/class-admin-bar-debugger.php:92
 msgid "Open Preferences Modal"
 msgstr ""
 
-#: includes/Diagnostics/class-admin-bar-debugger.php:107
+#: includes/Diagnostics/class-admin-bar-debugger.php:105
 msgid "Clear Consent Cookie & Reload"
 msgstr ""
 
-#: includes/Diagnostics/class-admin-bar-debugger.php:120
+#: includes/Diagnostics/class-admin-bar-debugger.php:118
 msgid "Go to Full Diagnostics & Report &rarr;"
 msgstr ""
 
@@ -3355,17 +3355,21 @@ msgstr ""
 msgid "Both Tuedion Cookie and Google Site Kit have Google Consent Mode enabled. To avoid duplicate default states and timing conflicts, disable Consent Mode in Google Site Kit settings (Site Kit > Settings > Analytics > Consent Mode)."
 msgstr ""
 
-#: includes/Logs/class-log-status.php:99
+#: includes/Logs/class-log-status.php:120
+msgid "The database table of the consent log is missing, and the plugin could not create it. Consent records are not stored. Ask your hosting provider to give the WordPress database user the permission to create tables. The plugin tries again every hour. To try again now, deactivate and activate the plugin."
+msgstr ""
+
+#: includes/Logs/class-log-status.php:135
 msgid "The consent log has almost reached its record limit."
 msgstr ""
 
 #. translators: %s: Date and time
-#: includes/Logs/class-log-status.php:105
+#: includes/Logs/class-log-status.php:141
 #, php-format
 msgid "On %s the consent log received more requests per minute than its limit. Some consent records can be missing."
 msgstr ""
 
-#: includes/Logs/class-log-status.php:117
+#: includes/Logs/class-log-status.php:153
 msgid "Open the consent log"
 msgstr ""
 
