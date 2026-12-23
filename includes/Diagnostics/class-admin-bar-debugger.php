@@ -21,12 +21,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Admin_Bar_Debugger {
 
 	/**
-	 * Register the admin bar node and the consent reset script.
+	 * Register the admin bar node.
 	 */
 	public static function register(): void {
 		add_action( 'admin_bar_menu', array( self::class, 'add_admin_bar_menu' ), 100 );
-		add_action( 'wp_enqueue_scripts', array( self::class, 'enqueue_reset_script' ) );
-		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue_reset_script' ) );
 	}
 
 	/**
@@ -121,12 +119,5 @@ final class Admin_Bar_Debugger {
 				'href'   => admin_url( 'admin.php?page=tuedion-cookie-diagnostics' ),
 			)
 		);
-	}
-
-	/**
-	 * Enqueue minimal helper script if needed.
-	 */
-	public static function enqueue_reset_script(): void {
-		// Admin bar handles inline clicks safely when admin bar is showing.
 	}
 }

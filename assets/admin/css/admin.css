@@ -2186,7 +2186,7 @@ body.toplevel_page_tuedion-cookie .update-nag,
 }
 
 /* stylelint-disable-next-line no-descending-specificity -- Both declarations use !important and .tdcc-nav-pill.is-active .count does not, so the order does not change the result. */
-.has-badge-alert .count {
+.tdcc-nav-pill.has-badge-alert .count {
 	background: #fef3c7 !important;
 	color: #92400e !important;
 }
@@ -2254,7 +2254,7 @@ body.toplevel_page_tuedion-cookie .update-nag,
 	gap: 6px;
 }
 
-tr.is-ignored {
+.tdcc-admin-wrap tr.is-ignored {
 	opacity: 0.6;
 	background: #f8fafc;
 }
