@@ -64,16 +64,38 @@ final class Log_Status {
 	}
 
 	/**
+	 * Remember whether the log table exists.
+	 *
+	 * @param bool $exists Whether the table was found after the last attempt to create or change it.
+	 */
+	public static function note_table( bool $exists ): void {
+		$status = self::get();
+		if ( $exists === $status['table_missing'] ) {
+			$status['table_missing'] = ! $exists;
+			update_option( self::OPTION, $status );
+		}
+	}
+
+	/**
+	 * Check whether the last attempt to create the log table failed. Code that uses the table asks this
+	 * first, because every query on a missing table is a database error.
+	 */
+	public static function is_table_missing(): bool {
+		return self::get()['table_missing'];
+	}
+
+	/**
 	 * Get the stored status.
 	 *
-	 * @return array{rows: string, limited_at: int}
+	 * @return array{rows: string, limited_at: int, table_missing: bool}
 	 */
 	public static function get(): array {
 		$stored = get_option( self::OPTION, array() );
 		$stored = is_array( $stored ) ? $stored : array();
 		return array(
-			'rows'       => (string) ( $stored['rows'] ?? self::ROWS_OK ),
-			'limited_at' => (int) ( $stored['limited_at'] ?? 0 ),
+			'rows'          => (string) ( $stored['rows'] ?? self::ROWS_OK ),
+			'limited_at'    => (int) ( $stored['limited_at'] ?? 0 ),
+			'table_missing' => ! empty( $stored['table_missing'] ),
 		);
 	}
 
@@ -82,10 +104,24 @@ final class Log_Status {
 	 */
 	public static function render_notice(): void {
 		$screen = get_current_screen();
-		if ( null === $screen || ! current_user_can( 'manage_options' ) || ! Consent_Logger::is_logging_enabled() ) {
+		if ( null === $screen || ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
-		if ( 'dashboard' !== $screen->id && ! str_contains( $screen->id, 'tuedion-cookie' ) ) {
+		$is_plugin_screen = str_contains( $screen->id, 'tuedion-cookie' );
+		if ( 'dashboard' !== $screen->id && ! $is_plugin_screen ) {
+			return;
+		}
+
+		// While logging is off nothing uses the table, so only the screens of this plugin show the message.
+		$is_logging_enabled = Consent_Logger::is_logging_enabled();
+		if ( self::is_table_missing() && ( $is_logging_enabled || $is_plugin_screen ) ) {
+			printf(
+				'<div class="notice notice-error"><p><strong>Tuedion Cookie:</strong> %s</p></div>',
+				esc_html__( 'The database table of the consent log is missing, and the plugin could not create it. Consent records are not stored. Ask your hosting provider to give the WordPress database user the permission to create tables. The plugin tries again every hour. To try again now, deactivate and activate the plugin.', 'tuedion-cookie' )
+			);
+			return;
+		}
+		if ( ! $is_logging_enabled ) {
 			return;
 		}
 

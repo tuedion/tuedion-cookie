@@ -161,6 +161,10 @@ final class Consent_Logger {
 			return;
 		}
 
+		if ( Log_Status::is_table_missing() ) {
+			wp_send_json_error( array( 'message' => 'Consent log is not available' ), 503 );
+			return;
+		}
 		if ( Consent_Log_Table::is_full() ) {
 			wp_send_json_error( array( 'message' => 'Consent log is full' ), 503 );
 			return;
@@ -249,6 +253,10 @@ final class Consent_Logger {
 	 * @return int Number of deleted records.
 	 */
 	public static function delete_by_uuid( string $consent_uuid ): int {
+		if ( Log_Status::is_table_missing() ) {
+			return 0;
+		}
+
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom log table; no WordPress API exists for it.
 		$deleted = (int) $wpdb->delete( Consent_Log_Table::get_table_name(), array( 'consent_uuid' => $consent_uuid ), array( '%s' ) );
@@ -324,6 +332,10 @@ final class Consent_Logger {
 	 * @return list<array<string, mixed>>
 	 */
 	public static function get_export_batch( int $before_id, int $limit, string $consent_uuid = '' ): array {
+		if ( Log_Status::is_table_missing() ) {
+			return array();
+		}
+
 		global $wpdb;
 		$table_name = Consent_Log_Table::get_table_name();
 
@@ -344,6 +356,13 @@ final class Consent_Logger {
 	 * @return array{items: list<array<string, mixed>>, total: int}
 	 */
 	public static function query_logs( array $args = array() ): array {
+		if ( Log_Status::is_table_missing() ) {
+			return array(
+				'items' => array(),
+				'total' => 0,
+			);
+		}
+
 		global $wpdb;
 		$table_name = Consent_Log_Table::get_table_name();
 

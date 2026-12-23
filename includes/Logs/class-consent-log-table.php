@@ -44,8 +44,11 @@ final class Consent_Log_Table {
 	 * Column "verified": 1 = first record of the consent ID or a valid receipt, 0 = the receipt is missing
 	 * or wrong, NULL = stored before version 1.6.1, when the log had no receipts.
 	 *
+	 * This runs at activation, which must not print anything. A database error goes only to the error log.
+	 * Log_Status tells the administrator when the table is missing.
+	 *
 	 * @return bool False when the table does not have all columns afterwards, for example because the
-	 *              database user may not change tables.
+	 *              database user may not create or change tables.
 	 */
 	public static function install(): bool {
 		global $wpdb;
@@ -72,10 +75,14 @@ final class Consent_Log_Table {
         ) {$charset_collate};";
 
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		$were_errors_shown = $wpdb->hide_errors();
 		dbDelta( $sql );
-
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- dbDelta() does not report a failed change.
-		return null !== $wpdb->get_var( $wpdb->prepare( 'SHOW COLUMNS FROM %i LIKE %s', $table_name, 'verified' ) );
+		$columns = $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', $table_name ) );
+		$wpdb->show_errors( $were_errors_shown );
+
+		Log_Status::note_table( array() !== $columns );
+		return in_array( 'verified', $columns, true );
 	}
 
 	/**

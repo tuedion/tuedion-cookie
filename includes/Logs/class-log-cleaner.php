@@ -52,6 +52,10 @@ final class Log_Cleaner {
 	 * @return int Number of deleted records.
 	 */
 	public static function clean_expired_logs(): int {
+		if ( Log_Status::is_table_missing() ) {
+			return 0;
+		}
+
 		$settings       = Repository::get_settings();
 		$retention_days = max( 7, min( 730, (int) ( $settings['logging']['retention_days'] ?? 90 ) ) );
 
@@ -75,6 +79,10 @@ final class Log_Cleaner {
 	 * @return bool
 	 */
 	public static function purge_all_logs(): bool {
+		if ( Log_Status::is_table_missing() ) {
+			return false;
+		}
+
 		global $wpdb;
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom log table; no WordPress API exists for it.
@@ -91,10 +99,12 @@ final class Log_Cleaner {
 	 * @return array{total_count: int, oldest_date: string, newest_date: string}
 	 */
 	public static function get_log_stats(): array {
-		global $wpdb;
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom log table; the numbers must be current.
-		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT COUNT(*) as total, MIN(created_at) as oldest, MAX(created_at) as newest FROM %i', Consent_Log_Table::get_table_name() ), ARRAY_A );
+		$row = array();
+		if ( ! Log_Status::is_table_missing() ) {
+			global $wpdb;
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom log table; the numbers must be current.
+			$row = $wpdb->get_row( $wpdb->prepare( 'SELECT COUNT(*) as total, MIN(created_at) as oldest, MAX(created_at) as newest FROM %i', Consent_Log_Table::get_table_name() ), ARRAY_A );
+		}
 
 		return array(
 			'total_count' => (int) ( $row['total'] ?? 0 ),
