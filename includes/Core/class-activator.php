@@ -98,7 +98,7 @@ final class Activator {
 		}
 
 		// Do not redirect during AJAX, REST, or WP-CLI/Cron requests.
-		if ( wp_doing_ajax() || wp_doing_cron() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+		if ( wp_doing_ajax() || wp_doing_cron() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || ( defined( 'WP_CLI' ) && WP_CLI ) ) {
 			return;
 		}
 
