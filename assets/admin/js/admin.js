@@ -506,9 +506,11 @@
 						$('<div>').text(t.reject).html() +
 						'</button>'
 				).css({
-					'background-color': btnSecondaryBg,
-					'border-color': borderColor,
-					color: btnSecondaryColor,
+					'background-color': equalWeight
+						? btnPrimaryBg
+						: btnSecondaryBg,
+					'border-color': equalWeight ? btnPrimaryBg : borderColor,
+					color: equalWeight ? btnPrimaryColor : btnSecondaryColor,
 				});
 				$btns.append($btnReject);
 			}

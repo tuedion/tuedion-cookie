@@ -266,6 +266,8 @@ body.toplevel_page_tuedion-cookie .update-nag,
 /* Preview Toolbar */
 .tdcc-preview-toolbar {
 	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
 	justify-content: space-between;
 	align-items: center;
 	background: #f1f5f9;

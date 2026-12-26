@@ -176,6 +176,7 @@ The full list of changes of every version: https://github.com/tuedion/tuedion-co
 * Fix: Cookies on a parent domain are deleted too, and cookies that a script writes again while the page closes.
 * Fix: The table shows a cookie in the category that lets its script run. The HubSpot cookies moved from analytics to marketing.
 * Fix: After an update of the cookie database, the scan knows names with a changing end, such as "_ga_ABC123".
+* Fix: With "Equal Button Weight" on, the live preview shows the reject button in the color of the accept button, as on your site.
 * Login, session, cart, security and consent cookies are never deleted.
 
 = 1.6.3 =
