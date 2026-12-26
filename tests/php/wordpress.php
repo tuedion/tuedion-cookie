@@ -47,6 +47,7 @@ function sanitize_hex_color( $color ) { return $color; }
 function sanitize_email( $email ) { return $email; }
 function wp_kses( $html ) { return $html; }
 function wp_kses_post( $html ) { return $html; }
+function wp_strip_all_tags( $text ) { return trim( strip_tags( (string) preg_replace( '@<(script|style)[^>]*?>.*?</\\1>@si', '', $text ) ) ); }
 function wp_unslash( $value ) { return $value; }
 function wp_parse_url( $url, $component = -1 ) { return parse_url( $url, $component ); }
 function wp_json_encode( $value, $flags = 0 ) { return json_encode( $value, $flags ); }

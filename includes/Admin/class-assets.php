@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Tuedion\CookieConsent\Admin;
 
+use Tuedion\CookieConsent\I18n\Language_Packs;
+use Tuedion\CookieConsent\I18n\Translation_Manager;
 use Tuedion\CookieConsent\Settings\Repository;
 use Tuedion\CookieConsent\Settings\Theme_Manager;
 
@@ -69,6 +71,7 @@ final class Assets {
 				'ajaxUrl'      => admin_url( 'admin-ajax.php' ),
 				'nonce'        => wp_create_nonce( 'tuedion_cookie_admin_nonce' ),
 				'themePresets' => Theme_Manager::get_presets(),
+				'previewTexts' => str_contains( $hook_suffix, 'tuedion-cookie-experience' ) ? self::get_preview_texts() : array(),
 				'strings'      => array(
 					'saving'            => esc_html__( 'Saving...', 'tuedion-cookie' ),
 					'saved'             => esc_html__( 'Settings saved successfully.', 'tuedion-cookie' ),
@@ -134,5 +137,48 @@ final class Assets {
 				)
 			);
 		}
+	}
+	/**
+	 * Get the banner texts of this site as plain text, for the live preview.
+	 *
+	 * The sources are those of Compiler::compile(). The compiled configuration itself does not fit: it has no
+	 * text for a button that the settings hide, and compiling writes the cache of the public pages.
+	 *
+	 * @return array<string, array<string, string>> Texts by language, with the keys that admin.js uses.
+	 */
+	public static function get_preview_texts(): array {
+		$settings = Repository::get_settings();
+		$packs    = Language_Packs::get_all( (array) ( $settings['categories'] ?? array() ) );
+		foreach ( (array) get_option( Translation_Manager::CUSTOM_TRANSLATIONS_OPTION, array() ) as $code => $pack ) {
+			if ( is_array( $pack ) ) {
+				$packs[ $code ] = array_replace_recursive( $packs[ $code ] ?? array(), $pack );
+			}
+		}
+		/** This filter is documented in includes/Settings/class-compiler.php */
+		$packs = (array) apply_filters( 'tuedion_cookie_translations', $packs, $settings );
+
+		$texts = array();
+		foreach ( array( 'en', 'tr' ) as $code ) {
+			$banner = $packs[ $code ]['consentModal'] ?? array();
+			$window = $packs[ $code ]['preferencesModal'] ?? array();
+			$found  = array(
+				'bannerTitle' => $banner['title'] ?? '',
+				'bannerDesc'  => $banner['description'] ?? '',
+				'acceptAll'   => $banner['acceptAllBtn'] ?? '',
+				'reject'      => $banner['acceptNecessaryBtn'] ?? '',
+				'manage'      => $banner['showPreferencesBtn'] ?? '',
+				'prefTitle'   => $window['title'] ?? '',
+				'prefDesc'    => $window['sections'][0]['description'] ?? '',
+				'prefSave'    => $window['savePreferencesBtn'] ?? '',
+			);
+			foreach ( $window['sections'] ?? array() as $section ) {
+				$found[ 'cat' . ucfirst( (string) ( $section['linkedCategory'] ?? '' ) ) ] = $section['title'] ?? '';
+			}
+			foreach ( $found as $key => $text ) {
+				$found[ $key ] = html_entity_decode( wp_strip_all_tags( (string) $text ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+			}
+			$texts[ $code ] = array_filter( $found );
+		}
+		return $texts;
 	}
 }

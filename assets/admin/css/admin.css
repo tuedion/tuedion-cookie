@@ -671,7 +671,10 @@ body.toplevel_page_tuedion-cookie .update-nag,
 .tdcc-mock-btns {
 	display: flex;
 	gap: 8px;
-	flex-wrap: wrap;
+}
+
+.tdcc-mock-choices {
+	flex: 2 1 0;
 }
 
 .tdcc-mock-btn {

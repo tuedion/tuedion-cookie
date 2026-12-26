@@ -1,0 +1,30 @@
+{
+	"about": "Rows of buttons in the real banner. Measured on 2026-12-26 in Chrome with CookieConsent 3.3.1 and tuedion-cookie.bundle.min.css, at 1280 px (desktop), 768 px (tablet) and 375 px (mobile), with equal and with unequal button weight.",
+	"desktop": {
+		"box": ["accept", "reject", "manage"],
+		"box wide": ["accept reject manage"],
+		"box inline": ["accept reject", "manage"],
+		"bar": ["accept reject manage"],
+		"bar inline": ["accept reject", "manage"],
+		"cloud": ["accept", "reject", "manage"],
+		"cloud inline": ["accept reject", "manage"]
+	},
+	"tablet": {
+		"box": ["accept", "reject", "manage"],
+		"box wide": ["accept reject manage"],
+		"box inline": ["accept reject", "manage"],
+		"bar": ["accept reject manage"],
+		"bar inline": ["accept reject", "manage"],
+		"cloud": ["accept", "reject", "manage"],
+		"cloud inline": ["accept reject", "manage"]
+	},
+	"mobile": {
+		"box": ["accept", "reject", "manage"],
+		"box wide": ["accept", "reject", "manage"],
+		"box inline": ["accept", "reject", "manage"],
+		"bar": ["accept", "reject", "manage"],
+		"bar inline": ["accept", "reject", "manage"],
+		"cloud": ["accept", "reject", "manage"],
+		"cloud inline": ["accept", "reject", "manage"]
+	}
+}

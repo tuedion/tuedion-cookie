@@ -23,6 +23,9 @@
         "lint:phpcs": "phpcs",
         "lint:compat": "phpcs --standard=PHPCompatibilityWP --runtime-set testVersion 8.2- --extensions=php --ignore=vendor/*,node_modules/*,dist/* .",
         "lint:phpstan": "phpstan analyse --memory-limit=1G",
-        "test": "@php tests/php/cookie-rules.php"
+        "test": [
+            "@php tests/php/cookie-rules.php",
+            "@php tests/php/preview-texts.php"
+        ]
     }
 }

@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-26T19:14:02+00:00\n"
+"POT-Creation-Date: 2026-12-26T19:23:07+00:00\n"
 "Project-Id-Version: Tuedion Cookie 1.6.4\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tuedion-cookie\n"
 "X-Domain: tuedion-cookie\n"
@@ -41,127 +41,127 @@ msgstr ""
 msgid "https://tuedion.com"
 msgstr ""
 
-#: includes/Admin/class-assets.php:73
+#: includes/Admin/class-assets.php:76
 msgid "Saving..."
 msgstr ""
 
-#: includes/Admin/class-assets.php:74
+#: includes/Admin/class-assets.php:77
 msgid "Settings saved successfully."
 msgstr ""
 
-#: includes/Admin/class-assets.php:75
+#: includes/Admin/class-assets.php:78
 msgid "An error occurred. Please try again."
 msgstr ""
 
-#: includes/Admin/class-assets.php:76
+#: includes/Admin/class-assets.php:79
 msgid "Adding..."
 msgstr ""
 
-#: includes/Admin/class-assets.php:77
+#: includes/Admin/class-assets.php:80
 #: includes/Admin/Pages/class-categories-page.php:1529
 msgid "In Preferences"
 msgstr ""
 
-#: includes/Admin/class-assets.php:78
+#: includes/Admin/class-assets.php:81
 #: includes/Admin/Pages/class-categories-page.php:1237
 msgid "Configured in Preferences"
 msgstr ""
 
-#: includes/Admin/class-assets.php:79
+#: includes/Admin/class-assets.php:82
 msgid "Deleting..."
 msgstr ""
 
-#: includes/Admin/class-assets.php:80
+#: includes/Admin/class-assets.php:83
 #: includes/Admin/Pages/class-categories-page.php:200
 msgid "Service removed from cookie preferences."
 msgstr ""
 
-#: includes/Admin/class-assets.php:81
+#: includes/Admin/class-assets.php:84
 #: includes/Admin/Pages/class-categories-page.php:611
 msgid "Delete this service?"
 msgstr ""
 
-#: includes/Admin/class-assets.php:82
+#: includes/Admin/class-assets.php:85
 #: includes/Admin/Pages/class-categories-page.php:530
 #: includes/Admin/Pages/class-categories-page.php:612
 msgid "Delete"
 msgstr ""
 
-#: includes/Admin/class-assets.php:83
+#: includes/Admin/class-assets.php:86
 msgid "Syncing services..."
 msgstr ""
 
-#: includes/Admin/class-assets.php:84
+#: includes/Admin/class-assets.php:87
 msgid "Detected services synchronized to preferences."
 msgstr ""
 
-#: includes/Admin/class-assets.php:85
+#: includes/Admin/class-assets.php:88
 #: includes/Admin/Pages/class-categories-page.php:589
 msgid "No granular services defined yet. Trackers will be governed at category level."
 msgstr ""
 
-#: includes/Admin/class-assets.php:86
+#: includes/Admin/class-assets.php:89
 #: includes/Admin/Pages/class-categories-page.php:1380
 #: includes/Admin/Pages/class-categories-page.php:1536
 msgid "+ Add Service"
 msgstr ""
 
-#: includes/Admin/class-assets.php:87
+#: includes/Admin/class-assets.php:90
 #: includes/Admin/Pages/class-categories-page.php:1244
 msgid "+ Add to Preferences"
 msgstr ""
 
-#: includes/Admin/class-assets.php:119
+#: includes/Admin/class-assets.php:122
 msgid "Scanning pages..."
 msgstr ""
 
-#: includes/Admin/class-assets.php:120
+#: includes/Admin/class-assets.php:123
 msgid "Analyzing results..."
 msgstr ""
 
-#: includes/Admin/class-assets.php:121
+#: includes/Admin/class-assets.php:124
 msgid "Scan complete! Updating preferences..."
 msgstr ""
 
-#: includes/Admin/class-assets.php:122
+#: includes/Admin/class-assets.php:125
 msgid "Scan timed out. Please try again."
 msgstr ""
 
 #. translators: %d: Number of pages
-#: includes/Admin/class-assets.php:124
+#: includes/Admin/class-assets.php:127
 #, php-format
 msgid "%d page(s) did not answer and were skipped."
 msgstr ""
 
-#: includes/Admin/class-assets.php:125
+#: includes/Admin/class-assets.php:128
 msgid "Network error during scan processing."
 msgstr ""
 
-#: includes/Admin/class-assets.php:126
+#: includes/Admin/class-assets.php:129
 msgid "Error occurred during scan."
 msgstr ""
 
-#: includes/Admin/class-assets.php:127
+#: includes/Admin/class-assets.php:130
 msgid "The address of the WordPress AJAX endpoint is missing. Reload the page."
 msgstr ""
 
-#: includes/Admin/class-assets.php:128
+#: includes/Admin/class-assets.php:131
 msgid "Please select at least one page or post type to scan."
 msgstr ""
 
-#: includes/Admin/class-assets.php:129
+#: includes/Admin/class-assets.php:132
 msgid "Are you sure you want to clear all discovered cookies, scanned services, and scan history?"
 msgstr ""
 
-#: includes/Admin/class-assets.php:130
+#: includes/Admin/class-assets.php:133
 msgid "All scan findings, cookies, and history cleared successfully."
 msgstr ""
 
-#: includes/Admin/class-assets.php:131
+#: includes/Admin/class-assets.php:134
 msgid "Clearing scan results..."
 msgstr ""
 
-#: includes/Admin/class-assets.php:132
+#: includes/Admin/class-assets.php:135
 msgid "Failed to clear scan results."
 msgstr ""
 

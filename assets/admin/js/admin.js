@@ -317,6 +317,7 @@
 			$(this).addClass('is-active');
 
 			$wrap.attr('data-device', currentDevice);
+			renderSandbox();
 		});
 
 		// 2. Simulation State Switcher (Banner / Preferences / Trigger)
@@ -417,7 +418,7 @@
 		const triggerOffsetX = parseInt($('#trigger_offset_x').val(), 10) || 20;
 		const triggerOffsetY = parseInt($('#trigger_offset_y').val(), 10) || 20;
 
-		// Texts dictionary
+		// Texts for a language that has no text of the site
 		const dict = {
 			en: {
 				bannerTitle: 'We value your privacy',
@@ -453,7 +454,14 @@
 			},
 		};
 
-		const t = dict[currentLang] || dict.en;
+		// Texts of the real banner, from class-assets.php. They are data of the
+		// site: escape each one before it goes into HTML.
+		const siteTexts =
+			(window.tuedionCookieAdminData || {}).previewTexts || {};
+		const t = {
+			...(dict[currentLang] || dict.en),
+			...siteTexts[currentLang],
+		};
 
 		if (currentView === 'banner') {
 			// Render Mock Banner
@@ -488,7 +496,19 @@
 			).css('color', subtextColor);
 			$banner.append($title).append($desc);
 
-			const $btns = $('<div class="tdcc-mock-btns"></div>');
+			// Rows of buttons as in the real banner, see tests/js/banner-layouts.json
+			const isPhone = currentDevice === 'mobile';
+			const isOneRow =
+				!isPhone && (layout === 'bar' || layout === 'box wide');
+			const isPairRow =
+				isOneRow || (!isPhone && layout.indexOf('inline') !== -1);
+			const $btns = $('<div class="tdcc-mock-btns"></div>').css({
+				'flex-direction': isOneRow ? 'row' : 'column',
+			});
+			const $choices = $(
+				'<div class="tdcc-mock-btns tdcc-mock-choices"></div>'
+			).css({ 'flex-direction': isPairRow ? 'row' : 'column' });
+			$btns.append($choices);
 			const $btnPrimary = $(
 				'<button type="button" class="tdcc-mock-btn tdcc-mock-btn-primary">' +
 					$('<div>').text(t.acceptAll).html() +
@@ -498,7 +518,7 @@
 				'border-color': btnPrimaryBg,
 				color: btnPrimaryColor,
 			});
-			$btns.append($btnPrimary);
+			$choices.append($btnPrimary);
 
 			if (showReject) {
 				const $btnReject = $(
@@ -512,7 +532,7 @@
 					'border-color': equalWeight ? btnPrimaryBg : borderColor,
 					color: equalWeight ? btnPrimaryColor : btnSecondaryColor,
 				});
-				$btns.append($btnReject);
+				$choices.append($btnReject);
 			}
 			if (showManage) {
 				const $btnManage = $(
@@ -562,17 +582,17 @@
 
 			const $cat1 = $(
 				'<div class="tdcc-mock-cat-item"><span class="tdcc-mock-cat-title">' +
-					t.catNecessary +
+					$('<div>').text(t.catNecessary).html() +
 					'</span><span class="tdcc-badge tdcc-badge-enabled">Required</span></div>'
 			);
 			const $cat2 = $(
 				'<div class="tdcc-mock-cat-item"><span class="tdcc-mock-cat-title">' +
-					t.catAnalytics +
+					$('<div>').text(t.catAnalytics).html() +
 					'</span><label class="tdcc-mock-toggle"><input type="checkbox" checked><span class="tdcc-mock-toggle-slider"></span></label></div>'
 			);
 			const $cat3 = $(
 				'<div class="tdcc-mock-cat-item"><span class="tdcc-mock-cat-title">' +
-					t.catMarketing +
+					$('<div>').text(t.catMarketing).html() +
 					'</span><label class="tdcc-mock-toggle"><input type="checkbox"><span class="tdcc-mock-toggle-slider"></span></label></div>'
 			);
 
