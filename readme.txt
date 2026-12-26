@@ -157,11 +157,14 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 
 == Screenshots ==
 
-1. **Dashboard & Quick Status:** Overview of consent settings, revision status, and quick links.
-2. **Experience & Live Preview:** Real-time split-screen customization with desktop, tablet, and mobile viewports.
-3. **Categories & Services Catalogue:** Granular category definitions, auto-cleared cookie patterns, and ecosystem adapter statuses.
-4. **Consent Audit Logs:** Searchable audit trail with masked IPs, policy revision filters, and CSV export.
-5. **Diagnostics & Developer Hub:** Runtime configuration inspector, script tracker inventory, and cache hints.
+1. The consent banner on a site, with equal buttons to accept, to reject or to choose.
+2. Cookie preferences: a switch for each category and a table of its cookies.
+3. An embedded video waits behind a placeholder until the visitor allows it.
+4. Dashboard: the state of the consent banner, its revision, categories and services.
+5. Banner editor with a live preview for desktop, tablet and mobile.
+6. Categories and services: which cookies belong to a service, and how it is blocked.
+7. Optional consent log with anonymized IP addresses, filters and CSV export.
+8. Diagnostics: configuration, scripts on the site and Google Consent Mode.
 
 == Changelog ==
 
