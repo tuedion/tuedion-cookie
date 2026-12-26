@@ -36,7 +36,7 @@ Built natively on top of Orest Bida’s high-performance [vanilla-cookieconsent]
 ### 2. Granular Category & Service Controls
 - 4 default categories out-of-the-box: **Strictly Necessary**, **Functionality**, **Analytics**, and **Marketing**.
 - Granular service-level toggles (e.g. YouTube, Google Maps, Hotjar, Facebook Pixel) allowing visitors to accept or reject individual services independently.
-- One source for each cookie (`Consent\Cookie_Rules`): the category in the cookie table, the category that lets the script run and the category whose withdrawal deletes the cookie are the same. A browser does not let a script delete `HttpOnly` cookies or cookies of another domain; login, cart and consent cookies are never deleted.
+- One source for each cookie (`Consent\Cookie_Rules`): the category in the cookie table, the category that lets the script run and the category whose withdrawal deletes the cookie are the same. A browser does not let a script delete `HttpOnly` cookies or cookies of another domain; login, session, cart, security and consent cookies are never deleted.
 
 ### 3. Dynamic Iframe Enforcement & Placeholder Cards
 - Deny-before-consent blocking for **YouTube**, **Vimeo**, **Google Maps**, and generic iframes.
@@ -303,7 +303,8 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 * **Fix:** Turning off one service deletes its cookies. Before, the page got the names in a format that CookieConsent ignores.
 * **Fix:** The table shows a cookie in the category that lets its script run. The HubSpot cookies (`__hstc`, `__hssc`, `__hssrc`) moved from analytics to marketing. With Google Consent Mode, `_gcl_*` cookies follow the category of `ad_storage`.
 * **Fix:** The new file `cookie-cleaner.js` also deletes cookies on parent domains (`_ga` on example.com for a page on shop.example.com). After a withdrawal it runs once more on the next page, because a script can write its cookie again while the page closes.
-* **Fix:** Login, cart, embed choice and consent cookies are never deleted, also when a pattern in the settings matches them.
+* **Fix:** Login, session (`PHPSESSID` or the name that the server uses), cart, form security, firewall, load balancer, embed choice and consent cookies are never deleted, also when the settings or updated definitions put them in another category. The table lists them as necessary.
+* **Fix:** An embed that the site does not use no longer claims cookie names such as `player` or `PREF`. Embeds store their cookies on their own domain.
 * **Fix:** Names with a changing end in the Open Cookie Database, such as `_ga_`, match again after an update of the definitions. The update also refreshes the cookie table.
 * **Fix:** The table shows the Facebook cookie as `fr`, not as `fr$`.
 * **Developers:** `Recipe_Registry::get_auto_clear_for_category()` is removed. Use `Cookie_Rules::get_category_rules()`. The `auto_clear` patterns of the `tuedion_cookie_recipes` filter work as before.

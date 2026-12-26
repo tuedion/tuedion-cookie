@@ -33,19 +33,139 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Cookie_Rules {
 
 	/**
-	 * Cookies that the plugin never deletes: login and admin screens, password-protected posts, the shopping
-	 * cart, and the choices for single embeds. The consent cookie of the site comes in addition.
+	 * Cookies that the plugin never deletes, whatever the cookie database or the settings say. Without them a
+	 * login, a session, a form, a shopping cart or the way to the right server breaks. The cookie database calls
+	 * many of them "functionality". Other software on the same domain counts too, because the plugin also deletes
+	 * cookies on the parent domain. The names of get_protected_names() come in addition.
 	 */
 	private const PROTECTED_NAMES = array(
+		// This plugin: the consent, and the choices for single embeds.
 		'cc_cookie',
 		'im_*',
+		// WordPress and its plugins: login, admin screens, comment form, password-protected posts.
 		'wordpress_*',
 		'wp-settings-*',
+		'wp-saving-post',
 		'wp-postpass_*',
+		'wp_lang',
+		'comment_author_*',
+		'_wp_session',
+		'wfwaf-authcookie-*',
+		'wfls-remembered-*',
+		'wf_loginalerted_*',
+		// Shopping carts and checkouts.
 		'wp_woocommerce_session_*',
 		'woocommerce_items_in_cart',
 		'woocommerce_cart_hash',
 		'woocommerce_recently_viewed',
+		'edd_items_in_cart',
+		'edd_saved_cart',
+		'edd_cart_token',
+		'cart',
+		'Cart',
+		'cart_currency',
+		'cart_sig',
+		'cart_ts',
+		'cart_ver',
+		'checkout_*',
+		'persistent_shopping_cart',
+		'_shopify_essential',
+		'_secure_session_id',
+		'_secure_account_session_id',
+		'_customer_account_shop_sessions',
+		// Sessions and logins of web applications.
+		'PHPSESSID',
+		'__Secure-PHPSESSID',
+		'__Host-PHPSESSID',
+		'JSESSIO*',
+		'CGISESSID',
+		'ASP.NET_Sessio*',
+		'ASPSESSIO*',
+		'.ASPX*',
+		'.AspNetCore.*',
+		'connect.sid',
+		'sessionid',
+		'ci_session',
+		'laravel_session',
+		'_rails_session',
+		'rack.session',
+		'PLAY_SESSION',
+		'remember_user_token',
+		'next-auth.*',
+		'__Secure-next-auth.*',
+		'__Host-next-auth.*',
+		'authjs.*',
+		'__Secure-authjs.*',
+		'__Host-authjs.*',
+		'__txn_*',
+		'AUTH_SESSION_ID*',
+		'KEYCLOAK_SESSION',
+		'CraftSessionId',
+		'fe_typo_user',
+		'be_typo_user',
+		'xf_session',
+		'bbsessionhash',
+		'bbcpsessionhash',
+		'bbuserid',
+		'bbpassword',
+		'wires',
+		'wires_challenge',
+		'NOPCOMMERCE.AUTH',
+		'SecureSessionID-*',
+		'mage-cache-sessid',
+		'phpMyAdmin',
+		'pmaAuth-*',
+		'PLESKSESSID',
+		// General names. The cookie database gives some of them to companies such as Adform or X, but those keep
+		// their cookies on their own domains. On the domain of the site, the name belongs to a login of the site.
+		'token',
+		'auth_token',
+		'auth-token',
+		'remember_me',
+		'user_session',
+		'login',
+		'cfid',
+		'cftoken',
+		'CFID',
+		'CFTOKEN',
+		// Protection of forms against forged requests.
+		'XSRF-TOKEN',
+		'csrftoken',
+		'_csrf',
+		'csrf_*',
+		'__RequestVerificationToken*',
+		'__AntiXsrfToken',
+		'CRAFT_CSRF_TOKEN',
+		'xf_csrf',
+		'form_key',
+		// Firewalls and load balancers in front of the site.
+		'__cf*',
+		'_cfuvid',
+		'cf_clearance',
+		'cf_chl_*',
+		'cf_ob_info',
+		'cf_use_ob',
+		'AWSALB*',
+		'AWSELB*',
+		'aws-waf-token',
+		'ARRAffinity*',
+		'TiPMix',
+		'x-ms-routing-name',
+		'GCLB',
+		'BIGipServer*',
+		'TS01*',
+		'INGRESSCOOKIE',
+		'SERVERID',
+		'SSLB',
+		'NSC_*',
+		'incap_ses_*',
+		'visid_incap_*',
+		'nlbi_*',
+		'_abck',
+		'ak_bmsc',
+		'bm_sv',
+		'datadome',
+		'Datadome',
 	);
 
 	/**
@@ -129,7 +249,11 @@ final class Cookie_Rules {
 			// Results from before 1.6.1 call an unknown cookie "necessary".
 			if ( Cookie_Scanner::UNCLASSIFIED === ( $cookie['source'] ?? '' ) ) {
 				// The cookie database can know the cookie now, after an update of its definitions.
-				$record                = Cookie_Database::find( $name );
+				$record = Cookie_Database::find( $name );
+				// A protected cookie is not deleted, but without a record nobody can tell the visitor its duration.
+				if ( null === $record && self::is_protected( $name ) ) {
+					continue;
+				}
 				$fallback              = (string) ( $record['category'] ?? '' );
 				$cookie['duration']    = $record['retention'] ?? '';
 				$cookie['description'] = $record['description'] ?? '';
@@ -198,7 +322,7 @@ final class Cookie_Rules {
 	 * 1. names that the site owner gave to a service;
 	 * 2. built-in patterns of the services that the site owner set up;
 	 * 3. built-in patterns of the services that the last scan found;
-	 * 4. built-in patterns of all other services, because a script can also run without a scan;
+	 * 4. built-in patterns of all other services with a script, because a script can also run without a scan;
 	 * 5. cookies that only the cookie database knows, and the language cookies of translation plugins.
 	 * In one group an exact name comes before a pattern, and a longer pattern before a shorter one.
 	 *
@@ -236,6 +360,10 @@ final class Cookie_Rules {
 		foreach ( $services as $id => $service ) {
 			$id    = (string) $id;
 			$group = isset( $configured[ $id ] ) ? 1 : ( isset( $detected[ $id ] ) ? 2 : 3 );
+			// An embed stores its cookies on its own domain. On this site, "player" or "PREF" is another cookie.
+			if ( 3 === $group && 'iframe' === $service->type ) {
+				continue;
+			}
 			// With Google Consent Mode the container sets its advertising cookies only after consent for "ad_storage".
 			$category = 'google-tag-manager' === $id && ! empty( $settings['gcm']['enabled'] )
 				? self::to_site_category( (string) ( $settings['gcm']['mapping']['ad_storage'] ?? 'marketing' ) )
@@ -324,19 +452,24 @@ final class Cookie_Rules {
 	 * @return list<array{name: string}>
 	 */
 	private static function build_rules( callable $is_selected ): array {
-		$rules   = array();
-		$done    = array();
-		$earlier = array();
+		$rules     = array();
+		$done      = array();
+		$earlier   = array();
+		$protected = self::get_protected_names();
 		foreach ( self::get_claims() as $claim ) {
-			$pattern = $claim['pattern'];
-			$others  = self::get_protected_names();
-			foreach ( $earlier as $other ) {
+			$pattern   = $claim['pattern'];
+			$previous  = $earlier;
+			$earlier[] = $claim;
+			if ( ! $is_selected( $claim ) ) {
+				continue;
+			}
+			$others = $protected;
+			foreach ( $previous as $other ) {
 				if ( $other['category'] !== $claim['category'] ) {
 					$others[] = $other['pattern'];
 				}
 			}
-			$earlier[] = $claim;
-			if ( ! $is_selected( $claim ) || self::is_covered( $pattern, array_merge( $others, $done ) ) ) {
+			if ( self::is_covered( $pattern, array_merge( $others, $done ) ) ) {
 				continue;
 			}
 			$done[]  = $pattern;
@@ -449,12 +582,16 @@ final class Cookie_Rules {
 	}
 
 	/**
-	 * The names that the plugin never deletes, with the consent cookie of this site.
+	 * The names that the plugin never deletes, with the consent cookie and the PHP session cookie of this site.
 	 *
 	 * @return list<string>
 	 */
 	private static function get_protected_names(): array {
-		$names   = self::PROTECTED_NAMES;
+		$names = self::PROTECTED_NAMES;
+		// A server can give the PHP session another name than "PHPSESSID".
+		if ( function_exists( 'session_name' ) ) {
+			$names[] = (string) session_name();
+		}
 		$consent = (string) ( Repository::get_settings()['cookie']['name'] ?? '' );
 		if ( '' !== $consent ) {
 			$names[] = $consent;

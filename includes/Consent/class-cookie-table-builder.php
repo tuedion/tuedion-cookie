@@ -768,7 +768,7 @@ final class Cookie_Table_Builder {
 				$domain  = 'current' === $dict['domain_type'] ? $current_domain : $dict['domain_type'];
 				$dur_key = $dict['duration'] ?? 'session';
 			} else {
-				$desc    = '' !== $dc['description'] ? $dc['description'] : __( 'Detected tracking cookie.', 'tuedion-cookie' );
+				$desc    = '' !== $dc['description'] ? $dc['description'] : ( 'necessary' === $category_id ? __( 'Essential system cookie.', 'tuedion-cookie' ) : __( 'Detected tracking cookie.', 'tuedion-cookie' ) );
 				$domain  = '' !== $dc['domain'] ? $dc['domain'] : $current_domain;
 				$dur_key = '' !== $dc['duration'] ? $dc['duration'] : 'session';
 			}

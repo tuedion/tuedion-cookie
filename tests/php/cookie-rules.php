@@ -16,6 +16,8 @@ set_error_handler(
 		throw new ErrorException( $message, 0, $level, $file, $line );
 	}
 );
+// The server of the test site gives the PHP session its own name. PHP allows this only before the first output.
+session_name( 'SITESESSION' );
 require __DIR__ . '/wordpress.php';
 
 use Tuedion\CookieConsent\Consent\Cookie_Rules;
@@ -122,6 +124,26 @@ function opened_by( string $id ): string {
 		return Iframe_Enforcer::get_other_embeds()[ $id ]['category'] ?? $embed['category'];
 	}
 	return Recipe_Registry::get( $id )['category'];
+}
+
+/**
+ * Run a callback while the site uses downloaded cookie definitions.
+ *
+ * @param array    $records  Records of the Open Cookie Database.
+ * @param callable $callback Returns the configuration.
+ */
+function with_definitions( array $records, callable $callback ): array {
+	$file = $GLOBALS['tdcc_uploads'] . '/tuedion-cookie/open-cookie-database.json';
+	mkdir( dirname( $file ), 0777, true );
+	try {
+		file_put_contents( $file, json_encode( $records ) );
+		return $callback();
+	} finally {
+		unlink( $file );
+		rmdir( dirname( $file ) );
+		rmdir( $GLOBALS['tdcc_uploads'] );
+		Cookie_Database::clear_cache();
+	}
 }
 
 $tests = array();
@@ -258,6 +280,75 @@ $tests['login, cart and consent cookies are never deleted'] = static function ()
 	assert_same( array( 'name' => 'promo', 'path' => '/shop/' ), array_values( array_filter( $config['categories']['marketing']['autoClear']['cookies'], static fn( $rule ) => 'promo' === $rule['name'] ) )[0], 'A path from the settings stays' );
 };
 
+/** Session, login, form, cart and server cookies, as a browser shows them. */
+const SESSION_COOKIES = array(
+	'PHPSESSID', '__Secure-PHPSESSID', 'SITESESSION', 'JSESSIONID', 'JSESSIONID.1a2b', 'ASP.NET_SessionId', 'ASPSESSIONIDQABC',
+	'.ASPXAUTH', '.AspNetCore.Session', 'connect.sid', 'sessionid', 'laravel_session', '__Secure-authjs.session-token',
+	'XSRF-TOKEN', 'csrftoken', '_csrf', '__RequestVerificationToken_L1', 'form_key',
+	'comment_author_abc', 'comment_author_email_abc', 'comment_author_url_abc', 'wp_lang', 'wp-saving-post', 'wfwaf-authcookie-abc',
+	'edd_items_in_cart', 'cart', 'checkout_token', 'persistent_shopping_cart',
+	'__cf_bm', '__cflb', 'cf_clearance', 'AWSALB', 'AWSALBCORS', 'ARRAffinitySameSite', 'BIGipServerpool', 'SERVERID', 'incap_ses_1_2',
+	'wordpress_x1', 'wp-settings-x1', 'wp-postpass_x1', '_wp_session', 'wfls-remembered-x1', 'wf_loginalerted_x1',
+	'wp_woocommerce_session_x1', 'woocommerce_items_in_cart', 'woocommerce_cart_hash', 'woocommerce_recently_viewed',
+	'edd_saved_cart', 'edd_cart_token', 'Cart', 'cart_currency', 'cart_sig', 'cart_ts', 'cart_ver',
+	'_shopify_essential', '_secure_session_id', '_secure_account_session_id', '_customer_account_shop_sessions',
+	'__Host-PHPSESSID', 'CGISESSID', 'ci_session', '_rails_session', 'rack.session', 'PLAY_SESSION',
+	'remember_user_token', 'next-auth.x1', '__Secure-next-auth.x1', '__Host-next-auth.x1', 'authjs.x1',
+	'__Host-authjs.x1', '__txn_x1', 'AUTH_SESSION_IDx1', 'KEYCLOAK_SESSION', 'CraftSessionId', 'fe_typo_user',
+	'be_typo_user', 'xf_session', 'bbsessionhash', 'bbcpsessionhash', 'bbuserid', 'bbpassword', 'wires',
+	'wires_challenge', 'NOPCOMMERCE.AUTH', 'SecureSessionID-x1', 'mage-cache-sessid', 'phpMyAdmin', 'pmaAuth-x1',
+	'PLESKSESSID', 'csrf_x1', '__AntiXsrfToken', 'CRAFT_CSRF_TOKEN', 'xf_csrf', '_cfuvid', 'cf_chl_x1', 'cf_ob_info',
+	'cf_use_ob', 'AWSELBx1', 'aws-waf-token', 'TiPMix', 'x-ms-routing-name', 'GCLB', 'TS01x1', 'INGRESSCOOKIE', 'SSLB',
+	'NSC_x1', 'visid_incap_x1', 'nlbi_x1', '_abck', 'ak_bmsc', 'bm_sv', 'datadome', 'Datadome',
+	'token', 'auth_token', 'auth-token', 'remember_me', 'user_session', 'login', 'cfid', 'cftoken', 'CFID', 'CFTOKEN',
+);
+
+$tests['updated definitions call session cookies "functionality": no withdrawal deletes them'] = static function () {
+	$records = array();
+	foreach ( array_merge( SESSION_COOKIES, array( 'theme_choice' ) ) as $name ) {
+		$records[] = array( 'name' => $name, 'provider' => 'Test', 'category' => 'functionality', 'wildcard' => false, 'description' => "About $name", 'retention' => 'session' );
+	}
+	$config = with_definitions(
+		$records,
+		static fn() => open_site(
+			// The site owner also wrote the names into a service and into a category.
+			array( service( 'own', 'functionality', array_merge( SESSION_COOKIES, array( 'theme_choice', 'PHP*', 'c*' ) ) ) ),
+			array_fill_keys( array_merge( SESSION_COOKIES, array( 'theme_choice' ) ), array( 'source' => 'database', 'category' => 'functionality' ) ),
+			array( 'settings' => array( 'categories' => array( 1 => array( 'autoClear' => array_map( static fn( $name ) => array( 'name' => $name ), SESSION_COOKIES ) ) ) ) )
+		)
+	);
+	assert_same( true, isset( $config['categories']['functionality'] ), 'The site has the category' );
+	foreach ( SESSION_COOKIES as $name ) {
+		assert_same( false, matches( $config['categories']['functionality']['services']['own']['cookies'], $name ), "One service off: $name stays" );
+		assert_same( array(), deleted_with( $config, $name ), "One category or everything off: $name stays" );
+		// The table never lists the cookies of the login and admin screens.
+		$is_admin = str_starts_with( $name, 'wordpress_' ) || str_starts_with( $name, 'wp-settings-' );
+		assert_same( $is_admin ? array() : array( 'necessary' ), shown_in( $config, $name ), "The table says the same about $name" );
+	}
+	foreach ( array( 'theme_choice', 'PHP_theme', 'color' ) as $name ) {
+		assert_same( array( 'functionality' ), deleted_with( $config, $name ), "$name is deleted" );
+	}
+};
+
+$tests['a session cookie that the scan does not know is not shown with a guessed duration'] = static function () {
+	$config = open_site( array(), array( 'PHPSESSID' => array( 'source' => 'unclassified', 'category' => 'unclassified' ) ) );
+	assert_same( array(), shown_in( $config, 'PHPSESSID' ), 'Shown' );
+	assert_same( array(), deleted_with( $config, 'PHPSESSID' ), 'Deleted' );
+
+	$config = open_site( array(), array( 'PHPSESSID' => array( 'source' => 'database', 'category' => 'functionality' ) ) );
+	$rows   = array_merge( ...array_map( static fn( $section ) => $section['cookieTable']['body'] ?? array(), $config['language']['translations']['en']['preferencesModal']['sections'] ) );
+	assert_same( 'Essential system cookie.', array_column( $rows, 'desc', 'name' )['PHPSESSID'], 'The table does not call a session cookie a tracking cookie' );
+};
+
+$tests['an embed that the site does not use claims no cookie of the site'] = static function () {
+	$config = open_site();
+	foreach ( array( 'player', 'PREF', 'NID', 'sp_view' ) as $name ) {
+		assert_same( array(), deleted_with( $config, $name ), $name );
+	}
+	$config = open_site( array(), array(), array( 'detected' => array( 'vimeo' ) ) );
+	assert_same( array( 'marketing' ), deleted_with( $config, 'player' ), 'With Vimeo on the site the name belongs to Vimeo' );
+};
+
 $tests['a cookie that nobody knows is not shown and not deleted'] = static function () {
 	$config = open_site( array(), array( 'mystery' => array( 'source' => 'unclassified', 'category' => 'unclassified' ) ) );
 	assert_same( array(), shown_in( $config, 'mystery' ), 'Shown' );
@@ -265,12 +356,10 @@ $tests['a cookie that nobody knows is not shown and not deleted'] = static funct
 };
 
 $tests['updated cookie definitions: known cookies are shown and deleted, other ones stay out of the page'] = static function () {
-	$file = $GLOBALS['tdcc_uploads'] . '/tuedion-cookie/open-cookie-database.json';
-	mkdir( dirname( $file ), 0777, true );
 	$record = static fn( $name, $category, $wildcard = false ) => array( 'name' => $name, 'provider' => 'Test', 'category' => $category, 'wildcard' => $wildcard, 'description' => "About $name", 'retention' => '1 year' );
-	try {
-		file_put_contents( $file, json_encode( array( $record( '_ga', 'analytics' ), $record( '_ga_', 'analytics', true ), $record( '_shopify_y', 'analytics' ), $record( 'amplitude_id_', 'marketing', true ), $record( 'cap', 'marketing', true ), $record( 'visitkey', 'analytics', true ), $record( 'not_on_this_site', 'marketing' ) ) ) );
-		$config = open_site(
+	$config = with_definitions(
+		array( $record( '_ga', 'analytics' ), $record( '_ga_', 'analytics', true ), $record( '_shopify_y', 'analytics' ), $record( 'amplitude_id_', 'marketing', true ), $record( 'cap', 'marketing', true ), $record( 'visitkey', 'analytics', true ), $record( 'not_on_this_site', 'marketing' ) ),
+		static fn() => open_site(
 			array(),
 			array(
 				'_shopify_y'       => array( 'source' => 'database', 'category' => 'analytics' ),
@@ -280,13 +369,8 @@ $tests['updated cookie definitions: known cookies are shown and deleted, other o
 				'visitkey77'       => array( 'source' => 'unclassified', 'category' => 'unclassified' ),
 				'captcha'          => array( 'source' => 'unclassified', 'category' => 'unclassified' ),
 			)
-		);
-	} finally {
-		unlink( $file );
-		rmdir( dirname( $file ) );
-		rmdir( $GLOBALS['tdcc_uploads'] );
-		Cookie_Database::clear_cache();
-	}
+		)
+	);
 	foreach ( array( '_shopify_y' => 'analytics', 'amplitude_id_abc' => 'marketing', '_ga_ABC123' => 'analytics', 'visitkey77' => 'analytics' ) as $name => $category ) {
 		assert_same( array( $category ), shown_in( $config, $name ), "$name: shown" );
 		assert_same( array( $category ), deleted_with( $config, $name ), "$name: deleted" );

@@ -53,7 +53,7 @@ It cannot delete every cookie:
 
 * A browser does not let a script delete cookies with the HttpOnly attribute, or cookies of another domain, for example the cookies of youtube.com. The visitor can delete them in the browser settings.
 * A cookie with an unknown purpose is not deleted. The scan shows it as unclassified. Add it to a service on the Categories screen, then the table shows it and the plugin deletes it.
-* Necessary cookies stay: login, shopping cart and the consent choice.
+* Necessary cookies stay, also when the cookie database or your settings put them in another category: login, session, shopping cart, form security, firewall, load balancer and the consent choice.
 
 = How do I reopen cookie preferences from a link in my Privacy Policy? =
 You can use the shortcode `[tuedion_cookie_policy_link]` or add the attribute `data-cc="show-preferencesModal"` to any button or link on your site.
@@ -173,7 +173,7 @@ The full list of changes of every version: https://github.com/tuedion/tuedion-co
 * Fix: Cookies on a parent domain are deleted too, and cookies that a script writes again while the page closes.
 * Fix: The table shows a cookie in the category that lets its script run. The HubSpot cookies moved from analytics to marketing.
 * Fix: After an update of the cookie database, the scan knows names with a changing end, such as "_ga_ABC123".
-* Login, cart and consent cookies are never deleted.
+* Login, session, cart, security and consent cookies are never deleted.
 
 = 1.6.3 =
 * Fix: When the database refuses to create the table of the consent log, the plugin tries again every hour and shows a notice. Before, it never tried again. The update repairs affected sites.
