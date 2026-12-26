@@ -2026,7 +2026,7 @@ final class Cookie_Scanner {
 
 		$message = sprintf(
 			/* translators: 1: site name, 2: count of cookies, 3: cookie list, 4: review url */
-			__( "Hello,\n\nThe automated Tuedion Cookie background crawler has completed a scheduled scan on %1\$s and detected %2\$d new cookie(s):\n\n%3\$s\nTo ensure your cookie consent banner and GDPR/ePrivacy compliance declarations remain accurate, please review and synchronize these cookies in your WordPress admin panel:\n%4\$s\n\nBest regards,\nTuedion Cookie Consent Management", 'tuedion-cookie' ),
+			__( "Hello,\n\nThe automated Tuedion Cookie background crawler has completed a scheduled scan on %1\$s and detected %2\$d new cookie(s):\n\n%3\$s\nTo keep your consent banner and your cookie table accurate, please review and synchronize these cookies in your WordPress admin panel:\n%4\$s\n\nBest regards,\nTuedion Cookie Consent Management", 'tuedion-cookie' ),
 			$site_name,
 			count( $new_cookies ),
 			$cookie_list_str,

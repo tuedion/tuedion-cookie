@@ -430,7 +430,7 @@ final class Settings_Page {
 
 				<!-- Legal Compliance URLs & Titles -->
 				<div class="tdcc-card" id="tdcc-legal-card">
-					<h2><?php echo esc_html__( 'Legal Compliance URLs & Titles (Privacy Policy & Terms)', 'tuedion-cookie' ); ?></h2>
+					<h2><?php echo esc_html__( 'Privacy Policy & Terms Links', 'tuedion-cookie' ); ?></h2>
 					<p class="description">
 						<?php echo esc_html__( 'Configure links and display titles for your Privacy Policy and Terms & Conditions. These links and titles are automatically injected into the consent banner and preferences modal footer.', 'tuedion-cookie' ); ?>
 					</p>
@@ -525,9 +525,9 @@ final class Settings_Page {
 				<div class="tdcc-card" id="tdcc-shortcodes-card">
 					<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
 						<div>
-							<h2><?php echo esc_html__( 'Compliance Shortcodes & Policy Page Integration', 'tuedion-cookie' ); ?></h2>
+							<h2><?php echo esc_html__( 'Shortcodes & Policy Page Integration', 'tuedion-cookie' ); ?></h2>
 							<p class="description">
-								<?php echo esc_html__( 'Integrate dynamic, real-time cookie declaration tables, category lists, or a preferences modal trigger button directly into your Privacy Policy, Cookie Policy, or custom compliance pages.', 'tuedion-cookie' ); ?>
+								<?php echo esc_html__( 'Integrate dynamic, real-time cookie declaration tables, category lists, or a preferences modal trigger button directly into your Privacy Policy, Cookie Policy, or custom pages.', 'tuedion-cookie' ); ?>
 							</p>
 						</div>
 					</div>
@@ -541,7 +541,7 @@ final class Settings_Page {
 									<span class="tdcc-badge" style="background:#dbeafe; color:#1e40af; font-size:11px; font-weight:700;"><?php echo esc_html__( 'Recommended', 'tuedion-cookie' ); ?></span>
 								</div>
 								<p style="font-size:13px; color:#475569; margin:0 0 12px 0; line-height:1.4;">
-									<?php echo esc_html__( 'Outputs an all-in-one compliance section: categorized tables (Name, Domain, Lifespan/Duration, Purpose) for all active cookies and a "Change your consent" modal opener button.', 'tuedion-cookie' ); ?>
+									<?php echo esc_html__( 'Outputs an all-in-one cookie section: categorized tables (Name, Domain, Lifespan/Duration, Purpose) for all active cookies and a "Change your consent" modal opener button.', 'tuedion-cookie' ); ?>
 								</p>
 								<div style="background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:8px 12px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
 									<code style="font-size:13px; color:#0f172a; background:none; padding:0; word-break:break-all;">[tuedion_cookie_declaration]</code>

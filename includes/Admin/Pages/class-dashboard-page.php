@@ -128,7 +128,7 @@ final class Dashboard_Page {
 			<section class="tdcc-card">
 				<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
 					<div>
-						<h2 style="margin:0;"><?php echo esc_html__( 'Compliance Page Shortcodes', 'tuedion-cookie' ); ?></h2>
+						<h2 style="margin:0;"><?php echo esc_html__( 'Page Shortcodes', 'tuedion-cookie' ); ?></h2>
 						<p class="description" style="margin:4px 0 0 0;">
 							<?php echo esc_html__( 'Paste these shortcodes into your Privacy Policy, Cookie Policy, or footer to display dynamic declarations or consent controls.', 'tuedion-cookie' ); ?>
 						</p>
@@ -173,7 +173,7 @@ final class Dashboard_Page {
 
 			<!-- Health & Readiness Checks -->
 			<section class="tdcc-card">
-				<h2><?php echo esc_html__( 'System Health & Compliance Readiness', 'tuedion-cookie' ); ?></h2>
+				<h2><?php echo esc_html__( 'System Overview', 'tuedion-cookie' ); ?></h2>
 				<table class="widefat striped" role="presentation">
 					<tbody>
 						<tr>

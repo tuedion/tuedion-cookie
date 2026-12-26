@@ -110,7 +110,7 @@ final class Wizard_Page {
 					<div class="tdcc-wizard-panel is-active" data-panel="1">
 						<h2><?php echo esc_html__( 'Welcome to Tuedion Cookie', 'tuedion-cookie' ); ?></h2>
 						<p class="tdcc-wizard-intro">
-							<?php echo esc_html__( 'This wizard configures your site for professional consent management in 2 minutes. We will set up starter cookie categories, banner appearance, and compliance behavior.', 'tuedion-cookie' ); ?>
+							<?php echo esc_html__( 'This wizard configures your site for professional consent management in 2 minutes. We will set up starter cookie categories, banner appearance, and consent behavior.', 'tuedion-cookie' ); ?>
 						</p>
 						<div class="tdcc-highlight-box">
 							<strong>

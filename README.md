@@ -307,8 +307,10 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 * **Fix:** An embed that the site does not use no longer claims cookie names such as `player` or `PREF`. Embeds store their cookies on their own domain.
 * **Fix:** Names with a changing end in the Open Cookie Database, such as `_ga_`, match again after an update of the definitions. The update also refreshes the cookie table.
 * **Fix:** The table shows the Facebook cookie as `fr`, not as `fr$`.
+* **Fix:** With "Equal Button Weight" on, the live preview shows the reject button in the color of the accept button, as the banner on the site does. The toolbar of the preview no longer runs off a screen that is 1280 pixels wide.
+* **Wording:** Headings in the admin screens and the e-mail of the scheduled scan speak of consent and cookies, not of compliance.
 * **Developers:** `Recipe_Registry::get_auto_clear_for_category()` is removed. Use `Cookie_Rules::get_category_rules()`. The `auto_clear` patterns of the `tuedion_cookie_recipes` filter work as before.
-* **Developers:** New tests: `composer test`, and `tests/js/cookie-cleaner.test.js` in `npm test`.
+* **Developers:** New tests: `composer test`, and `cookie-cleaner.test.js` and `admin-preview.test.js` in `npm test`.
 
 ### = 1.6.3 =
 * **Fix:** The plugin stores the schema version only after the table of the consent log is found in the database. Before, a new installation stored the newest version also when the database refused to create the table, and the plugin never tried again. Now it tries again after one hour, in an admin screen, a scheduled task or WP-CLI. Schema 1.0.5 checks the table once on every site and repairs affected sites.
