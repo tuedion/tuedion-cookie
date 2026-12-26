@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Cookie_Database {
 
-	public const TRANSIENT_KEY = 'tdcc_cookie_db_index_v160';
+	public const TRANSIENT_KEY = 'tdcc_cookie_db_index_v164';
 
 	/**
 	 * Cookie database from the JSON file, or null before the first load.

@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Tuedion\CookieConsent\Database;
 
+use Tuedion\CookieConsent\Settings\Compiler;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -310,6 +312,8 @@ final class Cookie_Database_Updater {
 		self::replace_file( $filesystem, $meta_file, (string) wp_json_encode( $meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
 
 		Cookie_Database::clear_cache();
+		// The cookie table and the list of cookies to delete use the definitions.
+		Compiler::clear_cache();
 
 		return array(
 			'success'       => true,

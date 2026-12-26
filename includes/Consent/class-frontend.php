@@ -34,6 +34,7 @@ final class Frontend {
 		'tuedion-cookie-iframemanager',
 		'tuedion-cookie-consent-scope',
 		'tuedion-cookie-placeholder-guard',
+		'tuedion-cookie-cookie-cleaner',
 		'tuedion-cookie-event-bridge',
 		'tuedion-cookie-bootstrap',
 		'tuedion-cookie-elementor-bridge',
@@ -156,6 +157,7 @@ final class Frontend {
 			wp_register_script( 'tuedion-cookie-iframemanager', false, array( 'tuedion-cookie-bootstrap' ), TUEDION_COOKIE_IFRAMEMANAGER_VERSION, true );
 			wp_register_script( 'tuedion-cookie-consent-scope', false, array( 'tuedion-cookie-bootstrap' ), TUEDION_COOKIE_VERSION, true );
 			wp_register_script( 'tuedion-cookie-placeholder-guard', false, array( 'tuedion-cookie-bootstrap' ), TUEDION_COOKIE_VERSION, true );
+			wp_register_script( 'tuedion-cookie-cookie-cleaner', false, array( 'tuedion-cookie-bootstrap' ), TUEDION_COOKIE_VERSION, true );
 			wp_register_script( 'tuedion-cookie-event-bridge', false, array( 'tuedion-cookie-bootstrap' ), TUEDION_COOKIE_VERSION, true );
 			wp_register_script( 'tuedion-cookie-persistent-trigger', false, array( 'tuedion-cookie-bootstrap' ), TUEDION_COOKIE_VERSION, true );
 			wp_register_script( 'tuedion-cookie-gcm', false, array( 'tuedion-cookie-bootstrap' ), TUEDION_COOKIE_VERSION, true );
@@ -226,6 +228,15 @@ final class Frontend {
 				$defer_strategy_args
 			);
 
+			// 3.95 Cookie cleaner: deletes the cookies of refused services.
+			wp_enqueue_script(
+				'tuedion-cookie-cookie-cleaner',
+				TUEDION_COOKIE_URL . 'assets/public/js/cookie-cleaner.js',
+				array( 'tuedion-cookie-consent-scope' ),
+				TUEDION_COOKIE_VERSION,
+				$defer_strategy_args
+			);
+
 			// 4. Tuedion Event Bridge JS
 			wp_enqueue_script(
 				'tuedion-cookie-event-bridge',
@@ -239,7 +250,7 @@ final class Frontend {
 			wp_enqueue_script(
 				'tuedion-cookie-bootstrap',
 				TUEDION_COOKIE_URL . 'assets/public/js/bootstrap.js',
-				array( 'tuedion-cookie-cookieconsent', 'tuedion-cookie-consent-scope', 'tuedion-cookie-placeholder-guard', 'tuedion-cookie-event-bridge', 'tuedion-cookie-iframemanager' ),
+				array( 'tuedion-cookie-cookieconsent', 'tuedion-cookie-consent-scope', 'tuedion-cookie-placeholder-guard', 'tuedion-cookie-cookie-cleaner', 'tuedion-cookie-event-bridge', 'tuedion-cookie-iframemanager' ),
 				TUEDION_COOKIE_VERSION,
 				$defer_strategy_args
 			);

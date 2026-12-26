@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Tuedion\CookieConsent\Diagnostics;
 
+use Tuedion\CookieConsent\Consent\Cookie_Rules;
 use Tuedion\CookieConsent\Consent\Cookie_Table_Builder;
 use Tuedion\CookieConsent\Consent\Iframe_Enforcer;
 use Tuedion\CookieConsent\Database\Cookie_Database;
@@ -980,7 +981,7 @@ final class Cookie_Scanner {
 			$clean_cookies = array();
 			if ( ! empty( $svc_data['auto_clear'] ) ) {
 				foreach ( (array) $svc_data['auto_clear'] as $pat ) {
-					$clean_pat = str_replace( array( '/^', '/', '\\' ), '', (string) $pat );
+					$clean_pat = Cookie_Rules::to_name( (string) $pat );
 					if ( '' !== $clean_pat ) {
 						$clean_cookies[] = $clean_pat;
 					}

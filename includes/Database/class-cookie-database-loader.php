@@ -101,7 +101,11 @@ final class Cookie_Database_Loader {
 
 				if ( $is_wildcard ) {
 					// Prepare regex pattern for fast matching.
-					$escaped                     = preg_quote( $name, '/' );
+					// The Open Cookie Database marks the start of a name with a flag: "_ga_" stands for "_ga_*".
+					// A short start without a separator at its end, such as "cap", would match cookies of other services.
+					$is_prefix                   = ! str_contains( $name, '*' ) && 1 === preg_match( '/^(?:.{2,}[^A-Za-z0-9]|.{6,})$/', $name );
+					$normalized['pattern']       = $is_prefix ? $name . '*' : $name;
+					$escaped                     = preg_quote( $normalized['pattern'], '/' );
 					$regex                       = '/^' . str_replace( '\\*', '.*', $escaped ) . '$/i';
 					$normalized['pattern_regex'] = $regex;
 					$wildcard[]                  = $normalized;
@@ -120,6 +124,9 @@ final class Cookie_Database_Loader {
 				$meta = $meta_decoded;
 			}
 		}
+
+		// "_ga_*" must find its own record before a shorter pattern does.
+		usort( $wildcard, static fn( array $a, array $b ): int => strlen( $b['name'] ) <=> strlen( $a['name'] ) );
 
 		$result['exact']    = $exact;
 		$result['wildcard'] = $wildcard;

@@ -8,6 +8,7 @@
     <exclude-pattern>/node_modules/*</exclude-pattern>
     <exclude-pattern>/assets/*</exclude-pattern>
     <exclude-pattern>/scripts/*</exclude-pattern>
+    <exclude-pattern>/tests/*</exclude-pattern>
     <exclude-pattern>/dist/*</exclude-pattern>
     <arg name="extensions" value="php"/>
     <arg name="basepath" value="."/>

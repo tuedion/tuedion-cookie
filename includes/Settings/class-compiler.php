@@ -9,10 +9,10 @@ declare(strict_types=1);
 
 namespace Tuedion\CookieConsent\Settings;
 
+use Tuedion\CookieConsent\Consent\Cookie_Rules;
 use Tuedion\CookieConsent\Consent\Cookie_Table_Builder;
 use Tuedion\CookieConsent\Consent\Language_Resolver;
 use Tuedion\CookieConsent\I18n\Translation_Manager;
-use Tuedion\CookieConsent\Integrations\Recipe_Registry;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Compiler {
 
-	public const TRANSIENT_KEY        = 'tdcc_runtime_cfg_v161';
+	public const TRANSIENT_KEY        = 'tdcc_runtime_cfg_v164';
 	public const LEGACY_TRANSIENT_KEY = 'tuedion_cookie_runtime_config';
 
 	/**
@@ -32,8 +32,10 @@ final class Compiler {
 	public static function clear_cache(): void {
 		global $wpdb;
 
+		Cookie_Rules::clear_cache();
 		delete_transient( self::TRANSIENT_KEY );
 		delete_transient( self::LEGACY_TRANSIENT_KEY );
+		delete_transient( 'tdcc_runtime_cfg_v161' );
 		delete_transient( 'tdcc_runtime_cfg_v151' );
 		delete_transient( 'tdcc_runtime_cfg_v150' );
 		delete_transient( 'tdcc_runtime_cfg_v142' );
@@ -50,6 +52,7 @@ final class Compiler {
 		$supported_languages = array_keys( \Tuedion\CookieConsent\I18n\Language_Packs::SUPPORTED_LANGUAGES );
 		foreach ( $supported_languages as $lang ) {
 			delete_transient( self::TRANSIENT_KEY . '_' . $lang );
+			delete_transient( 'tdcc_runtime_cfg_v161_' . $lang );
 			delete_transient( 'tdcc_runtime_cfg_v151_' . $lang );
 			delete_transient( 'tdcc_runtime_cfg_v150_' . $lang );
 			delete_transient( 'tdcc_runtime_cfg_v142_' . $lang );
@@ -117,14 +120,17 @@ final class Compiler {
 					'readOnly' => ! empty( $cat['readOnly'] ),
 				);
 
-				// Merge user autoClear cookies with recipe autoClear rules.
+				// The cookies to delete after a withdrawal: the names from the category settings, and the cookies
+				// that the table shows in this category. The visitor cannot withdraw a read-only category.
 				$auto_clear_cookies = array();
-				if ( ! empty( $cat['autoClear'] ) && is_array( $cat['autoClear'] ) ) {
-					$auto_clear_cookies = $cat['autoClear'];
-				}
-				$recipe_auto_clear = Recipe_Registry::get_auto_clear_for_category( $cat_id );
-				if ( ! empty( $recipe_auto_clear ) ) {
-					$auto_clear_cookies = array_merge( $auto_clear_cookies, $recipe_auto_clear );
+				if ( ! $cat_config['readOnly'] ) {
+					foreach ( (array) ( $cat['autoClear'] ?? array() ) as $cookie ) {
+						$rule = is_array( $cookie ) ? Cookie_Rules::get_own_rule( (string) ( $cookie['name'] ?? '' ) ) : '';
+						if ( '' !== $rule ) {
+							$auto_clear_cookies[] = array( 'name' => $rule ) + $cookie;
+						}
+					}
+					$auto_clear_cookies = array_merge( $auto_clear_cookies, Cookie_Rules::get_category_rules( $cat_id ) );
 				}
 
 				if ( ! empty( $auto_clear_cookies ) ) {
@@ -141,7 +147,7 @@ final class Compiler {
 						if ( is_array( $svc ) && ( $svc['category'] ?? '' ) === $cat_id && ! empty( $svc['id'] ) ) {
 							$services_map[ $svc['id'] ] = array(
 								'label'   => $svc['label'] ?? $svc['id'],
-								'cookies' => is_array( $svc['cookies'] ?? null ) ? $svc['cookies'] : array(),
+								'cookies' => $cat_config['readOnly'] ? array() : Cookie_Rules::get_service_rules( (string) $svc['id'], $cat_id ),
 							);
 						}
 					}

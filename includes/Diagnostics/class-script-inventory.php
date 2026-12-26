@@ -39,6 +39,7 @@ final class Script_Inventory {
 		'tuedion-cookie-iframemanager',
 		'tuedion-cookie-consent-scope',
 		'tuedion-cookie-placeholder-guard',
+		'tuedion-cookie-cookie-cleaner',
 		'tuedion-cookie-event-bridge',
 		'tuedion-cookie-bootstrap',
 		'tuedion-cookie-elementor-bridge',

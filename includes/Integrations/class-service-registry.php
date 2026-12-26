@@ -369,8 +369,7 @@ final class Service_Registry {
 					'google-conversion',
 				),
 				auto_clear: array(
-					'/^_gcl_aw/',
-					'/^_gcl_dc/',
+					'/^_gcl_/',
 					'/^IDE$/',
 				),
 				description: 'Google Ads remarketing and conversion tracking.'

@@ -167,32 +167,4 @@ final class Recipe_Registry {
 
 		return $recipe;
 	}
-
-	/**
-	 * Collect all autoClear cookie patterns registered for a given category.
-	 *
-	 * @param string $category_id Category ID.
-	 * @return list<array{name: string}>
-	 */
-	public static function get_auto_clear_for_category( string $category_id ): array {
-		$recipes  = self::get_all();
-		$patterns = array();
-
-		foreach ( $recipes as $id => $recipe ) {
-			$effective_category = (string) ( $recipe['category'] ?? '' );
-			if ( $effective_category !== $category_id ) {
-				continue;
-			}
-
-			if ( ! empty( $recipe['auto_clear'] ) && is_array( $recipe['auto_clear'] ) ) {
-				foreach ( $recipe['auto_clear'] as $cookie_pattern ) {
-					$patterns[] = array(
-						'name' => (string) $cookie_pattern,
-					);
-				}
-			}
-		}
-
-		return $patterns;
-	}
 }

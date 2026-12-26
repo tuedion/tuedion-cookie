@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace Tuedion\CookieConsent\Consent;
 
-use Tuedion\CookieConsent\Diagnostics\Cookie_Scanner;
 use Tuedion\CookieConsent\Integrations\Adapters\WooCommerce_Adapter;
 use Tuedion\CookieConsent\Integrations\Recipe_Registry;
 use Tuedion\CookieConsent\Settings\Repository;
@@ -657,37 +656,10 @@ final class Cookie_Table_Builder {
 					'desc'     => $desc,
 				);
 			}
-		} elseif ( 'functionality' === $category_id ) {
-			// Check Polylang.
-			if ( defined( 'POLYLANG_VERSION' ) || function_exists( 'pll_current_language' ) ) {
-				$seen['pll_language'] = true;
-				$dict                 = self::COOKIE_DICTIONARY['pll_language'] ?? null;
-				$dur_key              = $dict['duration'] ?? '1y';
-				$body[]               = array(
-					'name'     => 'pll_language',
-					'domain'   => $current_domain,
-					'duration' => self::resolve_duration( $dur_key, $lang ),
-					'desc'     => $dict['desc'][ $lang ] ?? $dict['desc']['en'] ?? __( 'Stores chosen language.', 'tuedion-cookie' ),
-				);
-			}
-
-			// Check WPML.
-			if ( defined( 'ICL_SITEPRESS_VERSION' ) ) {
-				$seen['_icl_visitor_lang_js'] = true;
-				$dict                         = self::COOKIE_DICTIONARY['_icl_visitor_lang_js'] ?? null;
-				$dur_key                      = $dict['duration'] ?? '24h';
-				$body[]                       = array(
-					'name'     => '_icl_visitor_lang_js',
-					'domain'   => $current_domain,
-					'duration' => self::resolve_duration( $dur_key, $lang ),
-					'desc'     => $dict['desc'][ $lang ] ?? $dict['desc']['en'] ?? __( 'Stores chosen language.', 'tuedion-cookie' ),
-				);
-			}
 		}
 
 		// The WooCommerce scripts that record the source of an order wait for consent (see Service_Registry).
-		$attribution = Recipe_Registry::resolve_service_category( 'woocommerce-attribution', 'marketing' );
-		if ( WooCommerce_Adapter::has_order_attribution() && ( 'functional' === $attribution ? 'functionality' : $attribution ) === $category_id ) {
+		if ( WooCommerce_Adapter::has_order_attribution() && Cookie_Rules::get_category( 'sbjs_*' ) === $category_id ) {
 			$seen['sbjs_'] = true;
 			$dict          = self::COOKIE_DICTIONARY['sbjs_'];
 			$body[]        = array(
@@ -695,6 +667,21 @@ final class Cookie_Table_Builder {
 				'domain'   => $current_domain,
 				'duration' => self::resolve_duration( $dict['duration'], $lang ),
 				'desc'     => $dict['desc'][ $lang ] ?? $dict['desc']['en'],
+			);
+		}
+
+		// The language cookies of Polylang and WPML.
+		foreach ( Cookie_Rules::get_language_cookies() as $name => $dur_key ) {
+			if ( Cookie_Rules::get_category( $name ) !== $category_id ) {
+				continue;
+			}
+			$seen[ $name ] = true;
+			$dict          = self::COOKIE_DICTIONARY[ $name ] ?? null;
+			$body[]        = array(
+				'name'     => $name,
+				'domain'   => $current_domain,
+				'duration' => self::resolve_duration( $dict['duration'] ?? $dur_key, $lang ),
+				'desc'     => $dict['desc'][ $lang ] ?? $dict['desc']['en'] ?? __( 'Stores chosen language.', 'tuedion-cookie' ),
 			);
 		}
 
@@ -707,14 +694,6 @@ final class Cookie_Table_Builder {
 			if ( ! is_array( $svc ) ) {
 				continue;
 			}
-			$svc_cat = (string) ( $svc['category'] ?? '' );
-			if ( 'functional' === $svc_cat ) {
-				$svc_cat = 'functionality';
-			}
-			if ( $svc_cat !== $category_id ) {
-				continue;
-			}
-
 			$svc_id = (string) ( $svc['id'] ?? '' );
 			$recipe = Recipe_Registry::get( $svc_id );
 
@@ -727,8 +706,8 @@ final class Cookie_Table_Builder {
 			}
 
 			foreach ( $cookie_names as $raw ) {
-				$clean_name = trim( str_replace( array( '/^', '/', '\\' ), '', (string) $raw ) );
-				if ( '' === $clean_name || isset( $seen[ $clean_name ] ) ) {
+				$clean_name = Cookie_Rules::to_name( (string) $raw );
+				if ( '' === $clean_name || isset( $seen[ $clean_name ] ) || Cookie_Rules::get_category( $clean_name ) !== $category_id ) {
 					continue;
 				}
 
@@ -765,27 +744,9 @@ final class Cookie_Table_Builder {
 		// ---------------------------------------------------------------------
 		// 3. SCANNED & DETECTED COOKIES / SERVICES (Live site discovery)
 		// ---------------------------------------------------------------------
-		$scan_results     = Cookie_Scanner::get_results();
-		$detected_cookies = (array) ( $scan_results['detected_cookies'] ?? array() );
-
-		foreach ( $detected_cookies as $dc ) {
-			if ( ! is_array( $dc ) ) {
-				continue;
-			}
-			// Nobody knows the purpose of this cookie. Results from before 1.6.1 call it "necessary".
-			if ( Cookie_Scanner::UNCLASSIFIED === ( $dc['source'] ?? '' ) ) {
-				continue;
-			}
-			$dc_cat = (string) ( $dc['category'] ?? '' );
-			if ( 'functional' === $dc_cat ) {
-				$dc_cat = 'functionality';
-			}
-			if ( $dc_cat !== $category_id ) {
-				continue;
-			}
-
-			$name = (string) ( $dc['name'] ?? '' );
-			if ( '' === $name || isset( $seen[ $name ] ) ) {
+		foreach ( Cookie_Rules::get_scanned_cookies() as $dc ) {
+			$name = $dc['name'];
+			if ( $dc['category'] !== $category_id || isset( $seen[ $name ] ) ) {
 				continue;
 			}
 			// One row stands for all cookies of the WooCommerce order attribution.
@@ -807,9 +768,9 @@ final class Cookie_Table_Builder {
 				$domain  = 'current' === $dict['domain_type'] ? $current_domain : $dict['domain_type'];
 				$dur_key = $dict['duration'] ?? 'session';
 			} else {
-				$desc    = (string) ( $dc['description'] ?? __( 'Detected tracking cookie.', 'tuedion-cookie' ) );
-				$domain  = (string) ( $dc['domain'] ?? $current_domain );
-				$dur_key = (string) ( $dc['duration'] ?? 'session' );
+				$desc    = '' !== $dc['description'] ? $dc['description'] : __( 'Detected tracking cookie.', 'tuedion-cookie' );
+				$domain  = '' !== $dc['domain'] ? $dc['domain'] : $current_domain;
+				$dur_key = '' !== $dc['duration'] ? $dc['duration'] : 'session';
 			}
 
 			$body[] = array(

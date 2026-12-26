@@ -39,6 +39,7 @@ final class Script_Enforcer {
 		'tuedion-cookie-public',
 		'tuedion-cookie-consent-scope',
 		'tuedion-cookie-placeholder-guard',
+		'tuedion-cookie-cookie-cleaner',
 		'tuedion-cookie-event-bridge',
 		'tuedion-cookie-bootstrap',
 		'tuedion-cookie-elementor-bridge',

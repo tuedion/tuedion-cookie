@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Tuedion\CookieConsent\Admin\Pages;
 
+use Tuedion\CookieConsent\Consent\Cookie_Rules;
 use Tuedion\CookieConsent\Settings\Repository;
 use Tuedion\CookieConsent\Settings\Defaults;
 use Tuedion\CookieConsent\Diagnostics\Cookie_Scanner;
@@ -95,7 +96,7 @@ final class Categories_Page {
 
 		$clean_cookies = array();
 		foreach ( (array) ( $recipe['auto_clear'] ?? array() ) as $pat ) {
-			$clean_pat = str_replace( array( '/^', '/', '\\' ), '', (string) $pat );
+			$clean_pat = Cookie_Rules::to_name( (string) $pat );
 			if ( '' !== $clean_pat ) {
 				$clean_cookies[] = $clean_pat;
 			}
@@ -398,7 +399,7 @@ final class Categories_Page {
 				if ( ! $already_exists ) {
 					$clean_cookies = array();
 					foreach ( (array) ( $recipe['auto_clear'] ?? array() ) as $pat ) {
-						$clean_pat = str_replace( array( '/^', '/', '\\' ), '', (string) $pat );
+						$clean_pat = Cookie_Rules::to_name( (string) $pat );
 						if ( '' !== $clean_pat ) {
 							$clean_cookies[] = $clean_pat;
 						}
@@ -1294,7 +1295,7 @@ final class Categories_Page {
 											<?php endif; ?>
 										</td>
 										<td><?php echo esc_html( $c['service'] ); ?></td>
-										<td><code><?php echo esc_html( $c['category'] ); ?></code></td>
+										<td><code><?php echo esc_html( Cookie_Rules::get_category( (string) $c['name'], (string) $c['category'] ) ); ?></code></td>
 										<td><code><?php echo esc_html( $c['domain'] ); ?></code></td>
 										<td><?php echo esc_html( $c['duration'] ); ?></td>
 										<td class="tdcc-desc-cell">

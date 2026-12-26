@@ -11,6 +11,7 @@
 	const config = window.tuedionCookieConfig || {};
 	// Consent rules shared with Google Consent Mode (consent-scope.js).
 	const scope = window.tdccConsentScope || null;
+	const cleaner = window.tdccCookieCleaner;
 	let lastAcceptedCategories = [];
 	let lastAcceptedServices = {};
 	// True after CookieConsent has read the consent record. Before that, the
@@ -1725,6 +1726,28 @@
 		);
 	}
 
+	/**
+	 * Delete the cookies that the consent of the visitor does not cover.
+	 */
+	function eraseRefusedCookies() {
+		const consent = currentConsent();
+		if (cleaner && consent) {
+			cleaner.erase(config, consent, categoryServices());
+		}
+	}
+
+	/**
+	 * Note in the consent record that the next page must delete the cookies again.
+	 *
+	 * @param {boolean} isWaiting Whether the next page must do it.
+	 */
+	function noteErase(isWaiting) {
+		window.CookieConsent.setCookieData({
+			value: { tdccErase: isWaiting },
+			mode: 'update',
+		});
+	}
+
 	// Preserve and wire upstream callbacks to Tuedion Event Bridge
 	config.onFirstConsent = function (detail) {
 		consentApiReady = true;
@@ -1742,6 +1765,7 @@
 			window.TuedionCookieEventBridge.dispatch('tuedion:consent', detail);
 		}
 
+		eraseRefusedCookies();
 		logConsent('first_consent', detail);
 		showConsentId();
 		syncIframes();
@@ -1812,6 +1836,9 @@
 		const hasRevocation = categoryRevoked || serviceRevoked;
 		if (hasRevocation) {
 			acceptedHere.clear();
+			eraseRefusedCookies();
+			// The scripts of this page still run and can write their cookies again.
+			noteErase(true);
 		}
 
 		lastAcceptedCategories = currentCategories;
@@ -1880,36 +1907,8 @@
 			return cfg;
 		}
 
-		// Convert string-serialized regexes (e.g. "/^_ga/") into real RegExp objects for CookieConsent autoClear
-		for (const catKey in cfg.categories) {
-			if (Object.prototype.hasOwnProperty.call(cfg.categories, catKey)) {
-				const cat = cfg.categories[catKey];
-				if (
-					cat &&
-					cat.autoClear &&
-					Array.isArray(cat.autoClear.cookies)
-				) {
-					for (let i = 0; i < cat.autoClear.cookies.length; i++) {
-						const cookieItem = cat.autoClear.cookies[i];
-						if (cookieItem && typeof cookieItem.name === 'string') {
-							const nameStr = cookieItem.name.trim();
-							if (
-								nameStr.charAt(0) === '/' &&
-								nameStr.charAt(nameStr.length - 1) === '/' &&
-								nameStr.length > 2
-							) {
-								try {
-									cookieItem.name = new RegExp(
-										nameStr.slice(1, -1)
-									);
-								} catch {
-									// Keep as string fallback
-								}
-							}
-						}
-					}
-				}
-			}
+		if (cleaner) {
+			cleaner.prepare(cfg.categories);
 		}
 
 		// Ensure marketing category defines standard embed services so CookieConsent.acceptService() succeeds
@@ -1968,6 +1967,10 @@
 						window.dispatchEvent(
 							new CustomEvent('tuedion:no-consent')
 						);
+					}
+					if ((cc.getCookie('data') || {}).tdccErase) {
+						eraseRefusedCookies();
+						noteErase(false);
 					}
 					syncIframes();
 					runHeldScripts();
