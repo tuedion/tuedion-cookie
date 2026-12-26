@@ -13,7 +13,7 @@ Fast, local-first cookie consent with Google Consent Mode v2, script & iframe bl
 
 == Description ==
 
-Tuedion Cookie gives site owners and enterprise administrators complete control over visitor consent management on WordPress. Built on top of Orest Bida's lightweight and high-performance vanilla-cookieconsent (v3.3.1) and IframeManager (v1.3.0) libraries, it empowers sites to manage cookies, scripts, iframes, and privacy compliance without heavy dependencies, bloated cloud scripts, or third-party subscription lock-in.
+Tuedion Cookie gives site owners and enterprise administrators complete control over visitor consent management on WordPress. Built on top of Orest Bida's lightweight and high-performance vanilla-cookieconsent (v3.3.1) and IframeManager (v1.3.0) libraries, it lets sites manage cookies, scripts, iframes, and consent records without heavy dependencies, external cloud scripts, or a third-party subscription.
 
 = Key Features =
 
