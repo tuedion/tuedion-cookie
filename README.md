@@ -2,7 +2,7 @@
 
 [![WordPress Version](https://img.shields.io/badge/WordPress-%3E%3D%206.9-blue.svg?style=flat-square&logo=wordpress)](https://wordpress.org)
 [![PHP Version](https://img.shields.io/badge/PHP-%3E%3D%208.2-777bb4.svg?style=flat-square&logo=php)](https://php.net)
-[![Stable Release](https://img.shields.io/badge/version-1.6.3-success.svg?style=flat-square)](https://github.com/tuedion/tuedion-cookie)
+[![Stable Release](https://img.shields.io/badge/version-1.6.4-success.svg?style=flat-square)](https://github.com/tuedion/tuedion-cookie)
 [![Accessibility](https://img.shields.io/badge/WCAG-2.2%20AA%20criteria-green.svg?style=flat-square)](https://www.w3.org/WAI/standards-guidelines/wcag/)
 [![Google Consent Mode](https://img.shields.io/badge/Google%20Consent%20Mode-v2%20Ready-F4B400.svg?style=flat-square&logo=google)](https://developers.google.com/tag-platform/security/guides/consent)
 [![License](https://img.shields.io/badge/License-GPLv2%20or%20later-orange.svg?style=flat-square)](https://www.gnu.org/licenses/gpl-2.0.html)
@@ -36,6 +36,7 @@ Built natively on top of Orest Bida’s high-performance [vanilla-cookieconsent]
 ### 2. Granular Category & Service Controls
 - 4 default categories out-of-the-box: **Strictly Necessary**, **Functionality**, **Analytics**, and **Marketing**.
 - Granular service-level toggles (e.g. YouTube, Google Maps, Hotjar, Facebook Pixel) allowing visitors to accept or reject individual services independently.
+- One source for each cookie (`Consent\Cookie_Rules`): the category in the cookie table, the category that lets the script run and the category whose withdrawal deletes the cookie are the same. A browser does not let a script delete `HttpOnly` cookies or cookies of another domain; login, cart and consent cookies are never deleted.
 
 ### 3. Dynamic Iframe Enforcement & Placeholder Cards
 - Deny-before-consent blocking for **YouTube**, **Vimeo**, **Google Maps**, and generic iframes.
@@ -113,13 +114,13 @@ tuedion-cookie/
 │   ├── admin/             # Scripts and styles of the admin screens
 │   ├── public/
 │   │   ├── css/           # tuedion-cookie.css (theme overrides & Elementor rules) + built bundle
-│   │   └── js/            # bootstrap.js, event-bridge.js, google-consent-mode.js, persistent-trigger.js + built files (*.min.js)
+│   │   └── js/            # bootstrap.js, event-bridge.js, google-consent-mode.js, cookie-cleaner.js, persistent-trigger.js + built files (*.min.js)
 │   └── vendor/
 │       ├── cookieconsent/ # Upstream Orest Bida CookieConsent v3.3.1 (unmodified release files)
 │       └── iframemanager/ # Upstream Orest Bida IframeManager v1.3.0 (unmodified release files)
 ├── includes/
 │   ├── Admin/             # Admin menus, dashboard pages, wizard, settings
-│   ├── Consent/           # Frontend controller, Iframe_Enforcer, Script_Enforcer (class-*.php files)
+│   ├── Consent/           # Frontend controller, Iframe_Enforcer, Script_Enforcer, Cookie_Rules (class-*.php files)
 │   ├── Core/              # Plugin bootstrap, autoloader, lifecycle hooks
 │   ├── Diagnostics/       # Scanner, system profiler, debugger
 │   ├── I18n/              # Language dictionaries, translation manager
@@ -147,6 +148,7 @@ npm install            # installs esbuild, ESLint and stylelint (dev only)
 npm run build          # rebuilds the two bundles and assets/public/js/consent-mode-head.min.js
 npm run check:bundle   # fails if the committed bundles differ from a fresh build
 npm run zip            # writes tuedion-cookie.zip from the last commit (HEAD)
+npm test               # tests of the browser scripts (tests/js)
 npm run lint           # lint:js and lint:css (Node.js 22.13 or later)
 npm run lint:js        # @wordpress/eslint-plugin "recommended" (with Prettier) for assets/**/*.js
 npm run lint:css       # @wordpress/stylelint-config for assets/**/*.css
@@ -165,6 +167,7 @@ composer install       # PHP_CodeSniffer, WordPress Coding Standards, PHPCompati
 composer lint:phpcs    # rules in phpcs.xml.dist
 composer lint:compat   # PHP 8.2 and later compatibility only
 composer lint:phpstan  # static analysis, level 3 (phpstan.neon.dist)
+composer test          # tests of the cookie rules (tests/php), without WordPress
 ```
 
 Behaviour baseline (Node.js 20 or later, Docker, [wp-env](https://www.npmjs.com/package/@wordpress/env)). It records the front-end output, every admin screen, every AJAX action, the exports, every admin form and the data left after uninstall, so that a refactor can be checked against the output from before it:
@@ -294,6 +297,17 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 ---
 
 ## 📝 Changelog
+
+### = 1.6.4 =
+* **Fix:** The cookie table and the list of cookies to delete come from one class, `Consent\Cookie_Rules`. Before, the table showed cookies that no withdrawal deleted: cookies of the site owner's services, and cookies that only the cookie database knows.
+* **Fix:** Turning off one service deletes its cookies. Before, the page got the names in a format that CookieConsent ignores.
+* **Fix:** The table shows a cookie in the category that lets its script run. The HubSpot cookies (`__hstc`, `__hssc`, `__hssrc`) moved from analytics to marketing. With Google Consent Mode, `_gcl_*` cookies follow the category of `ad_storage`.
+* **Fix:** The new file `cookie-cleaner.js` also deletes cookies on parent domains (`_ga` on example.com for a page on shop.example.com). After a withdrawal it runs once more on the next page, because a script can write its cookie again while the page closes.
+* **Fix:** Login, cart, embed choice and consent cookies are never deleted, also when a pattern in the settings matches them.
+* **Fix:** Names with a changing end in the Open Cookie Database, such as `_ga_`, match again after an update of the definitions. The update also refreshes the cookie table.
+* **Fix:** The table shows the Facebook cookie as `fr`, not as `fr$`.
+* **Developers:** `Recipe_Registry::get_auto_clear_for_category()` is removed. Use `Cookie_Rules::get_category_rules()`. The `auto_clear` patterns of the `tuedion_cookie_recipes` filter work as before.
+* **Developers:** New tests: `composer test`, and `tests/js/cookie-cleaner.test.js` in `npm test`.
 
 ### = 1.6.3 =
 * **Fix:** The plugin stores the schema version only after the table of the consent log is found in the database. Before, a new installation stored the newest version also when the database refused to create the table, and the plugin never tried again. Now it tries again after one hour, in an admin screen, a scheduled task or WP-CLI. Schema 1.0.5 checks the table once on every site and repairs affected sites.

@@ -5,7 +5,7 @@ Tags: cookie, consent, gdpr, privacy, cookieconsent
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.6.3
+Stable tag: 1.6.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -45,6 +45,15 @@ No plugin can guarantee 100% legal compliance automatically. Tuedion Cookie prov
 
 = Does Tuedion Cookie slow down my website? =
 The plugin adds about 35 KB to a page (gzip: 25 KB of JavaScript and 10 KB of CSS). The script is plain JavaScript without a framework and loads with "defer", so it does not stop the page from rendering.
+
+= Which cookies does the plugin delete when a visitor withdraws consent? =
+The cookies that the cookie table shows in the withdrawn category, and the cookies of a service that the visitor turns off. A cookie belongs to the category that lets its script run. The plugin deletes them for the current host name and for its parent domains.
+
+It cannot delete every cookie:
+
+* A browser does not let a script delete cookies with the HttpOnly attribute, or cookies of another domain, for example the cookies of youtube.com. The visitor can delete them in the browser settings.
+* A cookie with an unknown purpose is not deleted. The scan shows it as unclassified. Add it to a service on the Categories screen, then the table shows it and the plugin deletes it.
+* Necessary cookies stay: login, shopping cart and the consent choice.
 
 = How do I reopen cookie preferences from a link in my Privacy Policy? =
 You can use the shortcode `[tuedion_cookie_policy_link]` or add the attribute `data-cc="show-preferencesModal"` to any button or link on your site.
@@ -158,6 +167,14 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 
 The full list of changes of every version: https://github.com/tuedion/tuedion-cookie#readme
 
+= 1.6.4 =
+* Fix: After a withdrawal, the plugin deletes every cookie that the cookie table shows in this category. Before, cookies of your own services and cookies that only the cookie database knows stayed in the browser.
+* Fix: Turning off one service deletes the cookies of this service.
+* Fix: Cookies on a parent domain are deleted too, and cookies that a script writes again while the page closes.
+* Fix: The table shows a cookie in the category that lets its script run. The HubSpot cookies moved from analytics to marketing.
+* Fix: After an update of the cookie database, the scan knows names with a changing end, such as "_ga_ABC123".
+* Login, cart and consent cookies are never deleted.
+
 = 1.6.3 =
 * Fix: When the database refuses to create the table of the consent log, the plugin tries again every hour and shows a notice. Before, it never tried again. The update repairs affected sites.
 * Fix: The activation prints no database errors. They go to the error log only.
@@ -202,6 +219,9 @@ The full list of changes of every version: https://github.com/tuedion/tuedion-co
 * Requires WordPress 6.9. CookieConsent 3.3.1 and IframeManager 1.3.0.
 
 == Upgrade Notice ==
+
+= 1.6.4 =
+Fixes the deletion of cookies after a visitor withdraws consent. Some cookies move to another category in the cookie table, for example the HubSpot cookies to marketing. Check the table after the update.
 
 = 1.6.3 =
 Fixes the activation when the database refuses to create the table of the consent log. If you use consent logging, open the Consent Logs screen once after the update and check that there is no error notice.
