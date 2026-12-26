@@ -21,8 +21,10 @@ session_name( 'SITESESSION' );
 require __DIR__ . '/wordpress.php';
 
 use Tuedion\CookieConsent\Consent\Cookie_Rules;
+use Tuedion\CookieConsent\Consent\Cookie_Table_Builder;
 use Tuedion\CookieConsent\Consent\Iframe_Enforcer;
 use Tuedion\CookieConsent\Database\Cookie_Database;
+use Tuedion\CookieConsent\I18n\Language_Packs;
 use Tuedion\CookieConsent\Integrations\Recipe_Registry;
 use Tuedion\CookieConsent\Integrations\Service_Registry;
 use Tuedion\CookieConsent\Settings\Compiler;
@@ -338,6 +340,24 @@ $tests['a session cookie that the scan does not know is not shown with a guessed
 	$config = open_site( array(), array( 'PHPSESSID' => array( 'source' => 'database', 'category' => 'functionality' ) ) );
 	$rows   = array_merge( ...array_map( static fn( $section ) => $section['cookieTable']['body'] ?? array(), $config['language']['translations']['en']['preferencesModal']['sections'] ) );
 	assert_same( 'Essential system cookie.', array_column( $rows, 'desc', 'name' )['PHPSESSID'], 'The table does not call a session cookie a tracking cookie' );
+};
+
+$tests['the table says when WordPress sets the cookies of the comment form'] = static function () {
+	$names = array( 'comment_author_abc', 'comment_author_email_abc', 'comment_author_url_abc' );
+	$entry = Cookie_Table_Builder::find_entry( $names[0] );
+	assert_same( array(), array_diff( array_keys( Language_Packs::SUPPORTED_LANGUAGES ), array_keys( $entry['desc'] ) ), 'Every language has a text' );
+	assert_same( true, str_contains( $entry['desc']['en'], 'only when the visitor ticks the checkbox' ), 'The condition' );
+	foreach ( array( 'database' => 'functionality', 'unclassified' => 'unclassified' ) as $source => $category ) {
+		open_site( array(), array_fill_keys( $names, array( 'source' => $source, 'category' => $category, 'description' => 'Tracks the author' ) ) );
+		foreach ( array_keys( Language_Packs::SUPPORTED_LANGUAGES ) as $lang ) {
+			$rows = array_column( Cookie_Table_Builder::build( 'necessary', $lang )['body'], null, 'name' );
+			foreach ( $names as $name ) {
+				assert_same( $entry['desc'][ $lang ], $rows[ $name ]['desc'] ?? 'no row', "$name, $lang, $source: description" );
+				assert_same( Cookie_Table_Builder::resolve_duration( '347d', $lang ), $rows[ $name ]['duration'], "$name, $lang, $source: duration" );
+			}
+		}
+	}
+	assert_same( '347 gün', Cookie_Table_Builder::resolve_duration( '347d', 'tr' ), 'Duration' );
 };
 
 $tests['an embed that the site does not use claims no cookie of the site'] = static function () {

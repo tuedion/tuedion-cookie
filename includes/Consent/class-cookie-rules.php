@@ -251,7 +251,7 @@ final class Cookie_Rules {
 				// The cookie database can know the cookie now, after an update of its definitions.
 				$record = Cookie_Database::find( $name );
 				// A protected cookie is not deleted, but without a record nobody can tell the visitor its duration.
-				if ( null === $record && self::is_protected( $name ) ) {
+				if ( null === $record && self::is_protected( $name ) && null === Cookie_Table_Builder::find_entry( $name ) ) {
 					continue;
 				}
 				$fallback              = (string) ( $record['category'] ?? '' );

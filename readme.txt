@@ -221,7 +221,7 @@ The full list of changes of every version: https://github.com/tuedion/tuedion-co
 == Upgrade Notice ==
 
 = 1.6.4 =
-Fixes the deletion of cookies after a visitor withdraws consent. Some cookies move to another category in the cookie table, for example the HubSpot cookies to marketing. Check the table after the update.
+Fixes the deletion of cookies after a visitor withdraws consent. Check the cookie table after the update: the HubSpot cookies moved to marketing. Session, cart, form security and firewall cookies are now listed as necessary and are never deleted.
 
 = 1.6.3 =
 Fixes the activation when the database refuses to create the table of the consent log. If you use consent logging, open the Consent Logs screen once after the update and check that there is no error notice.

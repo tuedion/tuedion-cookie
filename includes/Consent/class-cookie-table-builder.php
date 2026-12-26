@@ -168,6 +168,17 @@ final class Cookie_Table_Builder {
 			'ar' => '6 أشهر',
 			'ru' => '6 месяцев',
 		),
+		'347d'       => array(
+			'en' => '347 days',
+			'tr' => '347 gün',
+			'de' => '347 Tage',
+			'fr' => '347 jours',
+			'es' => '347 días',
+			'it' => '347 giorni',
+			'nl' => '347 dagen',
+			'ar' => '347 يومًا',
+			'ru' => '347 дней',
+		),
 		'1y'         => array(
 			'en' => '1 year',
 			'tr' => '1 yıl',
@@ -250,6 +261,25 @@ final class Cookie_Table_Builder {
 			'nl' => 'Onthoudt dat de gebruiker ingesloten inhoud van deze aanbieder heeft toegestaan.',
 			'ar' => 'يتذكر أن المستخدم سمح بالمحتوى المضمّن من هذا المزود.',
 			'ru' => 'Запоминает, что пользователь разрешил встроенный контент этого поставщика.',
+		),
+	);
+
+	/**
+	 * Cookies of the comment form of WordPress: comment_author_*, comment_author_email_* and comment_author_url_*.
+	 */
+	private const COMMENT_COOKIE = array(
+		'domain_type' => 'current',
+		'duration'    => '347d',
+		'desc'        => array(
+			'en' => 'Stores the name, email address or website of the visitor for the next comment. It is set only when the visitor ticks the checkbox for this in the comment form.',
+			'tr' => 'Ziyaretçinin adını, e-posta adresini ya da web sitesini sonraki yorum için saklar. Yalnız ziyaretçi yorum formunda bilgilerini hatırlama kutusunu işaretlerse yazılır.',
+			'de' => 'Speichert Name, E-Mail-Adresse oder Website des Besuchers für den nächsten Kommentar. Wird nur gesetzt, wenn der Besucher das Kästchen dafür im Kommentarformular ankreuzt.',
+			'fr' => 'Mémorise le nom, l\'adresse e-mail ou le site web du visiteur pour le prochain commentaire. Déposé uniquement si le visiteur coche la case prévue dans le formulaire de commentaire.',
+			'es' => 'Guarda el nombre, el correo electrónico o la web del visitante para el próximo comentario. Solo se crea si el visitante marca la casilla correspondiente en el formulario de comentarios.',
+			'it' => 'Memorizza nome, indirizzo email o sito web del visitatore per il prossimo commento. Viene impostato solo se il visitatore seleziona l\'apposita casella nel modulo dei commenti.',
+			'nl' => 'Bewaart naam, e-mailadres of website van de bezoeker voor de volgende reactie. Wordt alleen geplaatst als de bezoeker het vakje hiervoor in het reactieformulier aanvinkt.',
+			'ar' => 'يحفظ اسم الزائر أو بريده الإلكتروني أو موقعه للتعليق التالي. لا يُنشأ إلا إذا حدد الزائر المربع المخصص لذلك في نموذج التعليق.',
+			'ru' => 'Сохраняет имя, адрес электронной почты или сайт посетителя для следующего комментария. Создаётся, только если посетитель отметил соответствующий флажок в форме комментария.',
 		),
 	);
 
@@ -602,6 +632,16 @@ final class Cookie_Table_Builder {
 	);
 
 	/**
+	 * The entry of the dictionary for a cookie.
+	 *
+	 * @param string $name Cookie name.
+	 * @return array{domain_type: string, duration: string, desc: array<string, string>}|null
+	 */
+	public static function find_entry( string $name ): ?array {
+		return self::COOKIE_DICTIONARY[ $name ] ?? ( str_starts_with( $name, 'comment_author_' ) ? self::COMMENT_COOKIE : null );
+	}
+
+	/**
 	 * Build cookieTable structure for a specific category and language.
 	 *
 	 * @param string $category_id Category ID.
@@ -719,7 +759,7 @@ final class Cookie_Table_Builder {
 				$seen[ $clean_name ] = true;
 
 				// Lookup in multilingual dictionary.
-				$dict = self::COOKIE_DICTIONARY[ $clean_name ] ?? null;
+				$dict = self::find_entry( $clean_name );
 				if ( null !== $dict ) {
 					$desc    = $dict['desc'][ $lang ] ?? $dict['desc']['en'] ?? '';
 					$domain  = 'current' === $dict['domain_type'] ? $current_domain : $dict['domain_type'];
@@ -762,7 +802,7 @@ final class Cookie_Table_Builder {
 			$seen[ $name ] = true;
 
 			// Check dictionary for translated description first.
-			$dict = self::COOKIE_DICTIONARY[ $name ] ?? null;
+			$dict = self::find_entry( $name );
 			if ( null !== $dict ) {
 				$desc    = $dict['desc'][ $lang ] ?? $dict['desc']['en'] ?? '';
 				$domain  = 'current' === $dict['domain_type'] ? $current_domain : $dict['domain_type'];
