@@ -269,7 +269,7 @@ $tests['updated cookie definitions: known cookies are shown and deleted, other o
 	mkdir( dirname( $file ), 0777, true );
 	$record = static fn( $name, $category, $wildcard = false ) => array( 'name' => $name, 'provider' => 'Test', 'category' => $category, 'wildcard' => $wildcard, 'description' => "About $name", 'retention' => '1 year' );
 	try {
-		file_put_contents( $file, json_encode( array( $record( '_ga', 'analytics' ), $record( '_ga_', 'analytics', true ), $record( '_shopify_y', 'analytics' ), $record( 'amplitude_id_', 'marketing', true ), $record( 'cap', 'marketing', true ), $record( '_pk_id', 'analytics', true ), $record( 'not_on_this_site', 'marketing' ) ) ) );
+		file_put_contents( $file, json_encode( array( $record( '_ga', 'analytics' ), $record( '_ga_', 'analytics', true ), $record( '_shopify_y', 'analytics' ), $record( 'amplitude_id_', 'marketing', true ), $record( 'cap', 'marketing', true ), $record( 'visitkey', 'analytics', true ), $record( 'not_on_this_site', 'marketing' ) ) ) );
 		$config = open_site(
 			array(),
 			array(
@@ -277,7 +277,7 @@ $tests['updated cookie definitions: known cookies are shown and deleted, other o
 				'amplitude_id_abc' => array( 'source' => 'database', 'category' => 'marketing' ),
 				// The scan ran before the update.
 				'_ga_ABC123'       => array( 'source' => 'unclassified', 'category' => 'unclassified' ),
-				'_pk_id.1.1fff'    => array( 'source' => 'unclassified', 'category' => 'unclassified' ),
+				'visitkey77'       => array( 'source' => 'unclassified', 'category' => 'unclassified' ),
 				'captcha'          => array( 'source' => 'unclassified', 'category' => 'unclassified' ),
 			)
 		);
@@ -287,7 +287,7 @@ $tests['updated cookie definitions: known cookies are shown and deleted, other o
 		rmdir( $GLOBALS['tdcc_uploads'] );
 		Cookie_Database::clear_cache();
 	}
-	foreach ( array( '_shopify_y' => 'analytics', 'amplitude_id_abc' => 'marketing', '_ga_ABC123' => 'analytics', '_pk_id.1.1fff' => 'analytics' ) as $name => $category ) {
+	foreach ( array( '_shopify_y' => 'analytics', 'amplitude_id_abc' => 'marketing', '_ga_ABC123' => 'analytics', 'visitkey77' => 'analytics' ) as $name => $category ) {
 		assert_same( array( $category ), shown_in( $config, $name ), "$name: shown" );
 		assert_same( array( $category ), deleted_with( $config, $name ), "$name: deleted" );
 	}
