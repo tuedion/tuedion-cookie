@@ -180,7 +180,7 @@ The full list of changes of every version: https://github.com/tuedion/tuedion-co
 * Fix: YouTube, Vimeo and Google Maps wait for the category that you give them. Before, only marketing opened them, and the preferences could list them twice. If one of them is not in marketing, visitors are asked for consent once again.
 * Fix: "Add Tracking Service" asks for a category. Before, the necessary category was selected first. The update moves YouTube, Vimeo and Google Maps from necessary to marketing, so that they still wait for consent.
 * Fix: In block themes, the placeholder of a plain iframe keeps its distance to the block above.
-* Login, session, cart, security and consent cookies are never deleted.
+* The plugin has a list of known login, session, cart, security and consent cookies. It never deletes the cookies on this list.
 
 = 1.6.3 =
 * Fix: When the database refuses to create the table of the consent log, the plugin tries again every hour and shows a notice. Before, it never tried again. The update repairs affected sites.
@@ -228,7 +228,7 @@ The full list of changes of every version: https://github.com/tuedion/tuedion-co
 == Upgrade Notice ==
 
 = 1.6.4 =
-Fixes the deletion of cookies after a withdrawal. Check the cookie table: the HubSpot cookies moved to marketing; session, cart, form security and firewall cookies are necessary. If YouTube, Vimeo or Google Maps is not in your marketing category, visitors are asked for consent once again.
+Fixes the deletion of cookies after a withdrawal. Check the cookie table: the HubSpot cookies moved to marketing; known session, cart, form security and firewall cookies are necessary. If YouTube, Vimeo or Google Maps is not in your marketing category, visitors are asked for consent once again.
 
 = 1.6.3 =
 Fixes the activation when the database refuses to create the table of the consent log. If you use consent logging, open the Consent Logs screen once after the update and check that there is no error notice.
