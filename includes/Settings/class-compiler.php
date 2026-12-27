@@ -12,6 +12,7 @@ namespace Tuedion\CookieConsent\Settings;
 use Tuedion\CookieConsent\Consent\Cookie_Rules;
 use Tuedion\CookieConsent\Consent\Cookie_Table_Builder;
 use Tuedion\CookieConsent\Consent\Language_Resolver;
+use Tuedion\CookieConsent\Core\Migration_Runner;
 use Tuedion\CookieConsent\I18n\Translation_Manager;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -363,8 +364,10 @@ final class Compiler {
 		 */
 		$final_config = (array) apply_filters( 'tuedion_cookie_public_config', $config, $settings );
 
-		// Cache for 12 hours under locale-specific key.
-		set_transient( $cache_key, $final_config, 12 * HOUR_IN_SECONDS );
+		// Cache for 12 hours under locale-specific key, but not while an update of the settings is open.
+		if ( ! Migration_Runner::is_embed_step_open() ) {
+			set_transient( $cache_key, $final_config, 12 * HOUR_IN_SECONDS );
+		}
 
 		return $final_config;
 	}

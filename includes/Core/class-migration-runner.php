@@ -96,6 +96,35 @@ final class Migration_Runner {
 	}
 
 	/**
+	 * Whether step 1.0.6 is still open. check_and_migrate() has read the version before, so this needs no query.
+	 */
+	public static function is_embed_step_open(): bool {
+		return version_compare( (string) get_option( Schema::SCHEMA_VERSION_OPTION, '0.0.0' ), '1.0.6', '<' );
+	}
+
+	/**
+	 * The settings after step 1.0.6. Until the step is stored, Repository::get_settings() uses this too.
+	 *
+	 * @param array<string, mixed> $settings Settings as they are stored.
+	 * @return array<string, mixed>
+	 */
+	public static function move_embeds( array $settings ): array {
+		$categories = (array) ( $settings['categories'] ?? array() );
+		$read_only  = array_column( array_filter( $categories, static fn( $category ): bool => ! empty( $category['readOnly'] ) ), 'id' );
+		$others     = array_diff( array_column( $categories, 'id' ), $read_only, array( 'marketing' ) );
+		$revision   = max( 1, (int) ( $settings['revision'] ?? 1 ) );
+		foreach ( (array) ( $settings['services'] ?? array() ) as $key => $service ) {
+			$category = in_array( $service['id'] ?? '', Cookie_Rules::MAIN_EMBEDS, true ) ? $service['category'] ?? '' : '';
+			if ( in_array( $category, $read_only, true ) ) {
+				$settings['services'][ $key ]['category'] = 'marketing';
+			} elseif ( in_array( $category, $others, true ) ) {
+				$settings['revision'] = $revision + 1;
+			}
+		}
+		return $settings;
+	}
+
+	/**
 	 * Check whether this request may change a database table. No visitor waits for such a request.
 	 */
 	private static function may_change_tables(): bool {
@@ -138,16 +167,7 @@ final class Migration_Runner {
 		// marketing opened them. In a category without consent (the first choice of the old form) they would now load at
 		// once, so they go to marketing. For any other category, ask every visitor for consent once again.
 		if ( version_compare( $from_version, '1.0.6', '<' ) ) {
-			$settings  = Repository::get_settings();
-			$read_only = array_column( array_filter( (array) ( $settings['categories'] ?? array() ), static fn( $category ): bool => ! empty( $category['readOnly'] ) ), 'id' );
-			foreach ( (array) ( $settings['services'] ?? array() ) as $key => $service ) {
-				$category = in_array( $service['id'] ?? '', Cookie_Rules::MAIN_EMBEDS, true ) ? Cookie_Rules::get_service_category( $service['id'] ) : '';
-				if ( in_array( $category, $read_only, true ) ) {
-					$settings['services'][ $key ]['category'] = 'marketing';
-				} elseif ( ! in_array( $category, array( '', 'marketing' ), true ) ) {
-					$settings['revision'] = max( 1, (int) ( Repository::get_settings()['revision'] ?? 1 ) ) + 1;
-				}
-			}
+			$settings = self::move_embeds( Repository::get_settings() );
 			if ( Repository::get_settings() !== $settings && ! Repository::write_settings( $settings ) ) {
 				return false;
 			}

@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-27T05:31:55+00:00\n"
+"POT-Creation-Date: 2026-12-27T05:40:26+00:00\n"
 "Project-Id-Version: Tuedion Cookie 1.6.4\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tuedion-cookie\n"
 "X-Domain: tuedion-cookie\n"
@@ -2924,7 +2924,7 @@ msgstr ""
 
 #: includes/Consent/class-cookie-table-builder.php:690
 #: includes/Consent/class-cookie-table-builder.php:811
-#: includes/Settings/class-compiler.php:310
+#: includes/Settings/class-compiler.php:311
 msgid "Essential system cookie."
 msgstr ""
 
@@ -3502,15 +3502,15 @@ msgstr ""
 msgid "Front Page / Home"
 msgstr ""
 
-#: includes/Settings/class-repository.php:117
+#: includes/Settings/class-repository.php:120
 msgid "The settings were changed by another request. Reload the page and try again."
 msgstr ""
 
-#: includes/Settings/class-repository.php:124
+#: includes/Settings/class-repository.php:127
 msgid "Consent is live on your site. As a draft, the banner disappears and scripts and embeds are no longer blocked for visitors. Save as draft?"
 msgstr ""
 
-#: includes/Settings/class-repository.php:195
+#: includes/Settings/class-repository.php:204
 msgid "The database did not save the settings. Try again."
 msgstr ""
 

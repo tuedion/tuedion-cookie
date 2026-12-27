@@ -24,7 +24,14 @@ $GLOBALS['tdcc_transients'] = array();
 $GLOBALS['tdcc_uploads']    = sys_get_temp_dir() . '/tdcc-tests-' . getmypid();
 
 function get_option( $name, $default_value = false ) { return $GLOBALS['tdcc_options'][ $name ] ?? $default_value; }
-function update_option( $name, $value ) { $GLOBALS['tdcc_options'][ $name ] = $value; return true; }
+function update_option( $name, $value ) {
+	$GLOBALS['tdcc_writes'][ $name ] = ( $GLOBALS['tdcc_writes'][ $name ] ?? 0 ) + 1;
+	if ( ( $GLOBALS['tdcc_refused_option'] ?? '' ) === $name ) {
+		return false;
+	}
+	$GLOBALS['tdcc_options'][ $name ] = $value;
+	return true;
+}
 function add_option( $name, $value ) { return isset( $GLOBALS['tdcc_options'][ $name ] ) ? false : update_option( $name, $value ); }
 function delete_option( $name ) { unset( $GLOBALS['tdcc_options'][ $name ] ); return true; }
 function get_transient( $name ) { return $GLOBALS['tdcc_transients'][ $name ] ?? false; }
@@ -89,7 +96,7 @@ function current_time() { return '2026-01-01 00:00:00'; }
  * The lock of the WordPress updater: always free.
  */
 class WP_Upgrader {
-	public static function create_lock() { return true; }
+	public static function create_lock() { return empty( $GLOBALS['tdcc_is_locked'] ); }
 	public static function release_lock() { return true; }
 }
 

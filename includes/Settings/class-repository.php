@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Tuedion\CookieConsent\Settings;
 
+use Tuedion\CookieConsent\Core\Migration_Runner;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -107,7 +109,8 @@ final class Repository {
 		if ( $switched ) {
 			restore_current_blog();
 		}
-		self::$locked_site = null;
+		self::$locked_site     = null;
+		self::$cached_settings = array();
 	}
 
 	/**
@@ -171,6 +174,12 @@ final class Repository {
 			if ( is_array( $service ) && is_string( $service['category'] ?? null ) && ! in_array( $service['category'], $category_ids, true ) ) {
 				$merged['services'][ $index ]['category'] = Validator::CATEGORY_ALIASES[ $service['category'] ] ?? $service['category'];
 			}
+		}
+
+		// While step 1.0.6 waits for another request or for the database, no page may use the old categories. The
+		// request with the lock gets the settings as they are stored, because it changes and saves them.
+		if ( $site_id !== self::$locked_site && Migration_Runner::is_embed_step_open() ) {
+			$merged = Migration_Runner::move_embeds( $merged );
 		}
 
 		self::$cached_settings[ $site_id ] = $merged;

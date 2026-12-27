@@ -306,6 +306,88 @@ $tests['a new activation plans the scan again and does not ask the visitors agai
 	assert_same( array( $last, 1 ), array( get_option( Schema::SCHEMA_VERSION_OPTION ), Repository::get_settings()['revision'] ), 'A new installation' );
 };
 
+/** Start a new request: it has read nothing yet and does not hold the lock. */
+function new_request( string $refused_option = '', bool $is_locked = false ): void {
+	Repository::unlock_settings();
+	( new ReflectionProperty( Repository::class, 'cached_settings' ) )->setValue( null, array() );
+	Cookie_Rules::clear_cache();
+	$GLOBALS['tdcc_refused_option'] = $refused_option;
+	$GLOBALS['tdcc_is_locked']      = $is_locked;
+}
+
+/** What a page gives to a visitor: revision, category in the configuration, category that the placeholder waits for. */
+function visit( string $id ): array {
+	Migration_Runner::check_and_migrate();
+	$config   = Compiler::compile();
+	$category = array_keys( array_filter( $config['categories'], static fn( $category ) => isset( $category['services'][ $id ] ) ) );
+	return array( $config['revision'], implode( ',', $category ), Iframe_Enforcer::parse_embed_source( MAIN_EMBED_SOURCES[ $id ] )['category'] ?? 'no placeholder' );
+}
+
+/** The stored settings: revision and category of each service. */
+function stored(): array {
+	$settings = get_option( Schema::OPTION_NAME );
+	return array( $settings['revision'], array_column( $settings['services'], 'category', 'id' ) );
+}
+
+/** Prepare a site of version 1.6.3 with one embed. */
+function open_old_site( string $id, string $category ): void {
+	new_request();
+	migrate( '1.0.5', array( service( $id, $category ) ), static fn() => null );
+	$GLOBALS['tdcc_transients'] = array();
+	$GLOBALS['tdcc_writes']     = array();
+}
+
+const OPEN_STEPS = array(
+	array( 'youtube', 'necessary', array( 1, 'marketing', 'marketing' ) ),
+	array( 'google-maps', 'functionality', array( 2, 'functionality', 'functionality' ) ),
+);
+
+$tests['a visitor who comes while the update is not stored gets the new category'] = static function () {
+	foreach ( OPEN_STEPS as [ $id, $category, $expected ] ) {
+		foreach ( array( 'another request holds the lock' => array( '', true ), 'the database refuses' => array( Schema::OPTION_NAME, false ) ) as $why => $request ) {
+			open_old_site( $id, $category );
+			foreach ( array( 'first', 'second', 'third' ) as $visitor ) {
+				new_request( ...$request );
+				assert_same( $expected, visit( $id ), "$id, $why: $visitor visitor" );
+			}
+			assert_same( array( 1, array( $id => $category ) ), stored(), "$id, $why: nothing is stored" );
+			assert_same( $request[1] ? 0 : 1, $GLOBALS['tdcc_writes'][ Schema::OPTION_NAME ] ?? 0, "$id, $why: one attempt, not one for each visitor" );
+			assert_same( array(), preg_grep( '/runtime_cfg/', array_keys( $GLOBALS['tdcc_transients'] ) ), "$id, $why: no configuration in the cache" );
+			// The hour is over, and the next visitor finishes the step.
+			$GLOBALS['tdcc_transients'] = array();
+			new_request();
+			assert_same( $expected, visit( $id ), "$id, $why: then" );
+			assert_same( array( $expected[0], array( $id => $expected[1] ) ), stored(), "$id, $why: stored once" );
+			assert_same( 1, count( preg_grep( '/runtime_cfg/', array_keys( $GLOBALS['tdcc_transients'] ) ) ), "$id, $why: the cache works again" );
+			new_request();
+			assert_same( $expected, visit( $id ), "$id, $why: from the cache" );
+		}
+	}
+	new_request();
+};
+
+$tests['the site owner saves while the update is not stored'] = static function () {
+	foreach ( OPEN_STEPS as [ $id, $category, $expected ] ) {
+		open_old_site( $id, $category );
+		new_request( Schema::OPTION_NAME );
+		visit( $id );
+		// The database works again, but the plugin still waits. The page reads the settings before it takes the lock.
+		new_request();
+		assert_same( $expected, visit( $id ), "$id: before the lock" );
+		assert_same( true, Repository::lock_settings(), "$id: the lock" );
+		assert_same( stored(), array( Repository::get_settings()['revision'], array_column( Repository::get_settings()['services'], 'category', 'id' ) ), "$id: with the lock, the settings as they are stored" );
+		assert_same( array( 'success', true, 'analytics' ), add_service( 'own', 'analytics' ), "$id: the form saves" );
+		assert_same( array( 1, array( $id => $category, 'own' => 'analytics' ) ), stored(), "$id: only the change of the owner is stored" );
+		Repository::unlock_settings();
+		assert_same( $expected, visit( $id ), "$id: after the lock, in the same request" );
+		$GLOBALS['tdcc_transients'] = array();
+		new_request();
+		assert_same( $expected, visit( $id ), "$id: after the step" );
+		assert_same( array( $expected[0], array( $id => $expected[1], 'own' => 'analytics' ) ), stored(), "$id: the revision rose once" );
+	}
+	new_request();
+};
+
 /** Send the form "Add Tracking Service" and return: type of the notice, whether it has a text, category of the stored service. */
 function add_service( string $id, ?string $category ): array {
 	$_SERVER['REQUEST_METHOD'] = 'POST';
