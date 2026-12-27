@@ -217,7 +217,7 @@ window.CookieConsent.showPreferences();
 window.TuedionCookie.activateIframes();
 
 // Consent is per service: one accepted video service does not open the category
-window.TuedionCookie.isServiceAccepted('youtube', 'marketing');
+window.TuedionCookie.isServiceAccepted('youtube');
 window.TuedionCookie.isCategoryAllowed('marketing'); // every service of the category accepted
 
 // Listen for consent changes via Tuedion Event Bridge
@@ -309,9 +309,13 @@ Tuedion Cookie includes ready-to-use shortcodes for your Cookie Policy and Priva
 * **Fix:** The table shows the Facebook cookie as `fr`, not as `fr$`.
 * **Fix:** With "Equal Button Weight" on, the live preview shows the reject button in the color of the accept button, as the banner on the site does. The toolbar of the preview no longer runs off a screen that is 1280 pixels wide.
 * **Fix:** The live preview shows the English and Turkish banner texts of the site: the language pack with the imported texts and the filter `tuedion_cookie_translations`. Before, it showed fixed texts. It places the buttons in the rows of the selected layout, and below each other in the mobile view.
+* **Fix:** YouTube, Vimeo and Google Maps wait for the category that the site owner gives them (Categories & Services). Before, the page opened them only with marketing: a visitor who accepted Functionality with "Google Maps" in it still saw the placeholder, and the preferences listed the service twice. Without a setting they stay in marketing. The placeholder, the consent, the cookie table, the deletion rules and the Elementor players read the same category. In "necessary" they load without consent, as the other embeds do. Consent for an embed grants no Google signal, as before.
+* **Consent again:** When one of the three has another category than marketing, the update raises the consent revision once, so that CookieConsent asks every visitor again. The format of the consent record is the same.
+* **Fix:** In block themes, the placeholder of a plain iframe keeps the distance of the theme to the block above. The reset of IframeManager removed it.
 * **Wording:** Headings in the admin screens and the e-mail of the scheduled scan speak of consent and cookies, not of compliance.
 * **Developers:** `Recipe_Registry::get_auto_clear_for_category()` is removed. Use `Cookie_Rules::get_category_rules()`. The `auto_clear` patterns of the `tuedion_cookie_recipes` filter work as before.
-* **Developers:** New tests: `composer test` (cookie rules, preview texts), and `cookie-cleaner.test.js` and `admin-preview.test.js` in `npm test`.
+* **Developers:** `TuedionCookie.isServiceAccepted(service)` without a category uses the category of the service. Before, it always used marketing.
+* **Developers:** New tests: `composer test` (cookie rules, embeds, update steps, preview texts), and `cookie-cleaner.test.js`, `embed-category.test.js` and `admin-preview.test.js` in `npm test`.
 
 ### = 1.6.3 =
 * **Fix:** The plugin stores the schema version only after the table of the consent log is found in the database. Before, a new installation stored the newest version also when the database refused to create the table, and the plugin never tried again. Now it tries again after one hour, in an admin screen, a scheduled task or WP-CLI. Schema 1.0.5 checks the table once on every site and repairs affected sites.

@@ -1,7 +1,6 @@
 === Tuedion Cookie ===
 Contributors: odinmarkov
-Donate link: https://tuedion.com
-Tags: cookie, consent, gdpr, privacy, cookieconsent
+Tags: cookie, consent, gdpr, privacy, cookie banner
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
@@ -164,7 +163,7 @@ When the "Diagnostics / Debug" option is on (Settings, "Advanced & Data Governan
 5. Banner editor with a live preview for desktop, tablet and mobile.
 6. Categories and services: which cookies belong to a service, and how it is blocked.
 7. Optional consent log with anonymized IP addresses, filters and CSV export.
-8. Diagnostics: configuration, scripts on the site and Google Consent Mode.
+8. Diagnostics: the consent that each Google Consent Mode signal waits for.
 
 == Changelog ==
 
@@ -178,6 +177,8 @@ The full list of changes of every version: https://github.com/tuedion/tuedion-co
 * Fix: After an update of the cookie database, the scan knows names with a changing end, such as "_ga_ABC123".
 * Fix: With "Equal Button Weight" on, the live preview shows the reject button in the color of the accept button, as on your site.
 * Fix: The live preview shows the banner texts of your site, and the buttons in the rows of the selected layout.
+* Fix: YouTube, Vimeo and Google Maps wait for the category that you give them. Before, only marketing opened them, and the preferences could list them twice. If one of them is not in marketing, visitors are asked for consent once again.
+* Fix: In block themes, the placeholder of a plain iframe keeps its distance to the block above.
 * Login, session, cart, security and consent cookies are never deleted.
 
 = 1.6.3 =
@@ -226,7 +227,7 @@ The full list of changes of every version: https://github.com/tuedion/tuedion-co
 == Upgrade Notice ==
 
 = 1.6.4 =
-Fixes the deletion of cookies after a visitor withdraws consent. Check the cookie table after the update: the HubSpot cookies moved to marketing. Session, cart, form security and firewall cookies are now listed as necessary and are never deleted.
+Fixes the deletion of cookies after a withdrawal. Check the cookie table: the HubSpot cookies moved to marketing; session, cart, form security and firewall cookies are necessary. If YouTube, Vimeo or Google Maps is not in your marketing category, visitors are asked for consent once again.
 
 = 1.6.3 =
 Fixes the activation when the database refuses to create the table of the consent log. If you use consent logging, open the Consent Logs screen once after the update and check that there is no error notice.
