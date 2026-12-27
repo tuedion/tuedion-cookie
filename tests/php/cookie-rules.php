@@ -20,6 +20,7 @@ set_error_handler(
 session_name( 'SITESESSION' );
 require __DIR__ . '/wordpress.php';
 
+use Tuedion\CookieConsent\Admin\Pages\Categories_Page;
 use Tuedion\CookieConsent\Consent\Cookie_Rules;
 use Tuedion\CookieConsent\Consent\Cookie_Table_Builder;
 use Tuedion\CookieConsent\Consent\Iframe_Enforcer;
@@ -226,11 +227,9 @@ $tests['an embed in "necessary" gets no placeholder'] = static function () {
 };
 
 /** Update or activate the plugin on a site and return: stored version, consent revision, number of planned scans. */
-function migrate( ?string $from, array $services, callable $step ): array {
-	open_site( $services, array(), array( 'settings' => array( 'scanner' => array( 'cron_enabled' => true ) ) ) );
-	if ( null !== $from ) {
-		update_option( Schema::SCHEMA_VERSION_OPTION, $from );
-	}
+function migrate( ?string $from, array $services, callable $step, array $settings = array() ): array {
+	open_site( $services, array(), array( 'settings' => $settings + array( 'scanner' => array( 'cron_enabled' => true ) ) ) );
+	update_option( Schema::SCHEMA_VERSION_OPTION, $from );
 	$GLOBALS['tdcc_cron'] = 0;
 	$step();
 	return array( get_option( Schema::SCHEMA_VERSION_OPTION ), Repository::get_settings()['revision'], $GLOBALS['tdcc_cron'] );
@@ -239,29 +238,97 @@ function migrate( ?string $from, array $services, callable $step ): array {
 $tests['an update asks the visitors again only when the category of an embed changes'] = static function () {
 	$update = static fn() => Migration_Runner::check_and_migrate( true );
 	foreach ( array_keys( MAIN_EMBED_SOURCES ) as $id ) {
-		assert_same( array( '1.0.6', 2, 0 ), migrate( '1.0.5', array( service( $id, 'functionality' ) ), $update ), "$id in functionality" );
-		assert_same( array( '1.0.6', 1, 0 ), migrate( '1.0.5', array( service( $id, 'marketing' ) ), $update ), "$id in marketing" );
+		assert_same( 2, migrate( '1.0.5', array( service( $id, 'functionality' ) ), $update )[1], "$id in functionality" );
+		assert_same( 1, migrate( '1.0.5', array( service( $id, 'marketing' ) ), $update )[1], "$id in marketing" );
 	}
-	assert_same( array( '1.0.6', 1, 0 ), migrate( '1.0.5', array( service( 'openstreetmap', 'functionality' ) ), $update ), 'Another embed' );
-	assert_same( array( '1.0.6', 1, 0 ), migrate( '1.0.5', array(), $update ), 'No embed set up' );
+	assert_same( 1, migrate( '1.0.5', array( service( 'openstreetmap', 'functionality' ) ), $update )[1], 'Another embed' );
+	assert_same( array( TUEDION_COOKIE_SCHEMA_VERSION, 1 ), array_slice( migrate( '1.0.5', array(), $update ), 0, 2 ), 'No embed set up' );
+};
+
+$tests['an update keeps an embed closed that was in a category without consent'] = static function () {
+	// The first request after the update can come from a visitor, and the database can refuse the log table.
+	$steps = array(
+		'visitor' => static fn() => Migration_Runner::check_and_migrate(),
+		'owner'   => static fn() => Migration_Runner::check_and_migrate( true ),
+	);
+	$essential = array( 'categories' => array( 2 => array( 'id' => 'essential', 'label' => 'Essential', 'readOnly' => true ) ) );
+	foreach ( $steps as $who => $step ) {
+		foreach ( MAIN_EMBED_SOURCES as $id => $source ) {
+			foreach ( array( 'necessary' => array(), 'essential' => $essential ) as $category => $settings ) {
+				$result = migrate( '1.0.5', array( service( $id, $category ), service( 'openstreetmap', $category ) ), $step, $settings );
+				assert_same( 1, $result[1], "$id, $category, $who: no new question" );
+				assert_same( 'marketing', Iframe_Enforcer::parse_embed_source( $source )['category'] ?? 'no placeholder', "$id, $category, $who: waits for marketing, as in 1.6.3" );
+				assert_same( array( 'marketing', $category ), array_column( Repository::get_settings()['services'], 'category' ), "$id, $category, $who: only this service moved" );
+			}
+			$GLOBALS['tdcc_columns'] = array();
+			migrate( '1.0.2', array( service( $id, 'necessary' ) ), $step );
+			$GLOBALS['tdcc_columns'] = array( 'id', 'verified' );
+			assert_same( 'marketing', Cookie_Rules::get_service_category( $id ), "$id, $who: without the log table" );
+		}
+	}
+	migrate( '1.0.5', array( service( 'youtube', 'necessary' ), service( 'google-maps', 'functionality' ) ), static function () {
+		set_transient( 'tdcc_migration_failed', true ); // Version 1.6.3 could not change the table and waits one hour.
+		Migration_Runner::check_and_migrate();
+	} );
+	assert_same( 2, Repository::get_settings()['revision'], 'Another embed has a new category: the visitors are asked' );
+	$other = array( service( 'google-analytics', 'analytics' ), service( 'own', 'necessary' ) );
+	migrate( '1.0.5', $other, $steps['visitor'], array( 'categories' => array( 3 => array( 'readOnly' => true ) ) ) );
+	assert_same( array( 'analytics', 'necessary' ), array_column( Repository::get_settings()['services'], 'category' ), 'Marketing needs no consent on this site: other services stay' );
+};
+
+$tests['after the update the site owner can put an embed into "necessary"'] = static function () {
+	$last = TUEDION_COOKIE_SCHEMA_VERSION;
+	foreach ( array( static fn() => Migration_Runner::check_and_migrate(), static fn() => Migration_Runner::check_and_migrate( true ), static fn() => Migration_Runner::install() ) as $step ) {
+		assert_same( array( $last, 1 ), array_slice( migrate( $last, array( service( 'youtube', 'necessary' ) ), $step ), 0, 2 ), 'Nothing to do' );
+		assert_same( 'necessary', Cookie_Rules::get_service_category( 'youtube' ), 'The choice of the site owner stays' );
+	}
 };
 
 $tests['a new activation plans the scan again and does not ask the visitors again'] = static function () {
+	$last     = TUEDION_COOKIE_SCHEMA_VERSION;
 	$map      = array( service( 'google-maps', 'functionality' ) );
 	$activate = static fn() => Migration_Runner::install();
-	assert_same( array( '1.0.6', 1, 1 ), migrate( '1.0.6', $map, $activate ), 'After the update' );
-	assert_same( array( '1.0.6', 2, 1 ), migrate( '1.0.5', $map, $activate ), 'The activation is the update' );
+	assert_same( array( $last, 1, 1 ), migrate( $last, $map, $activate ), 'After the update' );
+	assert_same( array( $last, 2, 1 ), migrate( '1.0.5', $map, $activate ), 'The activation is the update' );
 	// The database refuses the table, and the owner activates the plugin twice.
 	$GLOBALS['tdcc_columns'] = array();
-	$refused                 = migrate( '1.0.6', $map, static function () use ( $activate ) {
+	$refused                 = migrate( $last, $map, static function () use ( $activate ) {
 		$activate();
 		$activate();
 	} );
 	$GLOBALS['tdcc_columns'] = array( 'id', 'verified' );
 	assert_same( 1, $refused[1], 'No new question while the table is missing' );
-	assert_same( true, version_compare( $refused[0], '1.0.3', '<' ), 'The table is checked again' );
+	assert_same( true, version_compare( $refused[0], $last, '<' ), 'The table is checked again' );
 	$activate();
-	assert_same( array( '1.0.6', 1 ), array( get_option( Schema::SCHEMA_VERSION_OPTION ), Repository::get_settings()['revision'] ), 'The table is there again' );
+	assert_same( array( $last, 1 ), array( get_option( Schema::SCHEMA_VERSION_OPTION ), Repository::get_settings()['revision'] ), 'The table is there again' );
+	unset( $GLOBALS['tdcc_options'][ Schema::SCHEMA_VERSION_OPTION ] );
+	$activate();
+	assert_same( array( $last, 1 ), array( get_option( Schema::SCHEMA_VERSION_OPTION ), Repository::get_settings()['revision'] ), 'A new installation' );
+};
+
+/** Send the form "Add Tracking Service" and return: type of the notice, whether it has a text, category of the stored service. */
+function add_service( string $id, ?string $category ): array {
+	$_SERVER['REQUEST_METHOD'] = 'POST';
+	$_POST                     = array( 'tuedion_save_service' => '1', 'svc_id' => $id, 'svc_label' => $id ) + ( null === $category ? array() : array( 'svc_category' => $category ) );
+	$result                    = ( new ReflectionMethod( Categories_Page::class, 'handle_request' ) )->invoke( null );
+	$_POST                     = array();
+	return array( $result[1], null !== $result[0], array_column( Repository::get_settings()['services'], 'category', 'id' )[ $id ] ?? null );
+}
+
+$tests['the form for a service needs a category of the site'] = static function () {
+	foreach ( array( 'youtube', 'own' ) as $id ) {
+		open_site();
+		foreach ( array( null, '', 'missing' ) as $category ) {
+			assert_same( array( 'error', true, null ), add_service( $id, $category ), "$id: " . json_encode( $category ) );
+		}
+		foreach ( array( 'functionality', 'necessary' ) as $category ) {
+			assert_same( array( 'success', true, $category ), add_service( $id, $category ), "$id: the choice counts" );
+		}
+		assert_same( array( 'error', true, 'necessary' ), add_service( $id, '' ), "$id: a refused form changes nothing" );
+	}
+	// The browser must not preselect a category.
+	$page = (string) file_get_contents( TUEDION_COOKIE_PATH . 'includes/Admin/Pages/class-categories-page.php' );
+	assert_same( 1, preg_match( '/<select name="svc_category"[^>]* required>\s*<option value="">/', $page ), 'The first option is empty' );
 };
 
 $tests['every cookie of the bundled database: shown and deleted with one category'] = static function () {

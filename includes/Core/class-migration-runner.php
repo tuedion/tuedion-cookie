@@ -27,18 +27,13 @@ final class Migration_Runner {
 	/**
 	 * Set for one hour after a failed step, so that not every request tries it again.
 	 */
-	private const RETRY_TRANSIENT = 'tdcc_migration_failed';
+	private const RETRY_TRANSIENT = 'tdcc_migration_failed_' . self::VISITOR_SCHEMA_VERSION;
 
 	/**
 	 * Newest schema version that a request of a visitor installs. Later versions change the log table. On an
 	 * old database server that takes long for a large table, and the page of the visitor would wait for it.
 	 */
-	private const VISITOR_SCHEMA_VERSION = '1.0.2';
-
-	/**
-	 * The same version on a site that has done step 1.0.6. An activation must not ask the visitors again.
-	 */
-	private const CHECKED_SCHEMA_VERSION = '1.0.2.6';
+	private const VISITOR_SCHEMA_VERSION = '1.0.6';
 
 	/**
 	 * Install the plugin data at activation.
@@ -57,8 +52,7 @@ final class Migration_Runner {
 			add_option( Schema::SCHEMA_VERSION_OPTION, self::VISITOR_SCHEMA_VERSION, '', 'no' );
 			add_option( 'tuedion_cookie_activated_at', current_time( 'mysql' ), '', 'no' );
 		} elseif ( version_compare( (string) $stored_version, self::VISITOR_SCHEMA_VERSION, '>' ) ) {
-			$is_checked = self::CHECKED_SCHEMA_VERSION === $stored_version || version_compare( (string) $stored_version, '1.0.6', '>=' );
-			update_option( Schema::SCHEMA_VERSION_OPTION, $is_checked ? self::CHECKED_SCHEMA_VERSION : self::VISITOR_SCHEMA_VERSION );
+			update_option( Schema::SCHEMA_VERSION_OPTION, self::VISITOR_SCHEMA_VERSION );
 		}
 
 		self::check_and_migrate( true );
@@ -130,11 +124,34 @@ final class Migration_Runner {
 		// 1.0.2 (plugin 1.6.0): ask every visitor for consent once again.
 		if ( version_compare( $from_version, '1.0.2', '<' ) ) {
 			// Privacy fix: before 1.6.0, a click on a video or map placeholder stored consent for the whole
-			// marketing category.
-			if ( ! self::ask_visitors_again() ) {
+			// marketing category. A new consent revision makes CookieConsent ask every visitor once again.
+			// write_settings() also clears the compiled configuration and the page caches.
+			$settings             = Repository::get_settings();
+			$settings['revision'] = max( 1, (int) ( $settings['revision'] ?? 1 ) ) + 1;
+			if ( ! Repository::write_settings( $settings ) ) {
 				return false;
 			}
 			update_option( Schema::SCHEMA_VERSION_OPTION, '1.0.2' );
+		}
+
+		// 1.0.6 (plugin 1.6.4): YouTube, Vimeo and Google Maps follow the category that the site owner gave them. Before,
+		// marketing opened them. In a category without consent (the first choice of the old form) they would now load at
+		// once, so they go to marketing. For any other category, ask every visitor for consent once again.
+		if ( version_compare( $from_version, '1.0.6', '<' ) ) {
+			$settings  = Repository::get_settings();
+			$read_only = array_column( array_filter( (array) ( $settings['categories'] ?? array() ), static fn( $category ): bool => ! empty( $category['readOnly'] ) ), 'id' );
+			foreach ( (array) ( $settings['services'] ?? array() ) as $key => $service ) {
+				$category = in_array( $service['id'] ?? '', Cookie_Rules::MAIN_EMBEDS, true ) ? Cookie_Rules::get_service_category( $service['id'] ) : '';
+				if ( in_array( $category, $read_only, true ) ) {
+					$settings['services'][ $key ]['category'] = 'marketing';
+				} elseif ( ! in_array( $category, array( '', 'marketing' ), true ) ) {
+					$settings['revision'] = max( 1, (int) ( Repository::get_settings()['revision'] ?? 1 ) ) + 1;
+				}
+			}
+			if ( Repository::get_settings() !== $settings && ! Repository::write_settings( $settings ) ) {
+				return false;
+			}
+			update_option( Schema::SCHEMA_VERSION_OPTION, '1.0.6' );
 		}
 
 		// Another request can be changing the table now. Then a later request does the steps that follow.
@@ -152,8 +169,8 @@ final class Migration_Runner {
 		}
 
 		// 1.0.4 (plugin 1.6.2): the interval of the monthly scan has the name "tdcc_monthly", before it was "monthly".
-		// Without this step WordPress would not plan the next scan.
-		if ( version_compare( $from_version, '1.0.4', '<' ) ) {
+		// Without this step WordPress would not plan the next scan. A new activation needs it too.
+		if ( version_compare( $from_version, '1.0.7', '<' ) ) {
 			if ( did_action( 'init' ) ) {
 				// At activation "init" is over, and the plugin has not registered its interval in this request.
 				// phpcs:ignore WordPress.WP.CronInterval.ChangeDetected -- The interval is 30 days, see Cookie_Scanner::register_cron_intervals().
@@ -164,29 +181,7 @@ final class Migration_Runner {
 				add_action( 'init', array( Cookie_Scanner::class, 'sync_cron_from_settings' ), 10, 0 );
 			}
 		}
-
-		// 1.0.6 (plugin 1.6.4): YouTube, Vimeo and Google Maps follow the category that the site owner gave them.
-		// Until then marketing opened them. If one has another category, ask every visitor for consent once again.
-		if ( self::CHECKED_SCHEMA_VERSION !== $from_version ) {
-			$categories = array_map( array( Cookie_Rules::class, 'get_service_category' ), Cookie_Rules::MAIN_EMBEDS );
-			if ( array_diff( $categories, array( 'marketing' ) ) && ! self::ask_visitors_again() ) {
-				return false;
-			}
-		}
-
-		update_option( Schema::SCHEMA_VERSION_OPTION, '1.0.6' );
+		update_option( Schema::SCHEMA_VERSION_OPTION, '1.0.7' );
 		return true;
-	}
-
-	/**
-	 * Store a new consent revision, so that CookieConsent asks every visitor once again. write_settings() also
-	 * clears the compiled configuration and the page caches.
-	 *
-	 * @return bool False when the settings could not be stored.
-	 */
-	private static function ask_visitors_again(): bool {
-		$settings             = Repository::get_settings();
-		$settings['revision'] = max( 1, (int) ( $settings['revision'] ?? 1 ) ) + 1;
-		return Repository::write_settings( $settings );
 	}
 }

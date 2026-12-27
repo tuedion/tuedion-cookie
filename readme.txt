@@ -178,6 +178,7 @@ The full list of changes of every version: https://github.com/tuedion/tuedion-co
 * Fix: With "Equal Button Weight" on, the live preview shows the reject button in the color of the accept button, as on your site.
 * Fix: The live preview shows the banner texts of your site, and the buttons in the rows of the selected layout.
 * Fix: YouTube, Vimeo and Google Maps wait for the category that you give them. Before, only marketing opened them, and the preferences could list them twice. If one of them is not in marketing, visitors are asked for consent once again.
+* Fix: "Add Tracking Service" asks for a category. Before, the necessary category was selected first. The update moves YouTube, Vimeo and Google Maps from necessary to marketing, so that they still wait for consent.
 * Fix: In block themes, the placeholder of a plain iframe keeps its distance to the block above.
 * Login, session, cart, security and consent cookies are never deleted.
 

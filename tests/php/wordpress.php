@@ -41,6 +41,9 @@ function apply_filters( $hook, $value ) {
 }
 function do_action() {}
 function did_action() { return 1; }
+function check_admin_referer() { return 1; }
+function wp_doing_cron() { return false; }
+function wp_doing_ajax() { return false; }
 function wp_clear_scheduled_hook() {}
 function wp_next_scheduled() { return false; }
 function wp_get_schedule() { return false; }

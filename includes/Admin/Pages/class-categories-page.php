@@ -319,7 +319,11 @@ final class Categories_Page {
 				return array( esc_html__( 'A domain is not valid. Enter host names such as tracker.example.com. The domain of this site cannot be blocked.', 'tuedion-cookie' ), 'error' );
 			}
 
-			if ( ! empty( $svc_id ) && ! empty( $svc_label ) && ! empty( $svc_category ) ) {
+			if ( ! in_array( $svc_category, array_column( Repository::get_settings()['categories'] ?? array(), 'id' ), true ) ) {
+				return array( esc_html__( 'The service was not saved. Select a category for it.', 'tuedion-cookie' ), 'error' );
+			}
+
+			if ( ! empty( $svc_id ) && ! empty( $svc_label ) ) {
 				$settings = Repository::get_settings();
 				$services = $settings['services'] ?? array();
 				$found    = false;
@@ -632,6 +636,7 @@ final class Categories_Page {
 
 						<label for="svc_category"><?php echo esc_html__( 'Category:', 'tuedion-cookie' ); ?></label>
 						<select name="svc_category" id="svc_category" required>
+							<option value=""><?php echo esc_html__( 'Select a category', 'tuedion-cookie' ); ?></option>
 							<?php foreach ( $categories as $cat ) : ?>
 								<option value="<?php echo esc_attr( $cat['id'] ); ?>">
 									<?php echo esc_html( $cat['label'] ); ?> (<?php echo esc_html( $cat['id'] ); ?>)

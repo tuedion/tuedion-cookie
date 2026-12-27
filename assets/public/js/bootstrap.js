@@ -144,7 +144,7 @@
 		};
 		const categories = config.categories || {};
 		const listed = Object.keys(categories).find(function (id) {
-			return has(categories[id].services, service);
+			return has(categories[id] && categories[id].services, service);
 		});
 		if (listed) {
 			return listed;

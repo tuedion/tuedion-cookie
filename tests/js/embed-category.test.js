@@ -22,9 +22,10 @@ const CATEGORIES = ['necessary', 'functionality', 'analytics', 'marketing'];
  *
  * @param {Object.<string, string[]>} services   Services that the site owner set up, by category.
  * @param {string[]}                  categories Categories of the site.
+ * @param {Object}                    extra      Other entries of the category list.
  */
-function openPage(services = {}, categories = CATEGORIES) {
-	const config = { cookie: { name: 'cc_cookie' }, revision: 1, categories: {} };
+function openPage(services = {}, categories = CATEGORIES, extra = {}) {
+	const config = { cookie: { name: 'cc_cookie' }, revision: 1, categories: { ...extra } };
 	categories.forEach((id) => {
 		config.categories[id] = { services: {} };
 		(services[id] || []).forEach((service) => {
@@ -179,6 +180,11 @@ for (const service of EMBEDS) {
 		assert.equal(page.isOpen(service), true);
 	});
 }
+
+test('an empty category in the configuration stops nothing', () => {
+	const page = openPage({}, CATEGORIES, { empty: null });
+	assert.equal(page.isOpen('youtube'), false);
+});
 
 test('isServiceAccepted() without a service answers no', () => {
 	const page = openPage();
