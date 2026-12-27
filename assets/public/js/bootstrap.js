@@ -132,22 +132,26 @@
 	const acceptedHere = new Set();
 
 	/**
-	 * The consent category of an embed service.
+	 * The consent category of an embed service: the one that lists the service
+	 * in the configuration, as Cookie_Rules::get_service_category() (PHP).
 	 *
 	 * @param {string} service Embed service ID.
 	 * @return {string} Category ID.
 	 */
 	function embedCategory(service) {
-		const other = Object.prototype.hasOwnProperty.call(otherEmbeds, service)
-			? otherEmbeds[service]
-			: null;
-		return other &&
-			config.categories &&
-			Object.prototype.hasOwnProperty.call(
-				config.categories,
-				other.category
-			)
-			? other.category
+		const has = function (map, key) {
+			return Object.prototype.hasOwnProperty.call(map || {}, key);
+		};
+		const categories = config.categories || {};
+		const listed = Object.keys(categories).find(function (id) {
+			return has(categories[id].services, service);
+		});
+		if (listed) {
+			return listed;
+		}
+		return has(otherEmbeds, service) &&
+			has(categories, otherEmbeds[service].category)
+			? otherEmbeds[service].category
 			: 'marketing';
 	}
 
@@ -167,7 +171,7 @@
 
 	/**
 	 * Defined services per category, as CookieConsent sees them (with the
-	 * embed services that prepareConfig() adds to marketing).
+	 * embed services that prepareConfig() adds).
 	 *
 	 * @return {Object.<string, string[]>} Category ID => service IDs.
 	 */
@@ -250,8 +254,11 @@
 	 */
 	function hasEmbedConsent(service) {
 		return (service ? [service] : embedServices).every(function (id) {
+			const category = embedCategory(id);
 			return (
-				acceptedHere.has(id) || isServiceAccepted(id, embedCategory(id))
+				category === 'necessary' ||
+				acceptedHere.has(id) ||
+				isServiceAccepted(id, category)
 			);
 		});
 	}
@@ -1871,7 +1878,9 @@
 		activateIframes: syncIframes,
 		syncIframes,
 		isServiceAccepted(service, category) {
-			return isServiceAccepted(service, category || 'marketing');
+			return category
+				? isServiceAccepted(service, category)
+				: !!service && hasEmbedConsent(service);
 		},
 		isCategoryAllowed,
 		showPreferences() {
@@ -1911,16 +1920,8 @@
 			cleaner.prepare(cfg.categories);
 		}
 
-		// Ensure marketing category defines standard embed services so CookieConsent.acceptService() succeeds
-		if (cfg.categories && cfg.categories.marketing) {
-			if (
-				!cfg.categories.marketing.services ||
-				typeof cfg.categories.marketing.services !== 'object'
-			) {
-				cfg.categories.marketing.services = {};
-			}
-			addEmbeds(cfg, scope.EMBED_SERVICES);
-		}
+		// CookieConsent.acceptService() works only for a service that a category lists.
+		addEmbeds(cfg, scope.EMBED_SERVICES);
 
 		// The other embeds only on a page that has one. The preferences window
 		// would otherwise list services that the site does not use.

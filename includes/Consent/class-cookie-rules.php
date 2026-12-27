@@ -169,9 +169,9 @@ final class Cookie_Rules {
 	);
 
 	/**
-	 * Embeds that bootstrap.js always opens with the marketing category.
+	 * Embeds that belong to marketing until the site owner gives them another category.
 	 */
-	private const MARKETING_EMBEDS = array( 'youtube', 'vimeo', 'google-maps' );
+	public const MAIN_EMBEDS = array( 'youtube', 'vimeo', 'google-maps' );
 
 	/**
 	 * The claims by site ID (a network request can switch between sites).
@@ -193,8 +193,9 @@ final class Cookie_Rules {
 	 * @param string $service_id Service ID.
 	 */
 	public static function get_service_category( string $service_id ): string {
-		if ( in_array( $service_id, self::MARKETING_EMBEDS, true ) ) {
-			return self::to_site_category( 'marketing' );
+		if ( in_array( $service_id, self::MAIN_EMBEDS, true ) ) {
+			$category = self::to_site_category( Recipe_Registry::resolve_service_category( $service_id, 'marketing' ) );
+			return self::has_category( $category ) ? $category : self::to_site_category( 'marketing' );
 		}
 		$service = Service_Registry::get_all()[ $service_id ] ?? null;
 		$embed   = null !== $service && 'iframe' === $service->type ? Iframe_Enforcer::get_other_embeds()[ $service_id ] ?? null : null;
@@ -606,7 +607,15 @@ final class Cookie_Rules {
 	 */
 	private static function to_site_category( string $category ): string {
 		$category = sanitize_key( $category );
-		$ids      = array_column( (array) ( Repository::get_settings()['categories'] ?? array() ), 'id' );
-		return in_array( $category, $ids, true ) ? $category : ( Validator::CATEGORY_ALIASES[ $category ] ?? $category );
+		return self::has_category( $category ) ? $category : ( Validator::CATEGORY_ALIASES[ $category ] ?? $category );
+	}
+
+	/**
+	 * Whether the site has the category.
+	 *
+	 * @param string $category Category ID.
+	 */
+	private static function has_category( string $category ): bool {
+		return in_array( $category, array_column( (array) ( Repository::get_settings()['categories'] ?? array() ), 'id' ), true );
 	}
 }

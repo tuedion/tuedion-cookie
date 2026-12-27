@@ -159,20 +159,20 @@ final class Iframe_Enforcer {
 		$query = (string) ( $parts['query'] ?? '' );
 
 		// 1. YouTube and Vimeo.
-		$video = self::parse_youtube( $host, $path, $query ) ?? self::parse_vimeo( $host, $path, $query );
-		if ( null !== $video ) {
-			return $video + array( 'category' => 'marketing' );
-		}
+		$embed = self::parse_youtube( $host, $path, $query ) ?? self::parse_vimeo( $host, $path, $query );
 
 		// 2. Google Maps. The URL becomes the iframe src, so only an http(s) URL on a Google host counts.
 		// placeholder-guard.js stops a placeholder with a bad URL.
-		if ( self::is_google_maps_url( $src ) ) {
-			return array(
-				'service'  => 'google-maps',
-				'id'       => $src,
-				'params'   => '',
-				'category' => Recipe_Registry::resolve_service_category( 'google-maps', 'marketing' ),
+		if ( null === $embed && self::is_google_maps_url( $src ) ) {
+			$embed = array(
+				'service' => 'google-maps',
+				'id'      => $src,
+				'params'  => '',
 			);
+		}
+		if ( null !== $embed ) {
+			$category = Cookie_Rules::get_service_category( $embed['service'] );
+			return 'necessary' === $category ? null : $embed + array( 'category' => $category );
 		}
 
 		// 3. The other services of the catalogue and of this site.
@@ -272,7 +272,7 @@ final class Iframe_Enforcer {
 	public static function get_other_embeds(): array {
 		$embeds = array();
 		foreach ( Service_Registry::get_all() as $id => $service ) {
-			if ( in_array( $id, array( 'youtube', 'vimeo', 'google-maps' ), true ) || ( 'iframe' !== $service->type && array() === $service->iframe_patterns ) ) {
+			if ( in_array( $id, Cookie_Rules::MAIN_EMBEDS, true ) || ( 'iframe' !== $service->type && array() === $service->iframe_patterns ) ) {
 				continue;
 			}
 			// Like YouTube, an embed belongs to "marketing" until the site owner gives it another category.

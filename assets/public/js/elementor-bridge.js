@@ -31,7 +31,7 @@
 			return false;
 		}
 		return PLAYER_SERVICES.includes(type)
-			? api.isServiceAccepted(type, 'marketing')
+			? api.isServiceAccepted(type)
 			: api.isCategoryAllowed('marketing');
 	}
 

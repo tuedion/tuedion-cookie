@@ -116,6 +116,40 @@ for (const [label, file] of [
 		assert.equal(scope.allowsCategoryScripts(consent, 'marketing', defs), false);
 	});
 
+	test(label + ': an embed that the site owner put into another category grants no signal', () => {
+		const { scope } = load(file);
+		for (const embed of ['youtube', 'vimeo', 'google-maps']) {
+			for (const category of ['functionality', 'analytics']) {
+				const defs = scope.withEmbedServices({
+					...DEFINED,
+					[category]: [...DEFINED[category], embed],
+				});
+				assert.deepEqual(
+					Object.keys(defs).filter((id) => defs[id].includes(embed)),
+					[category],
+					embed
+				);
+				const signals = scope.gcmSignals(
+					scope.normalize({
+						categories: ['necessary', category],
+						services: { [category]: [embed] },
+					}),
+					MAPPING,
+					defs,
+					AD_SERVICES,
+					ANALYTICS_SERVICES
+				);
+				for (const signal of Object.keys(MAPPING)) {
+					assert.equal(
+						signals[signal],
+						signal === 'security_storage' ? 'granted' : 'denied',
+						embed + ' in ' + category + ': ' + signal
+					);
+				}
+			}
+		}
+	});
+
 	test(label + ': only the Meta Pixel accepted keeps every ad signal denied', () => {
 		const { scope } = load(file);
 		const defs = scope.withEmbedServices(DEFINED);

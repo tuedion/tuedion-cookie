@@ -248,7 +248,7 @@ final class Consent_Mode_V2 {
 
 	/**
 	 * Defined services per category, as the CookieConsent configuration lists them.
-	 * The client adds the embed services to marketing (consent-scope.js withEmbedServices()).
+	 * The client adds the embed services that no category has to marketing (consent-scope.js withEmbedServices()).
 	 *
 	 * @return array<string, string[]> Category ID => service IDs.
 	 */

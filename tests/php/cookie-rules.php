@@ -23,6 +23,7 @@ require __DIR__ . '/wordpress.php';
 use Tuedion\CookieConsent\Consent\Cookie_Rules;
 use Tuedion\CookieConsent\Consent\Cookie_Table_Builder;
 use Tuedion\CookieConsent\Consent\Iframe_Enforcer;
+use Tuedion\CookieConsent\Core\Migration_Runner;
 use Tuedion\CookieConsent\Database\Cookie_Database;
 use Tuedion\CookieConsent\I18n\Language_Packs;
 use Tuedion\CookieConsent\Integrations\Recipe_Registry;
@@ -110,13 +111,11 @@ function opened_by( string $id ): string {
 	$embeds = array(
 		'youtube'       => 'https://www.youtube.com/embed/dQw4w9WgXcQ',
 		'vimeo'         => 'https://player.vimeo.com/video/1',
+		'google-maps'   => 'https://www.google.com/maps/embed?pb=1',
 		'openstreetmap' => 'https://www.openstreetmap.org/export/embed.html',
 		'spotify'       => 'https://open.spotify.com/embed/track/1',
 		'soundcloud'    => 'https://w.soundcloud.com/player/?url=1',
 	);
-	if ( 'google-maps' === $id ) {
-		return 'marketing'; // embedCategory() in bootstrap.js.
-	}
 	if ( 'google-tag-manager' === $id ) {
 		return 'marketing'; // Its "_gcl_" cookies wait for "ad_storage".
 	}
@@ -182,6 +181,87 @@ $tests['every embed belongs to the category that opens it'] = static function ()
 		assert_same( 'marketing', Cookie_Rules::get_service_category( $id ), $id );
 	}
 	assert_same( true, $checked >= 3, 'The site has other embeds' );
+};
+
+/** Sample addresses of the embeds that belong to marketing without a setting. */
+const MAIN_EMBED_SOURCES = array(
+	'youtube'     => 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+	'vimeo'       => 'https://player.vimeo.com/video/1',
+	'google-maps' => 'https://www.google.com/maps/embed?pb=1',
+);
+
+$tests['YouTube, Vimeo and Google Maps follow the category of the site owner'] = static function () {
+	foreach ( MAIN_EMBED_SOURCES as $id => $source ) {
+		foreach ( OPTIONAL_CATEGORIES as $category ) {
+			$config = open_site( array( service( $id, $category ) ) );
+			assert_same( $category, Iframe_Enforcer::parse_embed_source( $source )['category'], "$id: the placeholder" );
+			assert_same( $category, Cookie_Rules::get_service_category( $id ), "$id: the table and the rules" );
+			// embedCategory() in bootstrap.js reads this list.
+			$listed = array_filter( $config['categories'], static fn( $settings ) => isset( $settings['services'][ $id ] ) );
+			assert_same( array( $category ), array_keys( $listed ), "$id: the switch in the window" );
+		}
+		open_site();
+		assert_same( 'marketing', Iframe_Enforcer::parse_embed_source( $source )['category'], "$id without a setting" );
+	}
+};
+
+$tests['an embed whose category is missing falls back to marketing'] = static function () {
+	foreach ( MAIN_EMBED_SOURCES as $id => $source ) {
+		open_site();
+		// Settings that no screen of the plugin stores: the category is gone, the service is still there.
+		$settings               = Repository::get_settings();
+		$settings['categories'] = array_values( array_filter( $settings['categories'], static fn( $category ) => 'functionality' !== $category['id'] ) );
+		$settings['services']   = array( service( $id, 'functionality' ) );
+		Repository::write_settings( $settings );
+		assert_same( 'marketing', Cookie_Rules::get_service_category( $id ), $id );
+		assert_same( 'marketing', Iframe_Enforcer::parse_embed_source( $source )['category'], $id );
+	}
+};
+
+$tests['an embed in "necessary" gets no placeholder'] = static function () {
+	foreach ( MAIN_EMBED_SOURCES + array( 'openstreetmap' => 'https://www.openstreetmap.org/export/embed.html' ) as $id => $source ) {
+		open_site( array( service( $id, 'necessary' ) ) );
+		assert_same( null, Iframe_Enforcer::parse_embed_source( $source ), $id );
+	}
+};
+
+/** Update or activate the plugin on a site and return: stored version, consent revision, number of planned scans. */
+function migrate( ?string $from, array $services, callable $step ): array {
+	open_site( $services, array(), array( 'settings' => array( 'scanner' => array( 'cron_enabled' => true ) ) ) );
+	if ( null !== $from ) {
+		update_option( Schema::SCHEMA_VERSION_OPTION, $from );
+	}
+	$GLOBALS['tdcc_cron'] = 0;
+	$step();
+	return array( get_option( Schema::SCHEMA_VERSION_OPTION ), Repository::get_settings()['revision'], $GLOBALS['tdcc_cron'] );
+}
+
+$tests['an update asks the visitors again only when the category of an embed changes'] = static function () {
+	$update = static fn() => Migration_Runner::check_and_migrate( true );
+	foreach ( array_keys( MAIN_EMBED_SOURCES ) as $id ) {
+		assert_same( array( '1.0.6', 2, 0 ), migrate( '1.0.5', array( service( $id, 'functionality' ) ), $update ), "$id in functionality" );
+		assert_same( array( '1.0.6', 1, 0 ), migrate( '1.0.5', array( service( $id, 'marketing' ) ), $update ), "$id in marketing" );
+	}
+	assert_same( array( '1.0.6', 1, 0 ), migrate( '1.0.5', array( service( 'openstreetmap', 'functionality' ) ), $update ), 'Another embed' );
+	assert_same( array( '1.0.6', 1, 0 ), migrate( '1.0.5', array(), $update ), 'No embed set up' );
+};
+
+$tests['a new activation plans the scan again and does not ask the visitors again'] = static function () {
+	$map      = array( service( 'google-maps', 'functionality' ) );
+	$activate = static fn() => Migration_Runner::install();
+	assert_same( array( '1.0.6', 1, 1 ), migrate( '1.0.6', $map, $activate ), 'After the update' );
+	assert_same( array( '1.0.6', 2, 1 ), migrate( '1.0.5', $map, $activate ), 'The activation is the update' );
+	// The database refuses the table, and the owner activates the plugin twice.
+	$GLOBALS['tdcc_columns'] = array();
+	$refused                 = migrate( '1.0.6', $map, static function () use ( $activate ) {
+		$activate();
+		$activate();
+	} );
+	$GLOBALS['tdcc_columns'] = array( 'id', 'verified' );
+	assert_same( 1, $refused[1], 'No new question while the table is missing' );
+	assert_same( true, version_compare( $refused[0], '1.0.3', '<' ), 'The table is checked again' );
+	$activate();
+	assert_same( array( '1.0.6', 1 ), array( get_option( Schema::SCHEMA_VERSION_OPTION ), Repository::get_settings()['revision'] ), 'The table is there again' );
 };
 
 $tests['every cookie of the bundled database: shown and deleted with one category'] = static function () {

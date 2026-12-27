@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Tuedion\CookieConsent\Core;
 
+use Tuedion\CookieConsent\Consent\Cookie_Rules;
 use Tuedion\CookieConsent\Diagnostics\Cookie_Scanner;
 use Tuedion\CookieConsent\Logs\Consent_Log_Table;
 use Tuedion\CookieConsent\Settings\Schema;
@@ -35,6 +36,11 @@ final class Migration_Runner {
 	private const VISITOR_SCHEMA_VERSION = '1.0.2';
 
 	/**
+	 * The same version on a site that has done step 1.0.6. An activation must not ask the visitors again.
+	 */
+	private const CHECKED_SCHEMA_VERSION = '1.0.2.6';
+
+	/**
 	 * Install the plugin data at activation.
 	 *
 	 * The stored version must never be newer than the steps that are really done. A new installation has no
@@ -51,7 +57,8 @@ final class Migration_Runner {
 			add_option( Schema::SCHEMA_VERSION_OPTION, self::VISITOR_SCHEMA_VERSION, '', 'no' );
 			add_option( 'tuedion_cookie_activated_at', current_time( 'mysql' ), '', 'no' );
 		} elseif ( version_compare( (string) $stored_version, self::VISITOR_SCHEMA_VERSION, '>' ) ) {
-			update_option( Schema::SCHEMA_VERSION_OPTION, self::VISITOR_SCHEMA_VERSION );
+			$is_checked = self::CHECKED_SCHEMA_VERSION === $stored_version || version_compare( (string) $stored_version, '1.0.6', '>=' );
+			update_option( Schema::SCHEMA_VERSION_OPTION, $is_checked ? self::CHECKED_SCHEMA_VERSION : self::VISITOR_SCHEMA_VERSION );
 		}
 
 		self::check_and_migrate( true );
@@ -123,11 +130,8 @@ final class Migration_Runner {
 		// 1.0.2 (plugin 1.6.0): ask every visitor for consent once again.
 		if ( version_compare( $from_version, '1.0.2', '<' ) ) {
 			// Privacy fix: before 1.6.0, a click on a video or map placeholder stored consent for the whole
-			// marketing category. A new consent revision makes CookieConsent ask every visitor once again.
-			// write_settings() also clears the compiled configuration and the page caches.
-			$settings             = Repository::get_settings();
-			$settings['revision'] = max( 1, (int) ( $settings['revision'] ?? 1 ) ) + 1;
-			if ( ! Repository::write_settings( $settings ) ) {
+			// marketing category.
+			if ( ! self::ask_visitors_again() ) {
 				return false;
 			}
 			update_option( Schema::SCHEMA_VERSION_OPTION, '1.0.2' );
@@ -160,7 +164,29 @@ final class Migration_Runner {
 				add_action( 'init', array( Cookie_Scanner::class, 'sync_cron_from_settings' ), 10, 0 );
 			}
 		}
-		update_option( Schema::SCHEMA_VERSION_OPTION, '1.0.5' );
+
+		// 1.0.6 (plugin 1.6.4): YouTube, Vimeo and Google Maps follow the category that the site owner gave them.
+		// Until then marketing opened them. If one has another category, ask every visitor for consent once again.
+		if ( self::CHECKED_SCHEMA_VERSION !== $from_version ) {
+			$categories = array_map( array( Cookie_Rules::class, 'get_service_category' ), Cookie_Rules::MAIN_EMBEDS );
+			if ( array_diff( $categories, array( 'marketing' ) ) && ! self::ask_visitors_again() ) {
+				return false;
+			}
+		}
+
+		update_option( Schema::SCHEMA_VERSION_OPTION, '1.0.6' );
 		return true;
+	}
+
+	/**
+	 * Store a new consent revision, so that CookieConsent asks every visitor once again. write_settings() also
+	 * clears the compiled configuration and the page caches.
+	 *
+	 * @return bool False when the settings could not be stored.
+	 */
+	private static function ask_visitors_again(): bool {
+		$settings             = Repository::get_settings();
+		$settings['revision'] = max( 1, (int) ( $settings['revision'] ?? 1 ) ) + 1;
+		return Repository::write_settings( $settings );
 	}
 }

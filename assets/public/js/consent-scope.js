@@ -25,7 +25,7 @@
 	/**
 	 * Content embeds that IframeManager placeholders handle. Each one loads in
 	 * its own iframe and sets no storage for Google tags on this site.
-	 * bootstrap.js adds them to the marketing category.
+	 * They belong to marketing until the site owner gives them another category.
 	 */
 	const EMBED_SERVICES = ['google-maps', 'youtube', 'vimeo'];
 
@@ -188,8 +188,8 @@
 	}
 
 	/**
-	 * Copy a category => service IDs map and add the embed services to the
-	 * marketing category, as bootstrap.js does for CookieConsent.
+	 * Copy a category => service IDs map and add the embed services that no
+	 * category has to marketing, as bootstrap.js does for CookieConsent.
 	 *
 	 * @param {Object.<string, string[]>} categoryServices Defined services per category.
 	 * @return {Object.<string, string[]>} The completed copy.
@@ -203,8 +203,9 @@
 			}
 		}
 		if (result.marketing) {
+			const defined = [].concat.apply([], Object.values(result));
 			for (let i = 0; i < EMBED_SERVICES.length; i++) {
-				if (!has(result.marketing, EMBED_SERVICES[i])) {
+				if (!has(defined, EMBED_SERVICES[i])) {
 					result.marketing.push(EMBED_SERVICES[i]);
 				}
 			}

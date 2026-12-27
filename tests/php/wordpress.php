@@ -7,17 +7,25 @@
  */
 
 define( 'ABSPATH', __DIR__ . '/' );
+define( 'MINUTE_IN_SECONDS', 60 );
 define( 'HOUR_IN_SECONDS', 3600 );
 define( 'DAY_IN_SECONDS', 86400 );
 define( 'TUEDION_COOKIE_VERSION', '0.0.0' );
 define( 'TUEDION_COOKIE_PATH', dirname( __DIR__, 2 ) . '/' );
 
+preg_match( "/'TUEDION_COOKIE_SCHEMA_VERSION', '([^']+)'/", (string) file_get_contents( TUEDION_COOKIE_PATH . 'tuedion-cookie.php' ), $match );
+define( 'TUEDION_COOKIE_SCHEMA_VERSION', $match[1] );
+
+// The columns that the log table has after dbDelta(), and the number of tasks that were planned.
+$GLOBALS['tdcc_columns']    = array( 'id', 'verified' );
+$GLOBALS['tdcc_cron']       = 0;
 $GLOBALS['tdcc_options']    = array();
 $GLOBALS['tdcc_transients'] = array();
 $GLOBALS['tdcc_uploads']    = sys_get_temp_dir() . '/tdcc-tests-' . getmypid();
 
 function get_option( $name, $default_value = false ) { return $GLOBALS['tdcc_options'][ $name ] ?? $default_value; }
 function update_option( $name, $value ) { $GLOBALS['tdcc_options'][ $name ] = $value; return true; }
+function add_option( $name, $value ) { return isset( $GLOBALS['tdcc_options'][ $name ] ) ? false : update_option( $name, $value ); }
 function delete_option( $name ) { unset( $GLOBALS['tdcc_options'][ $name ] ); return true; }
 function get_transient( $name ) { return $GLOBALS['tdcc_transients'][ $name ] ?? false; }
 function set_transient( $name, $value ) { $GLOBALS['tdcc_transients'][ $name ] = $value; return true; }
@@ -32,6 +40,11 @@ function apply_filters( $hook, $value ) {
 	return $value;
 }
 function do_action() {}
+function did_action() { return 1; }
+function wp_clear_scheduled_hook() {}
+function wp_next_scheduled() { return false; }
+function wp_get_schedule() { return false; }
+function wp_schedule_event() { ++$GLOBALS['tdcc_cron']; }
 function has_filter() { return false; }
 function __( $text ) { return $text; }
 function _n( $single, $plural, $count ) { return 1 === $count ? $single : $plural; }
@@ -82,6 +95,8 @@ class WP_Upgrader {
  */
 class TDCC_Test_Database {
 	public $options = 'wp_options';
+	public $prefix  = 'wp_';
+	public function get_col() { return $GLOBALS['tdcc_columns']; }
 	public function __call( $name, $arguments ) { return null; }
 }
 $GLOBALS['wpdb'] = new TDCC_Test_Database();
