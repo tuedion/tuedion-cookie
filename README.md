@@ -1,11 +1,14 @@
 # Tuedion Cookie — Enterprise WordPress Consent Management & Cookie Banner
 
+[![WordPress.org](https://img.shields.io/badge/WordPress.org-Tuedion%20Cookie-21759b.svg?style=flat-square&logo=wordpress)](https://wordpress.org/plugins/tuedion-cookie/)
 [![WordPress Version](https://img.shields.io/badge/WordPress-%3E%3D%206.9-blue.svg?style=flat-square&logo=wordpress)](https://wordpress.org)
 [![PHP Version](https://img.shields.io/badge/PHP-%3E%3D%208.2-777bb4.svg?style=flat-square&logo=php)](https://php.net)
 [![Stable Release](https://img.shields.io/badge/version-1.6.4-success.svg?style=flat-square)](https://github.com/tuedion/tuedion-cookie)
 [![Accessibility](https://img.shields.io/badge/WCAG-2.2%20AA%20criteria-green.svg?style=flat-square)](https://www.w3.org/WAI/standards-guidelines/wcag/)
 [![Google Consent Mode](https://img.shields.io/badge/Google%20Consent%20Mode-v2%20Ready-F4B400.svg?style=flat-square&logo=google)](https://developers.google.com/tag-platform/security/guides/consent)
 [![License](https://img.shields.io/badge/License-GPLv2%20or%20later-orange.svg?style=flat-square)](https://www.gnu.org/licenses/gpl-2.0.html)
+
+**Now on WordPress.org:** [install Tuedion Cookie from the plugin directory](https://wordpress.org/plugins/tuedion-cookie/). It is free, and updates arrive in your WordPress admin.
 
 **Tuedion Cookie** is an enterprise-grade, privacy-first WordPress plugin that gives site owners, agencies, and developers complete control over visitor consent management and tracker blocking. It gives you tools for GDPR, ePrivacy and CCPA consent requirements; it does not by itself make a site legally compliant.
 
@@ -187,8 +190,10 @@ The test site loads `scripts/baseline/mu-plugins/`, which adds test trackers and
 
 ## 📥 Installation & Quick Start
 
-1. **Download or Clone:**
-   Clone this repository directly into your WordPress plugins directory:
+1. **Install from WordPress.org (recommended):**
+   Go to **WP Admin -> Plugins -> Add New Plugin**, search for **Tuedion Cookie** and click **Install Now**. You can also download it from the [plugin page on WordPress.org](https://wordpress.org/plugins/tuedion-cookie/).
+
+   For development, clone this repository into your WordPress plugins directory:
    ```bash
    cd wp-content/plugins
    git clone https://github.com/tuedion/tuedion-cookie.git
