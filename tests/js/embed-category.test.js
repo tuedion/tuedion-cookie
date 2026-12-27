@@ -23,9 +23,13 @@ const CATEGORIES = ['necessary', 'functionality', 'analytics', 'marketing'];
  * @param {Object.<string, string[]>} services   Services that the site owner set up, by category.
  * @param {string[]}                  categories Categories of the site.
  * @param {Object}                    extra      Other entries of the category list.
+ * @param {boolean}                   isOld      Whether a page cache kept the page from before version 1.6.4.
  */
-function openPage(services = {}, categories = CATEGORIES, extra = {}) {
+function openPage(services = {}, categories = CATEGORIES, extra = {}, isOld = false) {
 	const config = { cookie: { name: 'cc_cookie' }, revision: 1, categories: { ...extra } };
+	if (!isOld) {
+		config.embedsFollowCategory = true;
+	}
 	categories.forEach((id) => {
 		config.categories[id] = { services: {} };
 		(services[id] || []).forEach((service) => {
@@ -181,9 +185,28 @@ for (const service of EMBEDS) {
 	});
 }
 
+for (const service of EMBEDS) {
+	for (const category of ['necessary', 'functionality']) {
+		test(`${service} in ${category} on an old page from a cache: marketing opens it, as before`, () => {
+			const page = openPage({ [category]: [service] }, CATEGORIES, {}, true);
+			assert.equal(page.isOpen(service), false);
+			page.accept('functionality');
+			assert.equal(page.isOpen(service), false);
+			page.accept('marketing');
+			assert.equal(page.isOpen(service), true);
+			assert.deepEqual(page.listedIn(service), ['marketing']);
+		});
+	}
+}
+
+test('the page tells the script that the embeds follow their category', () => {
+	const source = fs.readFileSync(path.join(JS_DIR, '..', '..', '..', 'includes', 'Consent', 'class-frontend.php'), 'utf8');
+	assert.match(source, /\$config\['embedsFollowCategory'\]\s*= true;/);
+});
+
 test('an empty category in the configuration stops nothing', () => {
-	const page = openPage({}, CATEGORIES, { empty: null });
-	assert.equal(page.isOpen('youtube'), false);
+	assert.equal(openPage({}, CATEGORIES, { empty: null }).isOpen('youtube'), false);
+	assert.equal(openPage({}, CATEGORIES, { empty: null }, true).isOpen('youtube'), false);
 });
 
 test('isServiceAccepted() without a service answers no', () => {

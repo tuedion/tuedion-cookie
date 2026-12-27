@@ -118,6 +118,17 @@
 	// Execute postMessage protection immediately before any vendor script attaches listeners
 	setupPostMessageProtection();
 
+	// A page cache can keep a page from before version 1.6.4. Its visitors were told
+	// that marketing opens YouTube, Vimeo and Google Maps, whatever category lists them.
+	if (!config.embedsFollowCategory) {
+		Object.values(config.categories || {}).forEach(function (category) {
+			const services = (category && category.services) || {};
+			scope.EMBED_SERVICES.forEach(function (service) {
+				delete services[service];
+			});
+		});
+	}
+
 	/**
 	 * The embed services of this page: YouTube, Vimeo and Google Maps, and the
 	 * others that Iframe_Enforcer::get_other_embeds() (PHP) lists.

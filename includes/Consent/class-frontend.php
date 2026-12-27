@@ -295,6 +295,8 @@ final class Frontend {
 			$config['mapsDomains'] = $maps_domains;
 		}
 		$config['embeds'] = (object) Iframe_Enforcer::get_other_embeds();
+		// Pages without this key come from a page cache and are older than 1.6.4, see bootstrap.js.
+		$config['embedsFollowCategory'] = true;
 
 		wp_add_inline_script( 'tuedion-cookie-bootstrap', 'window.tuedionCookieConfig = ' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
 	}
