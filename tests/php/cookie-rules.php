@@ -532,11 +532,26 @@ const SESSION_COOKIES = array(
 	'cf_use_ob', 'AWSELBx1', 'aws-waf-token', 'TiPMix', 'x-ms-routing-name', 'GCLB', 'TS01x1', 'INGRESSCOOKIE', 'SSLB',
 	'NSC_x1', 'visid_incap_x1', 'nlbi_x1', '_abck', 'ak_bmsc', 'bm_sv', 'datadome', 'Datadome',
 	'token', 'auth_token', 'auth-token', 'remember_me', 'user_session', 'login', 'cfid', 'cftoken', 'CFID', 'CFTOKEN',
+	// The answers that other consent tools store.
+	'OptanonConsent', 'OptanonAlertBoxClosed', 'CookieConsent', 'CookieConsentBulkTicket', 'euconsent-v2', 'usprivacy',
+	'didomi_token', 'borlabs-cookie', 'cmplz_marketing', 'complianz_policy_id', 'cookieyes-consent', 'cookieyesID', 'cky-consent',
+	'cookielawinfo-checkbox-analytics', 'CookieLawInfoConsent', 'viewed_cookie_policy', 'CookieScriptConsent',
+	'cookiefirst-consent', 'CookieControl', 'cookieconsent_status', 'osano_consentmanager_uuid', '_iub_cs-123', '__cmpconsent1',
+	'axeptio_cookies', 'hu-consent', 'cookie_notice_accepted', 'moove_gdpr_popup', 'FCCDCF', 'FCNEC',
+	'frontend', 'auth0', 'auth0-mf_compat', 'KC_AUTH_STATE', 'KEYCLOAK_IDENTITY', 'KEYCLOAK_IDENTITY_LEGACY', 'SAML_abc', 'xf_user',
+	'glt_3_abc', '__utp', 'ct_sfw_pass_key', 'ct_check_js', 'apbct_antibot', 'spbc_firewall_pass_key', 'jpp_math_pass',
+	'ApplicationGatewayAffinity', 'ApplicationGatewayAffinityCORS',
 );
+
+/**
+ * Cookies that look like the ones above, but are not. The last two store the consent for one tracker. A withdrawal
+ * must delete them, or the tracker would read an old "yes".
+ */
+const ORDINARY_COOKIES = array( 'theme_choice', 'frontend_theme', 'KEYCLOAK_LOCALE', 'xf_style_id', 'glt', 'cookies-analytics', 'mtm_consent', 'nn_consent' );
 
 $tests['updated definitions call session cookies "functionality": no withdrawal deletes them'] = static function () {
 	$records = array();
-	foreach ( array_merge( SESSION_COOKIES, array( 'theme_choice' ) ) as $name ) {
+	foreach ( array_merge( SESSION_COOKIES, ORDINARY_COOKIES ) as $name ) {
 		$records[] = array( 'name' => $name, 'provider' => 'Test', 'category' => 'functionality', 'wildcard' => false, 'description' => "About $name", 'retention' => 'session' );
 	}
 	$config = with_definitions(
@@ -544,7 +559,7 @@ $tests['updated definitions call session cookies "functionality": no withdrawal 
 		static fn() => open_site(
 			// The site owner also wrote the names into a service and into a category.
 			array( service( 'own', 'functionality', array_merge( SESSION_COOKIES, array( 'theme_choice', 'PHP*', 'c*' ) ) ) ),
-			array_fill_keys( array_merge( SESSION_COOKIES, array( 'theme_choice' ) ), array( 'source' => 'database', 'category' => 'functionality' ) ),
+			array_fill_keys( array_merge( SESSION_COOKIES, ORDINARY_COOKIES ), array( 'source' => 'database', 'category' => 'functionality' ) ),
 			array( 'settings' => array( 'categories' => array( 1 => array( 'autoClear' => array_map( static fn( $name ) => array( 'name' => $name ), SESSION_COOKIES ) ) ) ) )
 		)
 	);
@@ -556,7 +571,7 @@ $tests['updated definitions call session cookies "functionality": no withdrawal 
 		$is_admin = str_starts_with( $name, 'wordpress_' ) || str_starts_with( $name, 'wp-settings-' );
 		assert_same( $is_admin ? array() : array( 'necessary' ), shown_in( $config, $name ), "The table says the same about $name" );
 	}
-	foreach ( array( 'theme_choice', 'PHP_theme', 'color' ) as $name ) {
+	foreach ( array_merge( ORDINARY_COOKIES, array( 'PHP_theme', 'color' ) ) as $name ) {
 		assert_same( array( 'functionality' ), deleted_with( $config, $name ), "$name is deleted" );
 	}
 };
