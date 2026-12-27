@@ -606,7 +606,14 @@ div[data-service].tdcc-text-box:not(.c-h-b) {
 	min-height: var(--tdcc-text-height) !important;
 }
 
-/* 6. Block themes: a placeholder directly in the content is as wide as the text column. */
+/* 6. Block themes: the reset of IframeManager removes the distance that the theme puts above each block. A container with
+   its own layout (wp-container-*) can have another distance. CSS cannot read it, so nothing is added there. */
+.is-layout-flow:not([class*="wp-container-"]) > div[data-service].tdcc-managed:not(:first-child),
+.is-layout-constrained:not([class*="wp-container-"]) > div[data-service].tdcc-managed:not(:first-child) {
+	margin-block-start: var(--wp--style--block-gap, 0);
+}
+
+/* A placeholder directly in the content is as wide as the text column. */
 .is-layout-constrained > div[data-service].tdcc-managed:not(.alignwide):not(.alignfull):not(.alignleft):not(.alignright) {
 	max-width: min(100%, var(--wp--style--global--content-size, 100%)) !important;
 }
